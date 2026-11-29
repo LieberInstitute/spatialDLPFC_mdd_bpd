@@ -7,7 +7,9 @@ include { ACTUALIZE_QC_FILTERS } from './modules/Stage02_QC-annotation/05_actual
 include { NORMALIZATION } from './modules/Stage02_QC-annotation/06_normalization.nf'
 include { NNSVG_PREP } from './modules/Stage02_QC-annotation/07_nnSVG-prep.nf'
 include { NNSVG_PER_SAMPLE } from './modules/Stage02_QC-annotation/08_nnSVG-per-sample.nf'
-include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_QC-annotation/nnSVG-run-report.nf'
+include { ASSEMBLE_NNSVG_REPORT } from './modules/Stage02_QC-annotation/09_assemble-nnSVG-report.nf'
+include { COMPILE_SVGS } from './modules/Stage02_QC-annotation/10_compile-SVGs.nf'
+include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_QC-annotation/nnSVG-live-report.nf'
 
 
 // pipeline parameters
@@ -120,16 +122,35 @@ workflow {
         r_image, sample_inputs
     )
 
+    ASSEMBLE_NNSVG_REPORT(
+        file("${rDir}/04_feature_selection/04_assemble_nnSVG_report.R", checkIfExists: true),
+        r_image, NNSVG_PREP.out.run_specifics,
+        NNSVG_PER_SAMPLE.out.run_specifics.map { sample_id, metrics_file -> metrics_file }.toList()
+    )
+
+    COMPILE_SVGS(
+        file("${rDir}/04_feature_selection/05_compile_SVGs.R", checkIfExists: true),
+        r_image, ASSEMBLE_NNSVG_REPORT.out.run_specifics,
+        NNSVG_PER_SAMPLE.out.svg_results.map { sample_id, result_file -> result_file }.toList()
+    )
+
     publish:
+    // global tool
     color_palettes = CREATE_COLOR_PALETTES.out.palettes
+    // QC
     review_pdf = REVIEW_EDGES_OUTLIER_AREAS.out.review_pdf
     qc_coldata = ACTUALIZE_QC_FILTERS.out.coldata
     qc_summary_pdf = QC_PLOTS.out.summary_pdf
     qc_comparison = ACTUALIZE_QC_FILTERS.out.comparison
     qc_spe = ACTUALIZE_QC_FILTERS.out.spe_files
+    // normalization
     normalized_spe = NORMALIZATION.out.spe_files
+    // feature selection
     per_sample_spe = NNSVG_PREP.out.sample_spe
     nnsvg_results = NNSVG_PER_SAMPLE.out.svg_results
+    nnsvg_completed_report = ASSEMBLE_NNSVG_REPORT.out.run_specifics
+    svg_gene_list = COMPILE_SVGS.out.gene_list
+    svg_plots = COMPILE_SVGS.out.plots
 
     onComplete:
     stopNnsvgRunReporter(live_nnsvg_report)
@@ -151,7 +172,7 @@ output {
     qc_comparison {
         path { "processed-data/${params.stage_subdir}" }
     }
-        qc_spe {
+    qc_spe {
         path { "processed-data/${params.stage_subdir}" }
     }
     normalized_spe {
@@ -162,6 +183,15 @@ output {
     }
     nnsvg_results {
         path { "processed-data/${params.stage_subdir}/per-sample_svgs" }
+    }
+    nnsvg_completed_report {
+        path { "processed-data/${params.stage_subdir}" }
+    }
+    svg_gene_list {
+        path { "processed-data/${params.stage_subdir}" }
+    }
+    svg_plots {
+        path { "plots/${params.stage_subdir}" }
     }
 
 }
