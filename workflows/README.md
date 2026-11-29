@@ -134,7 +134,7 @@ nextflow run workflows/Stage02_QC-annotation.nf -profile docker,test \
   -params-file nextflow.yaml 
 ```
 
-- Apptainer test run on JHPCE with corrected GEO metadata: `condescending_newton` 
+- Apptainer test run on JHPCE with corrected GEO metadata: `mighty_engelbart` 
 ```bash
 srun --mem 4G --pty bash # previously had nextflow success but OOM runner with 1GB
 module load nextflow/26.10.6
@@ -144,6 +144,30 @@ nextflow run workflows/Stage02_QC-annotation.nf -profile apptainer,test -params-
   --spe_dir test/processed-data/Stage01_create-spe \
   -w "$MYSCRATCH/MBv-work" -resume fa92fb74-8832-4855-8310-975e6a5be892
 ```
+
+## Live nnSVG run report
+
+Stage 2 refreshes `processed-data/Stage02_QC-annotation/nnSVG_run_specifics.csv`
+under the selected output root every 10 seconds while Nextflow is running.
+The launcher has one daemon reporter; samples never write directly to this shared
+CSV. It reads the immutable preparation manifest from the current run's work
+directory and combines it with completed/cached task trace records and per-sample
+TSV diagnostics. Samples without a completion record are labeled
+`Pending/in progress`, with unknown values left as `NA`. Subsequent Stage 2
+processes do not delay these updates. Actual updates follow Nextflow's detection
+of task completion and can be delayed by filesystem access or Slurm accounting.
+
+The CSV is written through an atomic replacement. It is no longer published from
+`NNSVG_PREP`, preventing the initial manifest from overwriting a live update.
+The preparation CSV is still passed through a channel to select sample IDs and
+seeds. On JHPCE, failed job IDs are checked in one bounded `sacct` request per
+refresh; terminal accounting states are reused in later refreshes.
+
+At workflow completion, the reporter is stopped before a final reconciliation.
+On an abrupt launcher termination, the latest complete CSV remains available;
+there is no orphan reporter process. Preview mode does not start the reporter.
+No R or Python installation is needed on the launcher. The derived CSV is a live
+monitoring artifact, rather than a process output to use as downstream input.
 
 # TO-DO
 
