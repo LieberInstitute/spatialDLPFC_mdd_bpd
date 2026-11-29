@@ -7,7 +7,7 @@ include { ACTUALIZE_QC_FILTERS } from './modules/Stage02_QC-annotation/05_actual
 include { NORMALIZATION } from './modules/Stage02_QC-annotation/06_normalization.nf'
 include { NNSVG_PREP } from './modules/Stage02_QC-annotation/07_nnSVG-prep.nf'
 include { NNSVG_PER_SAMPLE } from './modules/Stage02_QC-annotation/08_nnSVG-per-sample.nf'
-include { writeNnsvgRunReport } from './modules/Stage02_QC-annotation/nnSVG-run-report.nf'
+include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_QC-annotation/nnSVG-run-report.nf'
 
 
 // pipeline parameters
@@ -31,6 +31,7 @@ params {
 
 workflow {
     main:
+    live_nnsvg_report = null
     // check container runtime declared with profile and set image
     if (params.container_runtime == 'docker') {
         if (!params.r_docker_image) {
@@ -45,6 +46,11 @@ workflow {
     } else {
         error 'Select the docker or apptainer profile.'
     }
+
+    live_nnsvg_report = workflow.preview ? null : startNnsvgRunReporter(
+        "${workflow.outputDir}/processed-data/${params.stage_subdir}/nnSVG_run_specifics.csv",
+        params.task_trace_file, params.container_runtime == 'apptainer'
+    )
 
     // set working directory for R scripts
     rDir = file("${launchDir}/code/")
@@ -124,15 +130,9 @@ workflow {
     normalized_spe = NORMALIZATION.out.spe_files
     per_sample_spe = NNSVG_PREP.out.sample_spe
     nnsvg_results = NNSVG_PER_SAMPLE.out.svg_results
-    nnsvg_run_specifics = NNSVG_PREP.out.run_specifics
 
     onComplete:
-    if (!workflow.preview) {
-        writeNnsvgRunReport(
-            "${workflow.outputDir}/processed-data/${params.stage_subdir}/nnSVG_run_specifics.csv",
-            params.task_trace_file, params.container_runtime == 'apptainer'
-        )
-    }
+    stopNnsvgRunReporter(live_nnsvg_report)
 }
 
 output {
@@ -158,9 +158,6 @@ output {
         path { "processed-data/${params.stage_subdir}" }
     }
     per_sample_spe {
-        path { "processed-data/${params.stage_subdir}" }
-    }
-    nnsvg_run_specifics {
         path { "processed-data/${params.stage_subdir}" }
     }
     nnsvg_results {
