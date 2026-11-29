@@ -11,7 +11,7 @@ stopifnot(!is.na(n_threads), n_threads > 0L, !is.na(seed))
 ## Save run specifics in the work directory even when nnSVG fails. 
 ## Updated throughout the nnSVG process to document progress and failures/errors
 run_specifics <- data.frame(
-    sample_id=sample_id, nnSVG_seed=seed, n_rows=NA_integer_,
+    sample_id=sample_id, nnSVG_seed=seed, n_rows=NA_integer_, n_cols=NA_integer_,
     min.genes_per.spot=NA_integer_, min.spots_per.gene=NA_integer_,
     exit_status=NA_integer_, error_desc="Not completed"
 )
@@ -39,7 +39,8 @@ run_nnsvg <- function() {
     
     ## Following nnSVG guidance, remove genes detected in less than 100 spots
     #### https://bioconductor.org/packages/3.21/bioc/vignettes/nnSVG/inst/doc/nnSVG.html#5_Troubleshooting
-    keep_rows = rowSums(counts(spe)>0)>100
+    rowData(spe)$n_spots_nonzero = rowSums(counts(spe)>0)
+    keep_rows = rowData(spe)$n_spots_nonzero>100
     spe = spe[keep_rows,]
     #if (nrow(spe) == 0L) {
     #    stop("No genes are detected in more than 100 spots for sample ", sample_id)
@@ -50,6 +51,7 @@ run_nnsvg <- function() {
     
     ## Update run specifics with the final gene-filtered, renormalized input passed to nnSVG
     run_specifics$n_rows <<- nrow(spe)
+    run_specifics$n_cols <<- ncol(spe)
     #### Include min for logcounts (rather than more intuitive counts) because nnSVG take logcounts input and will produce error if not all >0
     run_specifics$min.genes_per.spot <<- min(colSums(logcounts(spe)>0))
     run_specifics$min.spots_per.gene <<- min(rowSums(logcounts(spe)>0))

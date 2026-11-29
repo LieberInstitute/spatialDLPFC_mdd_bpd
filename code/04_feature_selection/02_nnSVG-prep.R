@@ -48,6 +48,7 @@ run_specifics <- data.frame(sample_id=sample_ids, nnSVG_seed=123L)
 ## These two samples produced and irresolvable BiocParallel error that was solved by switching the random seed to 456 in the original analysis.
 run_specifics$nnSVG_seed[run_specifics$sample_id %in% c("V13B23-302_B1", "V13B23-333_C1")] <- 456L
 run_specifics$n_rows <- NA_integer_
+run_specifics$n_cols <- NA_integer_
 run_specifics$min.genes_per.spot <- NA_integer_
 run_specifics$min.spots_per.gene <- NA_integer_
 run_specifics$exit_status <- NA_integer_
