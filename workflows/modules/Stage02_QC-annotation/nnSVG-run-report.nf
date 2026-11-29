@@ -6,12 +6,12 @@ def writeNnsvgRunReport(report_path, trace_path, check_slurm = false) {
     if (!report.exists()) {
         return // Preparation did not finish; there is no sample manifest to summarize.
     }
-    def columns = ['sample_id', 'nnSVG_seed', 'n_rows', 'min.genes_per.spot',
+    def columns = ['sample_id', 'nnSVG_seed', 'n_rows', 'n_cols', 'min.genes_per.spot',
                    'min.spots_per.gene', 'exit_status', 'error_desc']
-    def rows = report.readLines().drop(1).findAll { it }.collect { line ->
+    def rows = report.readLines().drop(1).findAll { line -> line }.collect { line ->
         // Preparation writes only validated sample IDs, integer seeds, and placeholders.
         def fields = line.split(',', -1).collect { it.replaceAll('^"|"$', '') }
-        [sample_id: fields[0], nnSVG_seed: fields[1], n_rows: 'NA',
+        [sample_id: fields[0], nnSVG_seed: fields[1], n_rows: 'NA', n_cols: 'NA',
          'min.genes_per.spot': 'NA', 'min.spots_per.gene': 'NA',
          exit_status: 'NA', error_desc: 'Not run']
     }
