@@ -72,6 +72,6 @@ p5 <- ggplot(mdata, aes(x=slide2, y=Median.UMI.Counts.per.Spot))+
 	labs(title="Median.UMI.Counts.per.Spot", x="seq. round & slide")+
 	theme_bw()+theme(axis.text.x=element_text(angle=90, hjust=1))
 
-ggsave(filename="plots/01_spaceranger/INTERNAL_r1-r2-r3_spaceranger_overview.png", 
+ggsave(filename="plots/Stage01_create-spe/INTERNAL_r1-r2-r3_spaceranger_overview.png", 
 	gridExtra::grid.arrange(p1, p2, p3, p4, p5, ncol=1),
 	bg="white", height=30, width=24)
