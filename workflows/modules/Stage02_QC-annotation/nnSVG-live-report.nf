@@ -99,10 +99,14 @@ def writeNnsvgRunReport(report_path, trace_path, check_slurm = false, scheduler_
             '"' + row[key].toString().replace('"', '""') + '"'
         }.join(','))
     }
+    replaceNnsvgRunReport(report_path, csv_lines.join('\n') + '\n')
+}
+
+def replaceNnsvgRunReport(report_path, report_text) {
     def report = file(report_path)
     java.nio.file.Files.createDirectories(report.parent)
     def temporary = report.resolveSibling(report.fileName.toString() + '.tmp')
-    temporary.text = csv_lines.join('\n') + '\n'
+    temporary.text = report_text
     java.nio.file.Files.move(temporary, report, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
                             java.nio.file.StandardCopyOption.REPLACE_EXISTING)
 }
@@ -144,7 +148,7 @@ def updateNnsvgSchedulerStates(tasks, scheduler_cache) {
 // scheduling prevents overlapping refreshes, including when accounting is slow.
 def startNnsvgRunReporter(report_path, trace_path, check_slurm = false, interval_seconds = 10) {
     def state = [report_path: report_path, trace_path: trace_path, check_slurm: check_slurm,
-                 scheduler_cache: [:], lock: new java.util.concurrent.locks.ReentrantLock()]
+                 scheduler_cache: [:], stopped: false, lock: new java.util.concurrent.locks.ReentrantLock()]
     def factory = { runnable ->
         def thread = new Thread(runnable, 'nnSVG-live-report')
         thread.setDaemon(true)
@@ -154,6 +158,10 @@ def startNnsvgRunReporter(report_path, trace_path, check_slurm = false, interval
     state.executor = executor
     state.future = executor.scheduleWithFixedDelay({ ->
         state.lock.lock()
+        if (state.stopped) {
+            state.lock.unlock()
+            return
+        }
         try {
             writeNnsvgRunReport(report_path, trace_path, check_slurm, state.scheduler_cache)
         } catch (Throwable e) {
@@ -166,7 +174,7 @@ def startNnsvgRunReporter(report_path, trace_path, check_slurm = false, interval
     state
 }
 
-def stopNnsvgRunReporter(state) {
+def stopNnsvgRunReporter(state, completed_report = null) {
     if (state == null) {
         return
     }
@@ -174,9 +182,21 @@ def stopNnsvgRunReporter(state) {
     state.executor.shutdownNow()
     // Serialize the final update with any refresh already finishing its cleanup.
     state.lock.lock()
+    if (state.stopped) {
+        state.lock.unlock()
+        return
+    }
     try {
-        writeNnsvgRunReport(state.report_path, state.trace_path, state.check_slurm,
-                           state.scheduler_cache)
+        if (completed_report != null) {
+            // The assembled snapshot is complete even if cached trace events are
+            // still being flushed. It is authoritative for successful completion.
+            replaceNnsvgRunReport(state.report_path, file(completed_report).text)
+        } else {
+            // Failure/cancellation fallback: preserve available task diagnostics.
+            writeNnsvgRunReport(state.report_path, state.trace_path, state.check_slurm,
+                               state.scheduler_cache)
+        }
+        state.stopped = true
     } catch (Throwable e) {
         state.lock.unlock()
         throw e

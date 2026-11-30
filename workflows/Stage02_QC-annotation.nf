@@ -128,6 +128,11 @@ workflow {
         NNSVG_PER_SAMPLE.out.run_specifics.map { sample_id, metrics_file -> metrics_file }.toList()
     )
 
+    completed_nnsvg_report = ASSEMBLE_NNSVG_REPORT.out.run_specifics.map { report ->
+        stopNnsvgRunReporter(live_nnsvg_report, report)
+        report
+    }
+    
     COMPILE_SVGS(
         file("${rDir}/04_feature_selection/05_compile_SVGs.R", checkIfExists: true),
         r_image, ASSEMBLE_NNSVG_REPORT.out.run_specifics,
