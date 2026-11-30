@@ -52,6 +52,11 @@ conda_exports/
 .DS_Store
 **/.DS_Store
 
+# ignore large files
+processed-data/Stage02_QC-annotation/per-sample_svgs
+processed-data/Stage02_QC-annotation/colData_QC.csv
+
+
 plots/spaceranger_segment/
 processed-data/spaceranger_segment/*
 processed-data/00_genotypes/
