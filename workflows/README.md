@@ -134,15 +134,14 @@ nextflow run workflows/Stage02_QC-annotation.nf -profile docker,test \
   -params-file nextflow.yaml 
 ```
 
-- Apptainer test run on JHPCE with corrected GEO metadata: `mighty_engelbart` 
+- Apptainer full run on JHPCE with corrected GEO metadata: `angry_ramanujan` 
 ```bash
 srun --mem 4G --pty bash # previously had nextflow success but OOM runner with 1GB
 module load nextflow/26.10.6
 export NXF_JVM_ARGS="-Xms256m -Xmx2g"
 nextflow run workflows/Stage02_QC-annotation.nf -profile apptainer,test -params-file nextflow.yaml \
-  -with-report workflows/reports/Stage02_apptainer-test-report.html \
-  --spe_dir test/processed-data/Stage01_create-spe \
-  -w "$MYSCRATCH/MBv-work" -resume fa92fb74-8832-4855-8310-975e6a5be892
+  -with-report workflows/reports/Stage02_apptainer-full-report.html \
+  --spe_dir processed-data/Stage01_create-spe -resume
 ```
 
 ## Live nnSVG run report
