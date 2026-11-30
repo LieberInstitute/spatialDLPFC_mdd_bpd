@@ -18,6 +18,7 @@ params {
     geo_archive_resolve_ip: String = '' // provide manually if needed
     reference_gtf: String = '' // pull from YAML
     // downstream module-specific parameters declated in shared YAML
+    k_clusters: List // declared in shared YAML for Stage02
     keep_generated_qc: Boolean
     ignore_edge_samples: List = []
 }

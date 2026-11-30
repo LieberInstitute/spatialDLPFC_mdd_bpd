@@ -21,6 +21,12 @@ cpList$low.res.bright =c("Micro.Vasc"="#911223","Astro"="#cfa45c",
                          "L5"="#ddc94e","L6"="#E45C5F",
                          "Oligo"="#D1C4B0","Inhb"="#9377AC")
 
+cpList$dlpfc.bright =c("Mng"="#911223","L1"="#cfa45c",
+                         "L2"="#5D9940", "L3"="#5095CD",
+                         "L4"="#c2cfcf", "GABA"="#9377AC",
+                         "L5"="#ddc94e","L6"="#E45C5F",
+                         "WM.1"="#D1C4B0", "WM.2"="#D1C4B0")
+
 cpList$smoothed.light = c("L1"="#F5D29E", "L2"="#b3c7ac", 
                           "L3.4"="#a3c7e4", "L5"="#e5e8a0",
                           "L6"= "#ef9e9f", "WM"="#ede8e0")

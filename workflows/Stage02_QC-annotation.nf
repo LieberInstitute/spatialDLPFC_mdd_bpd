@@ -9,6 +9,12 @@ include { NNSVG_PREP } from './modules/Stage02_QC-annotation/07_nnSVG-prep.nf'
 include { NNSVG_PER_SAMPLE } from './modules/Stage02_QC-annotation/08_nnSVG-per-sample.nf'
 include { ASSEMBLE_NNSVG_REPORT } from './modules/Stage02_QC-annotation/09_assemble-nnSVG-report.nf'
 include { COMPILE_SVGS } from './modules/Stage02_QC-annotation/10_compile-SVGs.nf'
+include { PREP_PRECAST } from './modules/Stage02_QC-annotation/11_prep-PRECAST.nf'
+include { RUN_PRECAST } from './modules/Stage02_QC-annotation/12_run-PRECAST.nf'
+include { COMPILE_PRECAST_CLUSTERS } from './modules/Stage02_QC-annotation/13_compile-PRECAST-clusters.nf'
+include { ANNOT_PRECAST } from './modules/Stage02_QC-annotation/14_annot-PRECAST.nf'
+include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/15_smooth-PRECAST.nf'
+include { PLOT_PRECAST_EXAMPLE } from './modules/Stage02_QC-annotation/16_plot-PRECAST-example.nf'
 include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_QC-annotation/nnSVG-live-report.nf'
 
 
@@ -20,12 +26,16 @@ params {
     r_docker_image: String = ''
     r_apptainer_image: String = ''
     // HDF5 spe
-    n_samples: Integer // default and test override are set in nextflow.config
+    n_samples: Integer // default (119) and test override (7) are set in nextflow.config
     spe_dir: Path = 'processed-data/Stage01_create-spe'
     // module-specific parameters
     stage_subdir: String = 'Stage02_QC-annotation'
     ignore_edge_samples: List // pull from YAML
     keep_generated_qc: Boolean // pull from YAML
+<<<<<<< Updated upstream
+=======
+    k_clusters: List // pull from YAML
+>>>>>>> Stashed changes
     // upstream/downstream module-specific parameters declared in shared YAML
     reference_gtf: String = ''
 }
@@ -49,6 +59,11 @@ workflow {
         error 'Select the docker or apptainer profile.'
     }
 
+    if (!params.k_clusters || params.k_clusters.any { !(it instanceof Number) || it < 2 || it != Math.floor(it.doubleValue()) } ||
+        params.k_clusters.unique(false).size() != params.k_clusters.size()) {
+        error 'Set k_clusters in YAML to a nonempty list of distinct integers >= 2 (e.g. [5, 7, 9]).'
+    }
+
     live_nnsvg_report = workflow.preview ? null : startNnsvgRunReporter(
         "${workflow.outputDir}/processed-data/${params.stage_subdir}/nnSVG_run_specifics.csv",
         params.task_trace_file, params.container_runtime == 'apptainer'
@@ -61,8 +76,8 @@ workflow {
     spe_dir = file(params.spe_dir, checkIfExists: true, glob: false)
     spe_files = [file("${spe_dir}/spe_n${params.n_samples}_assays.h5", checkIfExists: true),
                  file("${spe_dir}/spe_n${params.n_samples}_se.rds", checkIfExists: true)]
-    
-    
+
+
     // run QC and annotation modules
     MAD_OUTLIER_DETECTION(
         file("${rDir}/03_QC/01_find_edges-outlier-areas.R", checkIfExists: true),
@@ -132,11 +147,46 @@ workflow {
         stopNnsvgRunReporter(live_nnsvg_report, report)
         report
     }
-    
+
     COMPILE_SVGS(
         file("${rDir}/04_feature_selection/05_compile_SVGs.R", checkIfExists: true),
-        r_image, ASSEMBLE_NNSVG_REPORT.out.run_specifics,
+        r_image, completed_nnsvg_report,
         NNSVG_PER_SAMPLE.out.svg_results.map { sample_id, result_file -> result_file }.toList()
+    )
+
+    PREP_PRECAST(
+        file("${rDir}/05_clustering/PRECAST/01_prep_PRECAST.R", checkIfExists: true),
+        r_image, COMPILE_SVGS.out.gene_list, NNSVG_PREP.out.sample_spe.flatten().toList()
+    )
+
+    RUN_PRECAST(
+        file("${rDir}/05_clustering/PRECAST/02_run_PRECAST.R", checkIfExists: true),
+        r_image, PREP_PRECAST.out.seurat_list, COMPILE_SVGS.out.gene_list,
+        channel.fromList(params.k_clusters)
+    )
+
+    COMPILE_PRECAST_CLUSTERS(
+        file("${rDir}/05_clustering/PRECAST/03_compile_PRECAST_clusters.R", checkIfExists: true),
+        r_image, ACTUALIZE_QC_FILTERS.out.spe_files,
+        RUN_PRECAST.out.integrated_seurat.toList(), params.k_clusters, COMPILE_SVGS.out.gene_list
+    )
+
+    ANNOT_PRECAST(
+        file("${rDir}/05_clustering/PRECAST/04_annot_PRECAST.R", checkIfExists: true),
+        r_image, NORMALIZATION.out.spe_files, COMPILE_PRECAST_CLUSTERS.out.coldata,
+        CREATE_COLOR_PALETTES.out.palettes
+    )
+
+    SMOOTH_PRECAST(
+        file("${rDir}/05_clustering/PRECAST/05_smooth_PRECAST.R", checkIfExists: true),
+        file("${rDir}/05_clustering/PRECAST/smoother_functions.R", checkIfExists: true),
+        r_image, NORMALIZATION.out.spe_files, ANNOT_PRECAST.out.coldata
+    )
+
+    PLOT_PRECAST_EXAMPLE(
+        file("${rDir}/05_clustering/PRECAST/06_domain-sp_spot-plots.R", checkIfExists: true),
+        r_image, NORMALIZATION.out.spe_files, SMOOTH_PRECAST.out.coldata,
+        CREATE_COLOR_PALETTES.out.palettes
     )
 
     publish:
@@ -156,6 +206,12 @@ workflow {
     nnsvg_completed_report = ASSEMBLE_NNSVG_REPORT.out.run_specifics
     svg_gene_list = COMPILE_SVGS.out.gene_list
     svg_plots = COMPILE_SVGS.out.plots
+    // clustering: PRECAST
+    precast_input = PREP_PRECAST.out.seurat_list
+    precast_integrated = RUN_PRECAST.out.integrated_seurat
+    precast_annotation_plots = ANNOT_PRECAST.out.plots
+    precast_clusters = SMOOTH_PRECAST.out.coldata
+    precast_example_plot = PLOT_PRECAST_EXAMPLE.out.plot
 
     onComplete:
     stopNnsvgRunReporter(live_nnsvg_report)
@@ -165,6 +221,8 @@ output {
     color_palettes {
         path 'plots'
     }
+
+    // QC
     review_pdf {
         path { "plots/${params.stage_subdir}" }
     }
@@ -180,9 +238,13 @@ output {
     qc_spe {
         path { "processed-data/${params.stage_subdir}" }
     }
+
+    // NORMALIZATION
     normalized_spe {
         path { "processed-data/${params.stage_subdir}" }
     }
+
+    // FEATURE SELECTION
     per_sample_spe {
         path { "processed-data/${params.stage_subdir}" }
     }
@@ -198,5 +260,23 @@ output {
     svg_plots {
         path { "plots/${params.stage_subdir}" }
     }
+
+    // CLUSTERING - PRECAST
+    precast_input {
+        path { "processed-data/${params.stage_subdir}/PRECAST" }
+    }
+    precast_integrated {
+        path { "processed-data/${params.stage_subdir}/PRECAST" }
+    }
+    precast_annotation_plots {
+        path { "plots/${params.stage_subdir}/PRECAST" }
+    }
+    precast_example_plot {
+        path { "plots/${params.stage_subdir}/PRECAST" }
+    }
+    precast_clusters {
+        path { "processed-data/${params.stage_subdir}/PRECAST" }
+    }
+
 
 }

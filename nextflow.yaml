@@ -11,3 +11,5 @@ ignore_edge_samples: # samples chosen using review_edges-outlier-areas.pdf where
   - V13B23-302_C1
 keep_generated_qc: # specify behavior for handling departure from published QC due to n=120 vs n=119 (affects slide V13F27-338 only)
   false # false: acknowledges departure but uses published filters from GSE333974 to maintain exact reproducibility downstream
+
+k_clusters: [9] # number of PRECAST spatial clusters
