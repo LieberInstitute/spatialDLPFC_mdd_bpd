@@ -26,7 +26,7 @@ params {
     stage_subdir: String = 'Stage02_QC-annotation'
     ignore_edge_samples: List // pull from YAML
     keep_generated_qc: Boolean // pull from YAML
-    // upstream/downstream module-specific parameters declated in shared YAML
+    // upstream/downstream module-specific parameters declared in shared YAML
     reference_gtf: String = ''
 }
 
