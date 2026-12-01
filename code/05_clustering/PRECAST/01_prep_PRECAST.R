@@ -22,11 +22,11 @@ geneList <- readRDS(gene_list_file)
 stopifnot(is.character(geneList$qual_genes), !anyNA(geneList$qual_genes))
 gene_ids <- names(geneList$qual_genes)
 
-sampleList <- list.files(sample_spe_dir, recursive=FALSE, full.names=TRUE)
+sampleList <- list.files(sample_spe_dir, pattern="\\.Rdata$", recursive=FALSE, full.names=TRUE)
 if (length(sampleList) == 0L) {
-    stop("No per-sample SPE directories found in ", sample_spe_dir)
+    stop("No per-sample SPE files found in ", sample_spe_dir)
 }
-names(sampleList) <- basename(sampleList)
+names(sampleList) <- sub("\\.Rdata$", "", basename(sampleList))
 
 ## Empty list
 srt.sets <- vector("list", length(sampleList))
@@ -37,11 +37,7 @@ names(srt.sets) <- names(sampleList)
 
 for (sample_id in names(sampleList)) {
     cat(format(Sys.time()), "Preparing PRECAST sample:", sample_id, "\n")
-    load(sampleList[[sample_id]], pattern="\\.Rdata$", verbose=TRUE)
-    if (length(sampleList) == 0L) {
-        stop("No per-sample SPE files found in ", sample_spe_dir)
-    }
-    names(sampleList) <- sub("\\.Rdata$", "", basename(sampleList))
+    load(sampleList[[sample_id]], verbose=TRUE)
 
     ## Subset to SVGs
     tmp <- tmp[gene_ids,]
