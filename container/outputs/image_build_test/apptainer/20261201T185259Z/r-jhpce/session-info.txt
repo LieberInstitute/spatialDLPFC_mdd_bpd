@@ -1,0 +1,23 @@
+site=JHPCE
+run_id_utc=20261201T185259Z
+profile=r
+repository=/users/jthompso/spatialDLPFC_mdd_bpd
+branch=revision
+commit=d6050d950449d26d18fedb5a7868d7eb2241ccc3
+job_id=37716901
+host=compute-120.cm.cluster
+requested_memory=unknown
+JobId=37716901 JobName=mbv-r-jhpce UserId=jthompso(43084) GroupId=users(100) MCS_label=N/A Priority=2 Nice=0 Account=jhpce QOS=normal JobState=RUNNING Reason=None Dependency=(null) Requeue=1 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0 RunTime=00:00:01 TimeLimit=1-00:00:00 TimeMin=N/A SubmitTime=2026-12-01T13:52:52 EligibleTime=2026-12-01T13:52:52 AccrueTime=2026-12-01T13:52:52 StartTime=2026-12-01T13:52:58 EndTime=2026-12-02T13:52:58 Deadline=N/A SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-01T13:52:58 Scheduler=Backfill Partition=shared AllocNode:Sid=jhpce01:3310332 ReqNodeList=(null) ExcNodeList=(null) NodeList=compute-120 BatchHost=compute-120 NumNodes=1 NumCPUs=1 NumTasks=1 CPUs/Task=1 ReqB:S:C:T=0:0:*:* TRES=cpu=1,mem=10G,node=1,billing=10241 Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=* MinCPUsNode=1 MinMemoryNode=10G MinTmpDiskNode=0 Features=(null) DelayBoot=00:00:00 OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null) Command=(null) WorkDir=/users/jthompso/spatialDLPFC_mdd_bpd StdErr=/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image_build_test/apptainer/batch-logs/r-37716901.out StdIn=/dev/null StdOut=/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image_build_test/apptainer/batch-logs/r-37716901.out Power= 
+
+Apptainer version: apptainer version 1.5.3+342-g79cf6087c
+
+Host memory:
+               total        used        free      shared  buff/cache   available
+Mem:           1.0Ti        67Gi       198Gi       344Mi       748Gi       940Gi
+Swap:           12Gi       2.3Gi       9.7Gi
+
+Filesystem capacity:
+Filesystem              Size  Used Avail Use% Mounted on
+dcs08:/srv/dcs08/users   60T   38T   22T  64% /users
+/dev/sda6               345G  2.7G  342G   1% /tmp
+
