@@ -20,6 +20,7 @@ setAutoBlockSize(1e9)
 
 geneList <- readRDS(gene_list_file)
 stopifnot(is.character(geneList$qual_genes), !anyNA(geneList$qual_genes))
+gene_ids <- names(geneList$qual_genes)
 
 sampleList <- list.dirs(sample_spe_dir, recursive=FALSE, full.names=TRUE)
 if (length(sampleList) == 0L) {
@@ -39,7 +40,7 @@ for (sample_id in names(sampleList)) {
     tmp <- loadHDF5SummarizedExperiment(dir=sampleList[[sample_id]])
 
     ## Subset to SVGs
-    tmp <- tmp[rowData(tmp)$gene_name %in% geneList$qual_genes,]
+    tmp <- tmp[gene_ids,]
     ## Realize counts matrix in memory
     sparse_counts <- as(counts(tmp), "dgCMatrix")
 

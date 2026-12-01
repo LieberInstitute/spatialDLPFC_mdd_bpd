@@ -114,6 +114,12 @@ if (length(sample_ids) < 10L) {
 
 # SAVE GENE LIST, COMPILED RESULTS, AND FILTERING PLOTS #
 
+## Add gene_id to the geneList for downstream use.
+gene_map <- distinct(results.df, gene_id, gene_name)
+geneList <- lapply(geneList, function(symbols) {
+    selected <- gene_map[gene_map$gene_name %in% symbols,,drop=FALSE]
+    setNames(as.character(selected$gene_name), selected$gene_id)
+})
 saveRDS(geneList, "nnSVG-eval_geneList.rds")
 
 # Build the plot on a fileless device to avoid an empty Rplots.pdf.

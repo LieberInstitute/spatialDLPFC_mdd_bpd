@@ -24,9 +24,10 @@ set.seed(123)
 
 load(seurat_list_file)
 geneList <- readRDS(gene_list_file)
+gene_ids <- names(geneList$qual_genes)
 
 ## Prep precast object
-preobj <- CreatePRECASTObject(seuList = srt.sets, customGenelist=geneList$qual_genes,
+preobj <- CreatePRECASTObject(seuList = srt.sets, customGenelist=gene_ids,
     #### Manually set the PRECAST filters to zero to bypass
     premin.spots=0, premin.features=0, postmin.spots=0, postmin.features=0)
 PRECASTObj <- AddAdjList(preobj, platform = "Visium")
@@ -42,4 +43,4 @@ PRECASTObj <- PRECAST(PRECASTObj, K=k_clusters)
 PRECASTObj <- SelectModel(PRECASTObj, criteria="MBIC")
 seuInt <- IntegrateSpaData(PRECASTObj, species = "Human")
 
-save(seuInt, file=paste0("srt_precast_k-", k_clusters, "_n", length(geneList$qual_genes), ".Rdata"))
+save(seuInt, file=paste0("srt_precast_k-", k_clusters, "_n", length(gene_ids), ".Rdata"))
