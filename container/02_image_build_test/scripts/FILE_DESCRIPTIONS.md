@@ -7,8 +7,9 @@ a `SpatialExperiment` are in `container/03_image_code_check/`.
 | File | Role | Called from |
 | --- | --- | --- |
 | `install_locked_environment.sh` | Installs the locked R or Python environment into the image. This is the shared package installation helper. | Dockerfiles and `prepare_apptainer_environment.sh` |
+| `configure_r_numerics.sh` | Selects Ubuntu reference BLAS/LAPACK runtime and development-library alternatives before R package restoration. | R Docker build and R branch of `prepare_apptainer_environment.sh` |
 | `prepare_apptainer_environment.sh` | Installs system packages, applies the portable or JHPCE Apptainer build settings, then calls the shared environment installer. | Apptainer definition `%post` sections |
-| `verify_r_environment.R` | Compares installed R package versions with `renv.lock`. | R Docker build and R Apptainer `%test` |
+| `verify_r_environment.R` | Compares R package versions with `renv.lock`, records numerical-library paths/versions/checksums, and verifies reference BLAS/LAPACK loading by R and BRISC. | R Docker build and R Apptainer `%test` |
 | `verify_python_environment.py` | Checks Python, pySCENIC, and Arboreto versions and representative imports. | Python Docker build and Python Apptainer `%test` |
 | `run_docker_build_smoke_test.sh` | Builds one Docker profile and runs its environment smoke tests on the host. | User command from the project root |
 | `run_apptainer_portable_build_smoke_test.sh` | Builds one portable Apptainer profile and runs its environment smoke tests on the host. | User command on Linux |

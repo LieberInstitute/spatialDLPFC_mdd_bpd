@@ -11,6 +11,7 @@ From: rocker/r-ver:4.4.3
     container/02_image_build_test/scripts/prepare_apptainer_environment.sh /opt/mbv/scripts/prepare_apptainer_environment.sh
     container/02_image_build_test/scripts/install_locked_environment.sh /opt/mbv/scripts/install_locked_environment.sh
     container/02_image_build_test/scripts/verify_r_environment.R /opt/mbv/scripts/verify_r_environment.R
+    container/02_image_build_test/scripts/configure_r_numerics.sh /opt/mbv/scripts/configure_r_numerics.sh
 
 %post
     set -eu

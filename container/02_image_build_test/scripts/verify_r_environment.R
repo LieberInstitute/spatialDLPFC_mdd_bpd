@@ -31,3 +31,51 @@ if (length(mismatch)) {
 if (length(missing) || length(mismatch)) {
   stop("The installed R libraries do not match all package versions in renv.lock")
 }
+
+# Check implementations, not just LAPACK's version: OpenBLAS can report the
+# same LAPACK version as the reference libraries while producing different fits.
+multiarch <- system2("dpkg-architecture", "-qDEB_HOST_MULTIARCH", stdout=TRUE)
+if (length(multiarch) != 1L || !is.null(attr(multiarch, "status"))) {
+  stop("Could not determine the image's Debian multiarch library directory")
+}
+library_root <- file.path("/usr/lib", multiarch)
+expected <- c(
+  BLAS=normalizePath(file.path(library_root, "blas/libblas.so.3"), mustWork=TRUE),
+  LAPACK=normalizePath(file.path(library_root, "lapack/liblapack.so.3"), mustWork=TRUE)
+)
+actual <- c(
+  BLAS=normalizePath(extSoftVersion()[["BLAS"]], mustWork=TRUE),
+  LAPACK=normalizePath(La_library(), mustWork=TRUE)
+)
+cat("\nNumerical libraries (resolved paths):\n")
+for (name in names(actual)) cat(name, ": ", actual[[name]], "\n", sep="")
+cat("LAPACK version:", La_version(), "\n")
+if (!identical(actual, expected)) {
+  stop("R must use the configured reference BLAS and LAPACK implementations")
+}
+cat(system2("dpkg-query", c("-W", "libblas3", "liblapack3"), stdout=TRUE), sep="\n")
+cat("\nNumerical library SHA256 checksums:\n")
+cat(system2("sha256sum", shQuote(unname(actual)), stdout=TRUE), sep="\n")
+
+if (!requireNamespace("BRISC", quietly=TRUE)) stop("BRISC could not be loaded")
+brisc_library <- getLoadedDLLs()[["BRISC"]][["path"]]
+linkage <- system2("ldd", shQuote(brisc_library), stdout=TRUE, stderr=TRUE)
+cat("\nBRISC library:", brisc_library, "\nBRISC linkage:\n")
+cat(linkage, sep="\n")
+if (!is.null(attr(linkage, "status")) || any(grepl("not found", linkage, fixed=TRUE))) {
+  stop("Could not resolve all BRISC shared-library dependencies")
+}
+for (name in names(expected)) {
+  soname <- if (name == "BLAS") "libblas.so.3" else "liblapack.so.3"
+  pattern <- paste0("^[[:space:]]*", gsub(".", "[.]", soname, fixed=TRUE), "[[:space:]]+=>[[:space:]]+")
+  line <- grep(pattern, linkage, value=TRUE)
+  if (length(line) != 1L) stop("Missing or ambiguous BRISC linkage for ", soname)
+  target <- strsplit(trimws(line), "[[:space:]]+")[[1L]][[3L]]
+  if (normalizePath(target, mustWork=TRUE) != expected[[name]]) {
+    stop("BRISC must resolve ", soname, " to the configured reference implementation")
+  }
+}
+if (any(grepl("openblas|libmkl|libblis|libatlas", linkage, ignore.case=TRUE))) {
+  stop("BRISC unexpectedly loads an optimized numerical backend")
+}
+cat("\nReference BLAS/LAPACK verification passed for R and BRISC.\n")

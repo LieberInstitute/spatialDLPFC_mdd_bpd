@@ -20,12 +20,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY renv.lock /opt/mbv/project/renv.lock
 COPY container/02_image_build_test/scripts/verify_r_environment.R /opt/mbv/scripts/verify_r_environment.R
 COPY container/02_image_build_test/scripts/install_locked_environment.sh /opt/mbv/scripts/install_locked_environment.sh
+COPY container/02_image_build_test/scripts/configure_r_numerics.sh /opt/mbv/scripts/configure_r_numerics.sh
 
 ENV MBV_R_LIBRARY=/opt/mbv/renv-library \
     R_LIBS_SITE=/opt/mbv/renv-library \
     R_LIBS_USER=/opt/mbv/renv-bootstrap
 
 RUN chmod a+r /opt/mbv/scripts/verify_r_environment.R \
+    && bash /opt/mbv/scripts/configure_r_numerics.sh \
     && bash /opt/mbv/scripts/install_locked_environment.sh r \
     && Rscript --vanilla /opt/mbv/scripts/verify_r_environment.R \
         /opt/mbv/renv-library /opt/mbv/project/renv.lock \

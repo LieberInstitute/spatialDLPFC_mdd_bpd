@@ -269,3 +269,25 @@ not snapshot-pinned. These tests show that the current recipes build and pass
 their smoke checks; they do not establish bit-for-bit identical images across
 future rebuilds.
 
+# Update Dec. 2026: R numerical backend
+
+Encountered reproducibility issue when running nnSVG that was traced to different
+BLAS/LAPACK use in original environment vs container builds. Made changes.
+
+R Docker and both R Apptainer builds run
+`scripts/configure_r_numerics.sh` after installing system dependencies and before
+restoring R packages. It selects Ubuntu's reference BLAS and LAPACK for both
+runtime (`.so.3`) and package linking (`.so`) alternatives, using the image's
+Debian multiarch directory. OpenBLAS may remain installed as a dependency but is
+not the selected R/BRISC backend. Python builds are unaffected.
+
+The R environment verifier additionally records the resolved BLAS/LAPACK paths,
+LAPACK version, Debian package versions, library SHA256 checksums, and BRISC's
+`ldd` output. It fails if R or BRISC uses a different backend, has unresolved
+dependencies, or BRISC loads an optimized numerical backend such as OpenBLAS.
+
+These are backend-selection checks, not proof of numerical equivalence. The
+historical nnSVG validation used JHPCE's R-bundled reference libraries; the Ubuntu
+reference libraries selected here still require nnSVG result comparisons before
+the rebuilt images are accepted for reproducing the original analysis.
+
