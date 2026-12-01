@@ -7,13 +7,13 @@ sample_spe_dir <- args[[2L]]
 
 suppressPackageStartupMessages({
     library(SpatialExperiment)
-    library(HDF5Array)
-    library(DelayedArray)
+    #library(HDF5Array)
+    #library(DelayedArray)
     library(Matrix)
     library(Seurat)
 })
 set.seed(123)
-setAutoBlockSize(1e9)
+#setAutoBlockSize(1e9)
 
 
 # LOAD SVG GENE LIST AND IDENTIFY PER-SAMPLE SPE OBJECTS #
@@ -22,7 +22,7 @@ geneList <- readRDS(gene_list_file)
 stopifnot(is.character(geneList$qual_genes), !anyNA(geneList$qual_genes))
 gene_ids <- names(geneList$qual_genes)
 
-sampleList <- list.dirs(sample_spe_dir, recursive=FALSE, full.names=TRUE)
+sampleList <- list.files(sample_spe_dir, recursive=FALSE, full.names=TRUE)
 if (length(sampleList) == 0L) {
     stop("No per-sample SPE directories found in ", sample_spe_dir)
 }
@@ -37,7 +37,11 @@ names(srt.sets) <- names(sampleList)
 
 for (sample_id in names(sampleList)) {
     cat(format(Sys.time()), "Preparing PRECAST sample:", sample_id, "\n")
-    tmp <- loadHDF5SummarizedExperiment(dir=sampleList[[sample_id]])
+    load(sampleList[[sample_id]], pattern="\\.Rdata$", verbose=TRUE)
+    if (length(sampleList) == 0L) {
+        stop("No per-sample SPE files found in ", sample_spe_dir)
+    }
+    names(sampleList) <- sub("\\.Rdata$", "", basename(sampleList))
 
     ## Subset to SVGs
     tmp <- tmp[gene_ids,]

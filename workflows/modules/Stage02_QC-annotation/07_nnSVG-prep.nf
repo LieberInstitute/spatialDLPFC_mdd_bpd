@@ -8,7 +8,7 @@ process NNSVG_PREP {
     tuple path(assay_h5), path(se_rds)
 
     output:
-    path 'per-sample_spe/*', type: 'dir', emit: sample_spe
+    path '*.Rdata', emit: sample_spe
     path 'nnSVG_run_specifics.csv', emit: run_specifics
 
     script:

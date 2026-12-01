@@ -1,8 +1,8 @@
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) != 4L) {
-    stop("Usage: Rscript 03_nnSVG_per-sample.R <sample_spe_dir> <sample_id> <n_threads> <seed>")
+    stop("Usage: Rscript 03_nnSVG_per-sample.R <sample_spe_file> <sample_id> <n_threads> <seed>")
 }
-sample_spe_dir <- args[[1L]]
+sample_spe_file <- args[[1L]]
 sample_id <- args[[2L]]
 n_threads <- as.integer(args[[3L]])
 seed <- as.integer(args[[4L]])
@@ -32,10 +32,12 @@ run_nnsvg <- function() {
 
     # LOAD SAMPLE SPE AND FILTER GENES #
 
-    spe <- loadHDF5SummarizedExperiment(dir=sample_spe_dir)
+    #spe <- loadHDF5SummarizedExperiment(dir=sample_spe_dir)
+    load(sample_spe_file, verbose=TRUE)
+    spe <- tmp
     stopifnot(identical(unique(as.character(spe$sample_id)), sample_id))
     cat(format(Sys.time()), "Sample:", sample_id, "Threads:", n_threads, "Seed:", seed, "\n")
-    #cat("\nDim spe (before per-sample gene filtering):", dim(spe), "\n")
+
     
     ## Following nnSVG guidance, remove genes detected in less than 100 spots
     #### https://bioconductor.org/packages/3.21/bioc/vignettes/nnSVG/inst/doc/nnSVG.html#5_Troubleshooting
@@ -47,7 +49,7 @@ run_nnsvg <- function() {
     #}
     spe <- computeLibraryFactors(spe)
     spe <- logNormCounts(spe)
-    #cat("\nDim spe (filtered genes):", dim(spe), "\n")
+
     
     ## Update run specifics with the final gene-filtered, renormalized input passed to nnSVG
     run_specifics$n_rows <<- nrow(spe)

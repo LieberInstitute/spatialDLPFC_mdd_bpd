@@ -1,0 +1,23 @@
+#!/bin/bash
+#SBATCH --job-name=MBv_Stage02
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=4G
+#SBATCH --time=24:00:00
+#SBATCH --output=.nextflow/logs/Stage02-launcher-%j.log
+
+# LAUNCH NEXTFLOW WITHIN SBATCH JOB INSTEAD OF INTERACTIVE TO SURVIVE SSH DISCONNECTIONS
+
+set -euo pipefail
+
+
+module load nextflow/26.10.6
+export NXF_JVM_ARGS="-Xms256m -Xmx2g"
+export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
+
+
+nextflow run workflows/Stage02_QC-annotation.nf \
+    -profile apptainer \
+    -params-file nextflow.yaml \
+    --spe_dir processed-data/Stage01_create-spe \
+    -with-report workflows/reports/Stage02_apptainer-full-report.html \
+    -resume

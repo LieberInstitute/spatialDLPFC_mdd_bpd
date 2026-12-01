@@ -32,10 +32,7 @@ params {
     stage_subdir: String = 'Stage02_QC-annotation'
     ignore_edge_samples: List // pull from YAML
     keep_generated_qc: Boolean // pull from YAML
-<<<<<<< Updated upstream
-=======
     k_clusters: List // pull from YAML
->>>>>>> Stashed changes
     // upstream/downstream module-specific parameters declared in shared YAML
     reference_gtf: String = ''
 }
@@ -59,7 +56,7 @@ workflow {
         error 'Select the docker or apptainer profile.'
     }
 
-    if (!params.k_clusters || params.k_clusters.any { !(it instanceof Number) || it < 2 || it != Math.floor(it.doubleValue()) } ||
+    if (!params.k_clusters || params.k_clusters.any { k -> !(k instanceof Number) || k < 2 || k != Math.floor(k.doubleValue()) } ||
         params.k_clusters.unique(false).size() != params.k_clusters.size()) {
         error 'Set k_clusters in YAML to a nonempty list of distinct integers >= 2 (e.g. [5, 7, 9]).'
     }
@@ -125,8 +122,8 @@ workflow {
     )
 
     // Flatten the prepared directories into one independently scheduled task per sample.
-    sample_spe = NNSVG_PREP.out.sample_spe.flatten().map { sample_dir ->
-        tuple(sample_dir.name, sample_dir)
+    sample_spe = NNSVG_PREP.out.sample_spe.flatten().map { sample_file ->
+        tuple(sample_file.baseName, sample_file)
     }
     sample_seeds = NNSVG_PREP.out.run_specifics.splitCsv(header: true, quote: '"').map { row ->
         tuple(row.sample_id, row.nnSVG_seed.toInteger())
@@ -246,7 +243,7 @@ output {
 
     // FEATURE SELECTION
     per_sample_spe {
-        path { "processed-data/${params.stage_subdir}" }
+        path { "processed-data/${params.stage_subdir}/per-sample_spe" }
     }
     nnsvg_results {
         path { "processed-data/${params.stage_subdir}/per-sample_svgs" }

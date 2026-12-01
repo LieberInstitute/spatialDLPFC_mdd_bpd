@@ -139,7 +139,8 @@ nextflow run workflows/Stage02_QC-annotation.nf -profile docker,test \
 srun --mem 4G --pty bash # previously had nextflow success but OOM runner with 1GB
 module load nextflow/26.10.6
 export NXF_JVM_ARGS="-Xms256m -Xmx2g"
-nextflow run workflows/Stage02_QC-annotation.nf -profile apptainer,test -params-file nextflow.yaml \
+export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
+nextflow run workflows/Stage02_QC-annotation.nf -profile apptainer -params-file nextflow.yaml \
   -with-report workflows/reports/Stage02_apptainer-full-report.html \
   --spe_dir processed-data/Stage01_create-spe -resume
 ```

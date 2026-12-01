@@ -40,8 +40,13 @@ for (sample_id in sample_ids) {
     #### Need to order spots by array_col and array_row to keep reproducibility of nnSVG results across runs
     #### This is because the order of spots in the SPE object can vary depending on how the HDF5 file is read in.
     tmp <- tmp[, order(paste(tmp$array_col, tmp$array_row))]
-    saveHDF5SummarizedExperiment(tmp, dir=file.path("per-sample_spe", sample_id),
-                               chunkdim=pmin(c(100L,500L), dim(tmp)), verbose=FALSE)
+
+    ## Realize into memory
+    assay(tmp, "counts") <- as.matrix(assay(tmp, "counts"))
+    assay(tmp, "logcounts") <- as.matrix(assay(tmp, "logcounts"))
+    save(tmp, file=paste0(sample_id,".Rdata"))
+    #saveHDF5SummarizedExperiment(tmp, dir=file.path("per-sample_spe", sample_id),
+    #                           chunkdim=pmin(c(100L,500L), dim(tmp)), verbose=FALSE)
 }
 
 
