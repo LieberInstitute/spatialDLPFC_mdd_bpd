@@ -80,22 +80,27 @@ and a successful run creates an AUCell loom file in the same location.
 
 <br><br>
 
-## R GEOquery & SPE build checks
+## R GEOquery metadata check
 
-The R container check downloads public GEO data from the MBv accession 
-`GSE333974` into a temporary directory and builds a small `SpatialExperiment` 
-(SPE) from three samples. The same `.R` script is used for both Docker and 
-Apptainer checks.
+The R check downloads the two platform-specific series matrix files for GEO
+accession `GSE333974`, extracts the shared sample metadata columns, and combines
+them into one dataframe. It then downloads only the GEO observations supplement
+and prints a cross-tabulation of `domain_sp` by `domain_ct`. It does not download
+the multi-gigabyte `GSE333974_RAW.tar`, build a `SpatialExperiment`, or leave
+downloaded files in the project: its temporary cache is removed when the script
+finishes. It saves the cross-tab as
+`domain_sp_by_domain_ct.txt` in the supplied output directory, alongside the
+log captured by the Docker or Apptainer command.
 
-`Rscript --vanilla` skips the mounted checkout's `.Rprofile`, which would 
-activate its local renv library instead of using the package library installed 
-in the image.
+The same `spe.R` script is used for Docker and Apptainer checks. The
+`Rscript --vanilla` invocation skips the mounted checkout's `.Rprofile`, which
+would activate its local renv library instead of using the package library
+installed in the image.
 
 ### Run the Docker R check
 
-Requirements: Docker Desktop (or Docker Engine), the built `mbv-r:test` image, 
-network access to NCBI GEO, and enough Docker Desktop storage for the archive 
-and its extracted contents.
+Requirements: Docker Desktop (or Docker Engine), the built `mbv-r:test` image,
+and network access to NCBI GEO.
 
 Run from the MBv project root in zsh:
 
@@ -106,14 +111,16 @@ docker run --rm --platform linux/amd64 \
   -v "$PWD:/work" \
   -w /work \
   mbv-r:test \
-  Rscript --vanilla container/03_image_code_check/scripts/spe.R container/outputs/image_code_check/docker/ \
-  2>&1 | tee container/outputs/image_code_check/docker/spe.log
+  Rscript --vanilla container/03_image_code_check/scripts/GEO-test.R \
+    container/outputs/image_code_check/docker/ \
+  2>&1 | tee container/outputs/image_code_check/docker/GEO-test.log
 print "exit status: $?"
 ```
-The project bind preserves the SPE output and log on the host; `--rm` discards 
-the container. The run writes a log to `container/outputs/image_code_check/docker/spe.log` 
-and a successful run creates an HDF5 SPE representation that consists of two,
-linked files in the same location.
+The project bind preserves the log on the host; `--rm` discards the container.
+The script prints the combined series-matrix metadata preview and the
+`domain_sp` by `domain_ct` cross-tabulation, and writes the cross-tab to
+`container/outputs/image_code_check/docker/domain_sp_by_domain_ct.txt`. The GEO
+downloads are held in a temporary directory and removed at script exit.
 
 ### Run the Apptainer R check
 
@@ -128,6 +135,9 @@ mkdir -p container/outputs/image_code_check/apptainer
 sbatch container/03_image_code_check/scripts/apptainer_r.sh 20261112T171336Z
 ```
 
-The run writes a Slurm log to `container/outputs/image_code_check/apptainer/mbv-spe-r_<job-id>.log` 
-and a successful run creates an HDF5 SPE representation that consists of two, 
-linked files in the same location.
+The run writes a Slurm log to
+`container/outputs/image_code_check/apptainer/mbv-spe-r_<job-id>.log`. The log
+contains the combined series-matrix metadata preview and the `domain_sp` by
+`domain_ct` cross-tabulation. The cross-tab is also saved to
+`container/outputs/image_code_check/apptainer/domain_sp_by_domain_ct.txt`.
+GEO downloads are removed from the temporary directory when the script exits.

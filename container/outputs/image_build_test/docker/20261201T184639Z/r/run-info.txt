@@ -1,0 +1,16 @@
+profile=r
+run_id_utc=20261201T184639Z
+repository=/Users/jacquelinethompson/Documents/ChatGPT/MBv_pipeline_revision
+git_branch=revision
+git_commit=3197a9708b45ba97244993d86e2322e6723e56f0
+host=Darwin Jacquelines-MacBook-Pro.local 24.6.0 Darwin Kernel Version 24.6.0: Mon Jul 14 11:30:30 PDT 2025; root:xnu-11417.140.69~1/RELEASE_ARM64_T6020 arm64
+platform=linux/amd64
+Docker client=29.9.2 server=29.9.2
+build_command=docker build --pull --platform linux/amd64 -f /Users/jacquelinethompson/Documents/ChatGPT/MBv_pipeline_revision/container/02_image_build_test/docker/r/Dockerfile -t mbv-r:test /Users/jacquelinethompson/Documents/ChatGPT/MBv_pipeline_revision 
+build_elapsed_seconds=3585
+build_status=passed
+smoke_test_elapsed_seconds=55
+smoke_test_status=passed
+image_id=sha256:e54c0ba7b611a0cb885dbedf42e542417a846028f5d6b7d875c5923d698f738a
+image_size_bytes=6798841190
+result=passed

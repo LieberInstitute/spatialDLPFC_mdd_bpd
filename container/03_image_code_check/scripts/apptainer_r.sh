@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#SBATCH --job-name=mbv-spe-r
+#SBATCH --job-name=mbv-geo-r
 #SBATCH --mem=5G
 #SBATCH -o container/outputs/image_code_check/apptainer/%x_%j.log
 
@@ -17,7 +17,7 @@ apptainer exec \
   --bind "$PWD:/work" \
   --pwd /work \
   "$R_SIF" \
-  Rscript --vanilla container/03_image_code_check/scripts/spe.R container/outputs/image_code_check/apptainer/ \
+  Rscript --vanilla container/03_image_code_check/scripts/GEO-test.R container/outputs/image_code_check/apptainer/ \
   2>&1
 
 status=$?
