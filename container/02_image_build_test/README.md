@@ -11,9 +11,10 @@ analysis workflow.
 The JHPCE Apptainer and Docker images have been built and smoke-tested
 successfully. The latest Apple Silicon Docker R build and smoke test passed on
 2026-12-01; the latest Docker Python build and smoke test passed on 2026-11-12.
-JHPCE Apptainer R and Python tests passed on 2026-11-12. See measured build
-details [below](#measured-image-sizes-times-and-memory). R builds take about an
-hour on the tested Apple Silicon setup, so plan accordingly.
+The latest JHPCE Apptainer R build and explicit test passed on 2026-12-01; the
+Python build and explicit test passed on 2026-11-17. See measured build details
+[below](#measured-image-sizes-times-and-memory). R builds take about an hour on
+the tested Apple Silicon setup and longer on JHPCE, so plan accordingly.
 
 Docker images built with the commands below are local to that Docker
 installation; they have not been published to a container registry.
@@ -29,7 +30,7 @@ Use this table to choose the build instructions best-suited for your setup.
 | Windows PC with x86_64 CPU | Docker Desktop using Linux containers; WSL 2 and Bash terminal recommended | Yes; clone inside WSL filesystem | Docker `linux/amd64`; matches CPU architecture, but this setup has not been tested |
 | Linux x86_64 with Docker | Docker Engine, Git, Bash | Yes; clone `revision` | Docker `linux/amd64`; clean Linux Docker build has not been tested |
 | Linux x86_64 with Apptainer | Apptainer, Git, Bash; configured fakeroot or root access | Yes; clone `revision` | Portable Apptainer definitions are prepared; clean Linux builds have not been tested |
-| JHPCE | JHPCE access, Slurm, and Apptainer module `apptainer/1.5.3` | Yes; checkout on `revision` | Separate named JHPCE Apptainer definitions; latest R and Python builds and checks passed on 2026-11-12 |
+| JHPCE | JHPCE access, Slurm, and Apptainer module `apptainer/1.5.3` | Yes; checkout on `revision` | Separate named JHPCE Apptainer definitions; R build/explicit test passed 2026-12-01 and Python build/explicit test passed 2026-11-17 |
 
 The Python lock targets Linux x86_64, so all Docker builds use
 `linux/amd64`. Docker Desktop on Apple Silicon emulates that architecture;
@@ -259,17 +260,28 @@ images were not built in the same run.
 About 35 GB free disk is a planning estimate based on the observed
 image and build-cache growth, not a measured minimum.
 
-### JHPCE Apptainer (2026-11-12)
+### JHPCE Apptainer (measurements through 2026-12-01)
 
 Apptainer's image size is the `.sif` file's on-disk size which is compressed.
+The latest R run used Apptainer `1.5.3+342-g79cf6087c`. The Python values
+below are from the latest Python run, `20261117T211712Z`.
 
 | Image | SIF size | Build time | Standalone test | Peak RSS | Requested memory |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| R | 1.73 GiB (1.86 GB) | 6,428 sec (1h 47m 08s) | 28 sec | Not recorded | 10G |
-| Python | 3.79 GiB (4.07 GB) | 977 sec (16m 17s) | 7 sec | Not recorded | 10G |
+| R | 1.73 GiB (1.86 GB) | 5,974 sec (1h 39m 34s) | 23 sec | Not recorded | 10G |
+| Python | 3.79 GiB (4.07 GB) | 687 sec (11m 27s) | 4 sec | Not recorded | 10G |
 
-Build times
-may vary depending on node assignment.
+The latest R build is run `20261201T185259Z`, built from revision commit
+`d6050d950449d26d18fedb5a7868d7eb2241ccc3` on JHPCE job `37716901`. The build
+and explicit `apptainer test` both passed. The R environment verifier matched
+all 425 packages in `renv.lock`, with zero missing packages or version
+mismatches. The SIF SHA256 is
+`c72b34491bd1bbc69ce5a63a9b245a8be46ae0137e3212adcf3d6cc1366a3b5a`. The
+Slurm record confirms 10G requested memory; peak RSS was not recorded. Full
+details are under
+`container/outputs/image_build_test/apptainer/20261201T185259Z/r-jhpce/`.
+
+Build times may vary depending on node assignment.
 
 <br><br>
 

@@ -142,7 +142,7 @@ Submit from the project root, with the Slurm log directory present before submis
 ```bash
 mkdir -p container/outputs/image_code_check/apptainer
 # Use the run_id_utc value from the R JHPCE build's run-info.txt.
-sbatch container/03_image_code_check/scripts/apptainer_r.sh 20261112T171336Z
+sbatch container/03_image_code_check/scripts/apptainer_r.sh 20261201T185259Z
 ```
 
 The run writes a Slurm log to
@@ -151,3 +151,16 @@ contains the combined series-matrix metadata and session information. The
 script writes `GEO_donor_data.csv` to
 `container/outputs/image_code_check/apptainer/`. Temporary GEO matrix downloads
 are removed after the script completes.
+
+#### Most recent passed JHPCE Apptainer R code check
+
+The latest recorded JHPCE R code check completed on 2026-12-01. Slurm job
+`37722053` exited with status 0; its log ends with `*** TEST END ***` and
+`exit status: 0`. The run produced a 119-sample `GEO_donor_data.csv` (about
+18 KB) in `container/outputs/image_code_check/apptainer/`. The log is
+`container/outputs/image_code_check/apptainer/mbv-geo-r_37722053.log`.
+
+The latest JHPCE R image rebuild and its explicit Apptainer test also passed
+that day (build run `20261201T185259Z`). See the [JHPCE Apptainer build
+measurements](../02_image_build_test/README.md#jhpce-apptainer-measurements-through-2026-12-01)
+for its commit, duration, SIF size, and checksum.
