@@ -37,6 +37,9 @@ dir.create("per-sample_spe", showWarnings=FALSE)
 for (sample_id in sample_ids) {
     cat(format(Sys.time()), "Saving sample:", sample_id, "\n")
     tmp <- spe[,spe$sample_id == sample_id]
+    #### Need to order spots by array_col and array_row to keep reproducibility of nnSVG results across runs
+    #### This is because the order of spots in the SPE object can vary depending on how the HDF5 file is read in.
+    tmp <- tmp[, order(paste(tmp$array_col, tmp$array_row))]
     saveHDF5SummarizedExperiment(tmp, dir=file.path("per-sample_spe", sample_id),
                                chunkdim=pmin(c(100L,500L), dim(tmp)), verbose=FALSE)
 }
