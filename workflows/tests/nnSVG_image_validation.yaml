@@ -1,0 +1,5 @@
+# Set the image for the selected profile to the newly built image.
+r_docker_image: 'mbv-r:test'
+r_apptainer_image: ''
+validation_samples: 'workflows/tests/nnSVG_validation_samples.csv'
+validation_outdir: 'test/nnSVG-image-validation'
