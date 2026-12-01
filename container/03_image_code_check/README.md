@@ -84,15 +84,13 @@ and a successful run creates an AUCell loom file in the same location.
 
 The R check downloads the two platform-specific series matrix files for GEO
 accession `GSE333974`, extracts the shared sample metadata columns, and combines
-them into one dataframe. It then downloads only the GEO observations supplement
-and prints a cross-tabulation of `domain_sp` by `domain_ct`. It does not download
-the multi-gigabyte `GSE333974_RAW.tar`, build a `SpatialExperiment`, or leave
-downloaded files in the project: its temporary cache is removed when the script
-finishes. It saves the cross-tab as
-`domain_sp_by_domain_ct.txt` in the supplied output directory, alongside the
-log captured by the Docker or Apptainer command.
+them into one dataframe. The check derives donor and sample metadata from the
+combined dataframe and saves it as `GEO_donor_data.csv` in the supplied output
+directory. It does not download the multi-gigabyte `GSE333974_RAW.tar` or build
+a `SpatialExperiment`; the downloaded series matrices are held in a temporary
+directory and removed after the script completes.
 
-The same `spe.R` script is used for Docker and Apptainer checks. The
+The same `GEO-test.R` script is used for Docker and Apptainer checks. The
 `Rscript --vanilla` invocation skips the mounted checkout's `.Rprofile`, which
 would activate its local renv library instead of using the package library
 installed in the image.
@@ -117,10 +115,22 @@ docker run --rm --platform linux/amd64 \
 print "exit status: $?"
 ```
 The project bind preserves the log on the host; `--rm` discards the container.
-The script prints the combined series-matrix metadata preview and the
-`domain_sp` by `domain_ct` cross-tabulation, and writes the cross-tab to
-`container/outputs/image_code_check/docker/domain_sp_by_domain_ct.txt`. The GEO
-downloads are held in a temporary directory and removed at script exit.
+The run writes `GEO_donor_data.csv` to
+`container/outputs/image_code_check/docker/`. The completed test log ends with
+`*** TEST END ***` and includes the R session information.
+
+#### Most recent passed Docker R check
+
+The latest recorded Docker R check completed on 2026-12-01. It downloaded both
+platform-specific series matrices, combined the sample metadata, and produced
+the 119-sample `GEO_donor_data.csv` (about 18 KB). The log is
+`container/outputs/image_code_check/docker/GEO-test.log`.
+
+The associated Docker R image build was run `20261201T184639Z` from source
+commit `3197a9708b45ba97244993d86e2322e6723e56f0`, targeting `linux/amd64`.
+The image build passed in 3,585 seconds (59 minutes 45 seconds), the smoke test
+passed in 55 seconds, and the image size was 6.80 GB (6.33 GiB). Its image ID
+was `sha256:e54c0ba7b611a0cb885dbedf42e542417a846028f5d6b7d875c5923d698f738a`.
 
 ### Run the Apptainer R check
 
@@ -136,8 +146,8 @@ sbatch container/03_image_code_check/scripts/apptainer_r.sh 20261112T171336Z
 ```
 
 The run writes a Slurm log to
-`container/outputs/image_code_check/apptainer/mbv-spe-r_<job-id>.log`. The log
-contains the combined series-matrix metadata preview and the `domain_sp` by
-`domain_ct` cross-tabulation. The cross-tab is also saved to
-`container/outputs/image_code_check/apptainer/domain_sp_by_domain_ct.txt`.
-GEO downloads are removed from the temporary directory when the script exits.
+`container/outputs/image_code_check/apptainer/mbv-geo-r_<job-id>.log`. The log
+contains the combined series-matrix metadata and session information. The
+script writes `GEO_donor_data.csv` to
+`container/outputs/image_code_check/apptainer/`. Temporary GEO matrix downloads
+are removed after the script completes.

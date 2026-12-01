@@ -8,9 +8,12 @@ analysis workflow.
 
 ## Tested environments and availability
 
-The JHPCE Apptainer and MacOS Docker R and Python images were built and smoke-tested 
-successfully on 2026-11-12 (see details [below](#measured-image-sizes-times-and-memory)). 
-R builds consistently take over an hour, so plan accordingly.
+The JHPCE Apptainer and Docker images have been built and smoke-tested
+successfully. The latest Apple Silicon Docker R build and smoke test passed on
+2026-12-01; the latest Docker Python build and smoke test passed on 2026-11-12.
+JHPCE Apptainer R and Python tests passed on 2026-11-12. See measured build
+details [below](#measured-image-sizes-times-and-memory). R builds take about an
+hour on the tested Apple Silicon setup, so plan accordingly.
 
 Docker images built with the commands below are local to that Docker
 installation; they have not been published to a container registry.
@@ -21,7 +24,7 @@ Use this table to choose the build instructions best-suited for your setup.
 
 | Machine/setup | Software needed to build and smoke-test | Project clone | Compatible image and current test status |
 | --- | --- | --- | --- |
-| Mac with Apple Silicon | Docker Desktop running; Terminal/Bash | Yes; clone `revision` | Docker `linux/amd64`; latest R and Python builds and checks passed on 2026-11-12 |
+| Mac with Apple Silicon | Docker Desktop running; Terminal/Bash | Yes; clone `revision` | Docker `linux/amd64`; R build/smoke test passed 2026-12-01 and Python build/smoke test passed 2026-11-12; Docker code checks also passed |
 | Mac with Intel | Docker Desktop for Mac; Terminal/Bash | Yes; clone `revision` | Docker `linux/amd64`; matches CPU architecture, but this setup has not been tested |
 | Windows PC with x86_64 CPU | Docker Desktop using Linux containers; WSL 2 and Bash terminal recommended | Yes; clone inside WSL filesystem | Docker `linux/amd64`; matches CPU architecture, but this setup has not been tested |
 | Linux x86_64 with Docker | Docker Engine, Git, Bash | Yes; clone `revision` | Docker `linux/amd64`; clean Linux Docker build has not been tested |
@@ -231,18 +234,27 @@ These are measurements from the tested machines, not guaranteed minimum
 requirements. The logs and generated images of these tests are machine-specific outputs and
 remain outside Git.
 
-### Docker on Apple Silicon (measurements through 2026-11-12)
+### Docker on Apple Silicon (measurements through 2026-12-01)
 
 Measurements are from Docker Desktop 29.9.2 on an Apple Silicon Mac using the
 `linux/amd64` emulation target. R package compilation under emulation can take
 longer than native x86_64 builds. Docker's image size reports the image's 
-uncompressed contents.
+uncompressed contents. The latest R build was run `20261201T184639Z`; the
+Python row remains from run `20261112T164344Z`.
 
 | Image | Size | Build time | Smoke-test time |
 | --- | ---: | ---: | ---: |
-| R | 6.33 GiB (6.80 GB) | 3,332 sec (55m 32s) | 40 sec |
+| R | 6.33 GiB (6.80 GB) | 3,585 sec (59m 45s) | 55 sec |
 | Python | 12.67 GiB (13.60 GB) | 425 sec (7m 05s) | 50 sec |
-| **Both** | **19.00 GiB (20.40 GB)** | **About 1hr 3min** | **About 1.5 min** |
+| **Both, latest per-image measurements** | **19.00 GiB (20.40 GB)** | **About 1h 6m 50s** | **About 1m 45s** |
+
+The R image was built from commit `3197a9708b45ba97244993d86e2322e6723e56f0`
+and has image ID
+`sha256:e54c0ba7b611a0cb885dbedf42e542417a846028f5d6b7d875c5923d698f738a`.
+Its run details are in
+`container/outputs/image_build_test/docker/20261201T184639Z/r/run-info.txt`.
+The combined row adds the latest recorded R and Python measurements; those
+images were not built in the same run.
 
 About 35 GB free disk is a planning estimate based on the observed
 image and build-cache growth, not a measured minimum.
