@@ -17,11 +17,17 @@ required <- c("sigma.sq", "tau.sq", "phi", "loglik", "mean", "var", "spcov",
               "prop_sv", "loglik_lm", "LR_stat", "rank", "pval", "padj")
 record("required_statistics", all(required %in% names(actual)) &&
        all(required %in% names(reference)))
-record("column_names", identical(names(actual), names(reference)))
+cat("Columns only in new results:",
+    paste(setdiff(names(actual), names(reference)), collapse=", "), "\n")
+cat("Columns only in original results:",
+    paste(setdiff(names(reference), names(actual)), collapse=", "), "\n")
+record("unique_column_names", !anyDuplicated(names(actual)) &&
+       !anyDuplicated(names(reference)))
 
 if (all(checks$passed)) {
-    # Runtime is expected to vary between environments; compare all other fields.
-    for (column in setdiff(names(reference), "runtime")) {
+    # Metadata schemas can differ; required statistics must exist in both files.
+    # Compare shared fields by name, excluding the environment-dependent runtime.
+    for (column in setdiff(intersect(names(reference), names(actual)), "runtime")) {
         a <- actual[[column]]
         b <- reference[[column]]
         if (is.numeric(a) && is.numeric(b)) {

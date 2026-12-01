@@ -65,9 +65,12 @@ Default outputs are under `test/nnSVG-image-validation/`:
   BRISC shared-library linkage.
 - `trace-<timestamp>.tsv` and `report.html`: execution and resource information.
 
-A pass requires identical gene IDs/order and column names, matching metadata,
+A pass requires identical gene IDs/order, unique column names, matching shared metadata,
 all fitted statistics within `abs(actual-reference) <= 1e-10 + 1e-8*abs(reference)`,
 exact ranks, identical FDR < 0.05 membership, and identical rank <= 500 membership.
+All required nnSVG statistics must exist in both files. Metadata columns present
+in only one file are reported but do not fail validation (for example, new
+`n_spots` versus historical `gene_search`). Column order need not match.
 Runtime is excluded. Raw p-values are checked numerically, not for bitwise equality.
 A failed comparison exits nonzero; its diagnostic comparison CSV remains in the
 comparison task's work directory shown by Nextflow rather than being published.
