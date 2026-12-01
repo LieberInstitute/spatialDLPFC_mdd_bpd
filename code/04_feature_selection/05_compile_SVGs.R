@@ -91,13 +91,21 @@ include.genes <- setdiff(include.genes, unlist(geneList))
 ## Genes ranked in the top 500 in at least one significant sample.
 tmp <- filter(results.df, gene_name %in% include.genes, padj<.05) %>%
     group_by(gene_name) %>% summarise(min_rank=min(rank), .groups="drop")
-p3 <- ggplot(tmp, aes(x=min_rank))+geom_histogram(bins=50)+
+p3 <- ggplot(tmp, aes(x=min_rank))+
+    geom_histogram(aes(fill=min_rank<=500), bins=50)+
+    scale_fill_manual(values=c("TRUE"="red", "FALSE"="grey35"), guide="none")+
     geom_vline(xintercept=500, color="red", lty=2)+
     labs(title="SVGs sig. & ranked in top 500")+
     theme_minimal()+theme(text=element_text(size=10), plot.title.position="plot")
 geneList$best.rank_more500 <- filter(tmp, min_rank>500) %>% pull(gene_name)
 include.genes <- setdiff(include.genes, unlist(geneList))
 geneList$qual_genes <- include.genes
+## Add a text label to the plot with the number of SVGs that passed all filters.
+p3 <- p3 + geom_text(
+    data=data.frame(label=paste(length(geneList$qual_genes), "SVGs")),
+    aes(x=Inf, y=Inf, label=label), inherit.aes=FALSE,
+    hjust=1.1, vjust=1.3, size=3
+)
 cat("Selected", length(include.genes), "SVG gene names.\n")
 if (length(sample_ids) < 10L) {
     warning("Fewer than 10 samples were tested; the original 10-sample significance threshold selects no SVGs.", call.=FALSE)
