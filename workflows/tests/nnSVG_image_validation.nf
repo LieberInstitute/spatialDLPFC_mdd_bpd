@@ -31,7 +31,7 @@ process COMPARE_NNSVG {
     input:
     path comparison_script
     val r_image
-    tuple val(sample_id), path(actual), path(reference)
+    tuple val(sample_id), path(actual, stageAs: 'actual.csv'), path(reference, stageAs: 'reference.csv')
 
     output:
     path "${sample_id}_comparison.csv"
