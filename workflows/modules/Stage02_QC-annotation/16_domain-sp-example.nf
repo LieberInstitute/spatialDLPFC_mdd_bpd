@@ -6,7 +6,7 @@ process DOMAIN_SP_EXAMPLE {
     path plot_script
     val r_image
     tuple path(assay_h5), path(se_rds)
-    path cluster_coldata
+    path cluster_coldata, stageAs: 'input_colData_clusters.csv'
     path color_palettes
 
     output:
