@@ -20,7 +20,7 @@ if [[ "$test_kind" == structure ]]; then
     memory=${H5AD_TEST_MEMORY:-4G}
     time_limit=${H5AD_TEST_TIME:-00:30:00}
 else
-    memory=${H5AD_TEST_MEMORY:-350G}
+    memory=${H5AD_TEST_MEMORY:-32G}
     time_limit=${H5AD_TEST_TIME:-04:00:00}
 fi
 printf 'Test: %s\nMemory: %s\nTime limit: %s\nOutputs: %s\n' "$test_kind" "$memory" "$time_limit" "$output_dir"

@@ -36,26 +36,38 @@ After reviewing the structure report:
 bash workflows/tests/h5ad/submit_h5ad_test.sh zellkonverter
 ```
 
-Default request: **one CPU, 350 GB, four hours**. Previous manipulation needed
-150–300 GB, so this requests headroom. This is a full-file import:
+Default request: **one CPU, 32 GB, four hours**. The first native-reader test
+completed in 15 minutes with approximately 18.3 GiB peak RAM. The reduced request
+allows headroom; the added raw-count checks still need measurement.
+
+The test performs the same full native-R import with HDF5 backing:
 
 ```r
 zellkonverter::readH5AD(path, reader="R", use_hdf5=TRUE, verbose=TRUE)
 ```
 
-HDF5 backing is requested but is not a guarantee of low memory usage, especially
-for sparse conversion and metadata. There is no whole-matrix `as.matrix()`;
-only 5-by-5 assay previews are realized. The test reports main and alternative
-experiment assays, matrix classes, dimensions, IDs, metadata, import time, and
-R/package/numerical-library versions. It saves only a small diagnostic summary,
-not a duplicate full object. No Python environment is created by the test code.
+The first test imported transformed `X` but did not expose `/raw/X`. The updated
+test explicitly constructs `HDF5Array::H5SparseMatrix(path, group="/raw/X")`.
+It requires full agreement of raw/var gene names and feature IDs, imported gene
+and cell ordering, unique identifiers, dimensions, and `n_cells` metadata.
 
-Read `zellkonverter_summary.rds`, `zellkonverter_timing.csv`, and the logs. A
-successful exit proves that this reader can import and inspect the file in batch;
-it does **not** prove raw-count identity or equivalence to the historical Seurat
-reference. Verify how `/raw/X` was imported before choosing the production reader.
-If zellkonverter drops raw data or maps it differently, that is a reason to inspect
-its reader behavior or test another conversion route, not to substitute `X`.
+It independently reconstructs eight evenly spaced nuclei from CSR pointers,
+indices, and data using bounded rhdf5 reads, and compares **all genes including
+zeros** with the H5SparseMatrix columns. It checks that sampled counts are finite,
+nonnegative, and integer-valued. Each CSR row is limited to 100,000 stored entries;
+no complete sparse data vector or dense whole matrix is loaded. Verified raw
+counts are then attached lazily as the `counts` assay.
+
+Review `raw_counts_checks.csv`, `zellkonverter_summary.rds`,
+`zellkonverter_timing.csv`, and the logs. Failed alignment or value checks stop
+the test. The summary includes separate raw construction/verification timings.
+Only small diagnostics are saved, not a duplicate full object. No Python
+initialization or dependency installation is requested by the test code.
+
+A successful test demonstrates batch import and raw-count agreement for the
+sampled nuclei, not full-matrix identity or historical Seurat equivalence. The
+prior native import also warned about `varm` conversion; that warning remains
+visible, and this diagnostic does not use `varm` for counts or feature metadata.
 
 ## Paths, resources, and monitoring
 
@@ -70,7 +82,7 @@ bash workflows/tests/h5ad/submit_h5ad_test.sh structure \
 Override resources only for that submission:
 
 ```bash
-H5AD_TEST_MEMORY=300G H5AD_TEST_TIME=06:00:00 \
+H5AD_TEST_MEMORY=40G H5AD_TEST_TIME=06:00:00 \
   bash workflows/tests/h5ad/submit_h5ad_test.sh zellkonverter
 ```
 
