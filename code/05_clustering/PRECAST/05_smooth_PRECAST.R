@@ -27,13 +27,17 @@ spot_index <- match(spe$key, clus.df$key)
 if (anyNA(spot_index)) stop("Normalized SPE spots are missing from cluster metadata.")
 
 
+
 # DEFINE SMOOTHING SENSITIVITIES FOR FIRST AND SECOND PASS # 
 
+#### Adaptive smoothing sensitivity was implemented to prioritize speckled domains and low UMI spots
 props_first <- c("GABA"=.05, "L1"=.8, "L2"=.8, "L3.4"=.8, "L5"=.8,
                  "L6"=.8, "low UMI"=.05, "Mng"=.8, "WM"=.4)
 props_second <- c("GABA"=.05, "L1"=.4, "L2"=.5, "L3.4"=.5, "L5"=.5,
                   "L6"=.5, "low UMI"=.05, "Mng"=.4, "WM"=.4)
-labels <- clus.df[[cluster_column]][spot_index]
+## Preserve the original smoothing order, including tie-breaking between labels.
+labels <- factor(clus.df[[cluster_column]][spot_index],
+                 levels=c("Mng", "L1", "L2", "L3.4", "L5", "L6", "WM", "GABA", "low UMI"))
 clus.df[[smoothed_column]] <- NA_character_
 
 
@@ -42,12 +46,14 @@ clus.df[[smoothed_column]] <- NA_character_
 for (sample_id in unique(spe$sample_id)) {
     cat(format(Sys.time()), "Smoothing PRECAST sample:", sample_id, "\n")
     sample_index <- which(spe$sample_id == sample_id)
+    ## Match the original per-sample SPE's lexicographic spot ordering (necessary to perfectly reproduce tie-breaks).
+    sample_index <- sample_index[order(paste(spe$array_col[sample_index],
+                                            spe$array_row[sample_index]))]
     locs <- spatialCoords(spe)[sample_index,,drop=FALSE]
     if (nrow(locs) <= 10L || anyNA(locs) || any(!is.finite(locs))) {
         stop("Sample ", sample_id, " requires more than 10 spots with finite spatial coordinates.")
     }
-    ## Character labels ensure the smoother selects thresholds by label name.
-    first_pass <- smoother(labels_curr=as.character(labels[sample_index]), locs=locs,
+    first_pass <- smoother(labels_curr=labels[sample_index], locs=locs,
                            props=props_first, k=10, max_iter=2)
     second_pass <- smoother(labels_curr=first_pass, locs=locs,
                             props=props_second, k=6, max_iter=2)
