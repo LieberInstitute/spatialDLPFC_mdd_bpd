@@ -33,6 +33,8 @@ params {
     ignore_edge_samples: List // pull from YAML
     keep_generated_qc: Boolean // pull from YAML
     k_clusters: List // pull from YAML
+    domain_ct_source: String // planned Seurat branch; pull from YAML
+    synapse_reference_file: String // optional downloaded reference; pull from YAML
     // upstream/downstream module-specific parameters declared in shared YAML
     reference_gtf: String = ''
 }

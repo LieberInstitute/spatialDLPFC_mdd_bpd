@@ -279,3 +279,64 @@ monitoring artifact, rather than a process output to use as downstream input.
 - Once nextflow update is complete and the MBv_n119_observations.csv.gz is updated for the last time (Vasc -> Mng), 
 remove soft name matching in `code/05_clustering/PRECAST/06_domain-spe_spot-plots.R`
 
+
+## Planned Stage02 Seurat / Domain-CT branch
+
+Agreed configuration is recorded in `nextflow.yaml` as `domain_ct_source` and
+`synapse_reference_file`. These parameters are declared in the entry points;
+branch execution and Seurat processes are not implemented yet.
+
+- `auto`: regenerate annotations if the downloaded reference file exists;
+  otherwise load published `domain_ct` labels from GSE333974 observations.
+- `reference`: require the downloaded reference; stop if it is unavailable.
+- `published`: load published labels regardless of reference availability.
+
+Resolve the choice early, log it, and stage the reference only into the selected
+reference-processing branch. A present but unreadable/corrupt reference must fail
+rather than silently falling back. No Synapse login is performed by the pipeline.
+Both routes will preserve the incoming cluster metadata, align labels by spot
+`key`, and converge on one final publisher of `colData_clusters.csv`.
+Published labels reproduce annotations for MBv; they cannot annotate a new dataset.
+
+### Adapt `code/00_external_snRNAseq/01_SZBDMultiseq.R`
+
+1. Inspect H5AD structure and read a small diagnostic subset on a compute node.
+   Confirm `/raw/X`, `/raw/var`, `/obs`, and `/var`, sparse encoding, dimensions,
+   gene IDs, cell IDs, and available metadata. The original script uses `raw$X`,
+   so neither `X` nor a layer is an interchangeable substitute. Verify whether
+   `raw/var` and `var` agree before replacing the original feature mapping.
+2. First evaluate `zellkonverter::readH5AD(..., reader="R")` using the pinned
+   zellkonverter 1.16.0 already in `renv.lock`. Its native reader avoids Python
+   environment creation, but is experimental: inspect how this version imports
+   raw counts and metadata before choosing it. Keep matrices sparse and avoid
+   reading unused assays. Do not assume that a small diagnostic subset means the
+   reader itself avoids loading the full object.
+3. If native import cannot preserve this file correctly, test the existing
+   anndata approach with an explicitly selected, image-installed Python via
+   `RETICULATE_PYTHON`, set before Python initializes. Confirm the interpreter,
+   Python anndata version, and batch import in the actual container. Do not
+   create/install a Python environment during a workflow task. A separate Python
+   conversion task is an alternative if an R/Python image change is required.
+4. Replace hard-coded `setwd()`, paths, and `sink()` with script arguments and
+   standard output. Stage the H5AD and cohort metadata table as explicit inputs.
+   Fetch the brainSCOPE metadata in a separate cached task; preserve a checksum
+   so changes in that online table are visible. Record reader/package versions.
+5. Preserve cell/feature order and underscore-to-dash handling, metadata matching,
+   batch coding, control/BD selection, age filtering, the documented historical
+   `BPD24` exclusion typo, and the existing `n_cells > 100` gene filter. Replace
+   positional metadata-column selection with named selection after checking its
+   intended columns. Assert unique join keys and unchanged cell order/counts.
+6. Validate a small subset against the existing Seurat reference: counts, row and
+   column IDs/order, feature metadata, cell metadata, batch assignments, and filter
+   outcomes must agree. Then run a full conversion with measured memory usage.
+   Older conversion notes reported roughly 300 GB usage; profile before setting
+   a final Slurm request. Reduced sparse copying may help, but is not yet measured.
+7. Publish the control and bipolar reference objects needed downstream, plus
+   observations/features CSVs. Make the combined filtered object optional if no
+   downstream consumer needs it, to avoid redundant large outputs. Adapt Seurat
+   normalization, reference labeling, query preparation, transfer, and final
+   Domain-CT derivation in subsequent processes.
+
+Reader documentation:
+https://theislab.github.io/zellkonverter/reference/readH5AD.html
+and https://pkgs.rstudio.com/reticulate/articles/versions.html.
