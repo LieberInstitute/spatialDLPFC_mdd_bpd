@@ -12,9 +12,16 @@ set -euo pipefail
 
 module load nextflow/26.10.6
 export NXF_JVM_ARGS="-Xms256m -Xmx2g"
+
+# Bury the nextflow log in the ignored .nextflow directory
 export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
 
+## Stage01 launcher
+#nextflow run workflows/Stage01_create-spe.nf \
+#    -profile apptainer -params-file nextflow.yaml \
+#    -with-report workflows/reports/Stage01_apptainer-full-report.html
 
+# Stage02 launcher
 nextflow run workflows/Stage02_QC-annotation.nf \
     -profile apptainer \
     -params-file nextflow.yaml \

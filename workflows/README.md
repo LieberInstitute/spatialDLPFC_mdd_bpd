@@ -1,21 +1,10 @@
-# Breadcrumbs
-All commands executed in the cloned project/root directory. If running from JHPCE
-make sure you're on a node where `sbatch` is available.
-
-Bury `.nextflow.log` files in subdir:
-```bash
-mkdir -p .nextflow/logs
-export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
-```
+# MBv pipeline with Nextflow overview
 
 Pick a nextflow entry point to run a portion of the MBv analysis. There are 4 entry
-points for this project, separating the analysis into 4 stages. 
+points for this project, separating the analysis into 4 stages. Without running
+a supplemental SPE build from the resources available on Globus or as GSE333974
+supplemental files (instructions to come), the required entry point is Stage 1.
 
-Option to build SPE from FASTQ (Stage 1)
-Alternatively can construct unfiltered SPE from GSE333974 supplemental files.
-Either of those SPE can be input to reproduce QC and annotation with Stage 2 workflow.
-Alternatively, use the provided columns in GSE333974 supplemental file (observations).
-Provide these to Stage 3 pseudobulk and DE to reproduce statistical model results.
 
 ```
 MBv analysis pipeline
@@ -66,6 +55,107 @@ nextflow clean -before <run_name> -f && find work -type d -empty -delete
 ```
 
 
+## Apptainer/ JHPCE setup
+
+To run the MBv pipeline with Nextflow in a high-performance computing environment you'll need
+access to the Apptainer R and python images and cloned copy of the `revision` branch of the repo.
+
+
+### Transfer the JHPCE images to your `/users` space
+
+The release folder is:
+
+```text
+MBv-containers/JHPCE-R20261201T185259Z-PYTHON20261117T211712Z/
+```
+
+It contains the R and Python SIFs, `README.md`, and `SHA256SUMS`. Together, the images are about
+**5.52 GiB**, so make sure your `/users` quota has enough room.
+
+1. Sign in to [Globus](https://research.libd.org/globus/jhpce_spatialDLPFC_mdd_bpd/index.html) with 
+your institutional account. In File Manager, select the Globus collection that provides access to 
+the MBv `93_globus` folder. Open `MBv-containers/JHPCE-R20261201T185259Z-PYTHON20261117T211712Z/`. 
+If you don’t see the folder, request access to the collection from its owner.
+
+2. Open a second File Manager panel and select JHPCE’s collection, `jhpce#globus01`. Authenticate with 
+your JHPCE account if prompted. See the [JHPCE Globus instructions](https://jhpce.jhu.edu/access/globus/).
+
+3. In the JHPCE panel, choose `/users/MyPartition/` as the destination, replacing `MyPartition` with 
+your username. Create a destination subfolder such as `MBv-containers/JHPCE-R20261201T185259Z-PYTHON20261117T211712Z/` 
+if needed. Select the contents of the release folder in the source panel—including `README.md` and 
+`SHA256SUMS` and start the transfer. Globus shows progress under Activity and normally checks file 
+integrity during transfer. See the [Globus transfer guide](https://docs.globus.org/how-to/get-started/).
+
+4. After Globus reports the transfer completed, connect to JHPCE and verify the files:
+
+   ```bash
+   cd /users/MyPartition/MBv-containers/JHPCE-R20261201T185259Z-PYTHON20261117T211712Z
+   sha256sum -c SHA256SUMS
+   ```
+
+   Both SIF entries should report `OK`.
+
+5. To check the images on JHPCE, load Apptainer and run a version command:
+
+   ```bash
+   module load apptainer/1.5.3
+
+   apptainer exec mbv-r-jhpce.sif Rscript --vanilla -e 'cat(as.character(getRversion()), "\n")'
+   apptainer exec mbv-python-jhpce.sif python3 --version
+   ```
+
+
+### Clone revision branch to access Nextflow infrastructure
+
+To omit cloning large files for just this container test, use these modified instructions
+for a blobless partial clone with cone-mode sparse checkout. This keeps the project files
+needed for environment setup and tests while leaving the top-level `raw-data` and 
+`processed-data` directories out of the working tree:
+
+```bash
+git clone --filter=blob:none --sparse --branch revision \
+  https://github.com/LieberInstitute/spatialDLPFC_mdd_bpd.git \
+  spatialDLPFC_mdd_bpd
+
+cd spatialDLPFC_mdd_bpd
+
+git ls-tree -d --name-only HEAD |
+  grep -Ev '^(raw-data|processed-data)$' |
+  git sparse-checkout set --stdin
+```
+
+Check the selection with:
+
+```bash
+git sparse-checkout list
+test ! -e raw-data && echo "raw-data omitted"
+test ! -e processed-data && echo "processed-data omitted"
+git status --short
+```
+This only limits files materialized in this local checkout; it does not delete files from 
+GitHub or alter branch history. Once `revision` is merged with `devel`, this may be 
+unnecessary.
+
+### Start a Nextflow run
+
+Before starting a Nextflow run, update the `r_apptainer_image` path in `nextflow.yaml` to 
+point to the `mbv-r-jhpce.sif` location you transferred from Globus.
+
+Nextflow can be run from JHPCE using the nextflow/26.10.6 module, which requires a
+compute node. Either use the bash script below to request an interactive session, 
+or customize the commands in `workflows/nextflow_launcher.sh` to run nextflow within
+a batch job. The below code will create a 7 sample test SPE.
+
+```bash
+srun --mem 4G --pty bash # for the full analysis a 1G session was too small 
+module load nextflow/26.10.6
+export NXF_JVM_ARGS="-Xms256m -Xmx2g"
+export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
+cd spatialDLPFC_mdd_bpd # navigate to the cloned repo
+nextflow run workflows/Stage01_create-spe.nf \
+    -profile apptainer,test -params-file nextflow.yaml \
+    -with-report workflows/reports/Stage01_apptainer-test-report.html
+```
 
 ### Published output layout
 
