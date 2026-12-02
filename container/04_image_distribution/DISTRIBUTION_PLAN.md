@@ -130,18 +130,23 @@ the package to the repository in GitHub package settings.
 
 These instructions publish the **already-built local images** named
 `mbv-r:test` and `mbv-python:test`. First confirm that these tags still refer to
-the images that passed the final checks, and note the exact project commit:
+the images that passed the final checks. Record each image's source commit from
+its own build `run-info.txt`; the R and Python images may have been built from
+different commits. Do not use the current `HEAD` for both unless both images
+were built and checked from that commit:
 
 ```bash
 git status --short
-git rev-parse HEAD
 docker image inspect mbv-r:test --format '{{.Id}} {{.Os}}/{{.Architecture}}'
 docker image inspect mbv-python:test --format '{{.Id}} {{.Os}}/{{.Architecture}}'
 ```
 
-The expected platform is `linux/amd64`. If there are uncommitted changes or the
-image tags do not point to the tested builds, stop and build/test the intended
-images before publishing.
+The expected platform is `linux/amd64`. If uncommitted changes affect
+`renv.lock`, `container/01_environment/`, Dockerfiles, build scripts, or image
+verification scripts, stop and rebuild/retest the intended images before
+publishing. Other unrelated edits do not change these images, but should not be
+described as part of their build provenance. Do not publish if either image tag
+does not match the recorded tested image ID.
 
 ### Authenticate
 
@@ -161,28 +166,31 @@ publish packages for the organization. GitHub's current instructions are in
 ### Tag and push
 
 Choose a new release tag for the tested pair of images. Replace the example
-`v1.0.0` with the project's actual release version. The optional second tag
-records the source commit in the registry; use the short commit hash obtained
-above. Never reuse a release tag for different image content.
+`v1.0.0` with the project's actual release version. The second tag records the
+source commit for each image; obtain each full commit from that image's
+`run-info.txt`, then use its short form. For the runs currently documented,
+the source commits are R `83c4597b` and Python `c54dd52a`; refresh these if
+either image is rebuilt. Never reuse a release tag for different image content.
 
 ```bash
 VERSION=v1.0.0
-COMMIT=$(git rev-parse --short=12 HEAD)
+R_COMMIT=83c4597b
+PYTHON_COMMIT=c54dd52a
 
 docker tag mbv-r:test \
   "ghcr.io/lieberinstitute/mbv-r:${VERSION}"
 docker tag mbv-r:test \
-  "ghcr.io/lieberinstitute/mbv-r:${COMMIT}"
+  "ghcr.io/lieberinstitute/mbv-r:${R_COMMIT}"
 
 docker tag mbv-python:test \
   "ghcr.io/lieberinstitute/mbv-python:${VERSION}"
 docker tag mbv-python:test \
-  "ghcr.io/lieberinstitute/mbv-python:${COMMIT}"
+  "ghcr.io/lieberinstitute/mbv-python:${PYTHON_COMMIT}"
 
 docker push "ghcr.io/lieberinstitute/mbv-r:${VERSION}"
-docker push "ghcr.io/lieberinstitute/mbv-r:${COMMIT}"
+docker push "ghcr.io/lieberinstitute/mbv-r:${R_COMMIT}"
 docker push "ghcr.io/lieberinstitute/mbv-python:${VERSION}"
-docker push "ghcr.io/lieberinstitute/mbv-python:${COMMIT}"
+docker push "ghcr.io/lieberinstitute/mbv-python:${PYTHON_COMMIT}"
 ```
 
 The tags make the local image available under the GHCR name; `docker push`
