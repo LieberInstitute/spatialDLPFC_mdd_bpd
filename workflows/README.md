@@ -134,7 +134,7 @@ nextflow run workflows/Stage02_QC-annotation.nf -profile docker,test \
   -params-file nextflow.yaml 
 ```
 
-- Apptainer full run on JHPCE with corrected GEO metadata: `angry_ramanujan` 
+- Apptainer full run on JHPCE with corrected GEO metadata: `stoic_perlman` 
 ```bash
 srun --mem 4G --pty bash # previously had nextflow success but OOM runner with 1GB
 module load nextflow/26.10.6
