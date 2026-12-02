@@ -55,13 +55,13 @@ nextflow clean -before <run_name> -f && find work -type d -empty -delete
 ```
 
 
-## Apptainer/ JHPCE setup
+# Apptainer/ JHPCE setup
 
 To run the MBv pipeline with Nextflow in a high-performance computing environment you'll need
 access to the Apptainer R and python images and cloned copy of the `revision` branch of the repo.
 
 
-### Transfer the JHPCE images to your `/users` space
+## Transfer the JHPCE images to your `/users` space
 
 The release folder is:
 
@@ -105,10 +105,10 @@ integrity during transfer. See the [Globus transfer guide](https://docs.globus.o
    ```
 
 
-### Clone revision branch to access Nextflow infrastructure
+## Clone revision branch to access Nextflow infrastructure
 
 To omit cloning large files for just this container test, use these modified instructions
-for a blobless partial clone with cone-mode sparse checkout. This keeps the project files
+for a partial clone with sparse checkout. This keeps the project files
 needed for environment setup and tests while leaving the top-level `raw-data` and 
 `processed-data` directories out of the working tree:
 
@@ -136,7 +136,7 @@ This only limits files materialized in this local checkout; it does not delete f
 GitHub or alter branch history. Once `revision` is merged with `devel`, this may be 
 unnecessary.
 
-### Start a Nextflow run
+## Start a Nextflow run
 
 Before starting a Nextflow run, update the `r_apptainer_image` path in `nextflow.yaml` to 
 point to the `mbv-r-jhpce.sif` location you transferred from Globus.
@@ -157,7 +157,7 @@ nextflow run workflows/Stage01_create-spe.nf \
     -with-report workflows/reports/Stage01_apptainer-test-report.html
 ```
 
-### Published output layout
+## Published output layout
 
 The default output root is the launch directory. The `test` profile uses
 `test/` beneath that directory. Each stage publishes analysis files under
@@ -169,7 +169,8 @@ For example, the stage 2 test publishes its CSV to
 trees beneath `my-run/`. Supply stage 2's `--spe_dir` from the matching
 stage 1 `processed-data/Stage01_create-spe/` directory.
 
-### GEO transfer instability
+
+#### Side note: GEO transfer instability
 GEO download speeds and outcomes can vary substantially. To give users 
 better flexibility to troubleshoot connections, the large (4GB) tar file
 containing spaceranger output for all 119 donors is now retrieved in a
