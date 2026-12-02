@@ -1,4 +1,4 @@
-process PLOT_PRECAST_EXAMPLE {
+process DOMAIN_SP_EXAMPLE {
     label 'mbv_r'
     container r_image
 
@@ -10,7 +10,8 @@ process PLOT_PRECAST_EXAMPLE {
     path color_palettes
 
     output:
-    path 'supp_original-smoothed_spot-plot.pdf', optional: true, emit: plot
+    path 'colData_clusters.csv', emit: coldata
+    path 'precast_k9_n1663_original-smoothed-domain-sp_spot-plot.pdf', optional: true, emit: plot
 
     script:
     """

@@ -64,8 +64,5 @@ for (sample_id in unique(spe$sample_id)) {
 # SAVE ALL METADATA WITH SMOOTHED LABELS #
 
 print(table(clus.df[[smoothed_column]], useNA="ifany"))
-clus.df$domain_sp = ifelse(clus.df[[smoothed_column]] %in% c("GABA", "low UMI", "Mng"), 
-    paste0("dropped.", gsub(" ", "",clus.df[[smoothed_column]])), 
-    clus.df[[smoothed_column]])
 write.csv(clus.df, "colData_clusters.csv", row.names=TRUE)
 cat("Saved updated colData to: colData_clusters.csv\n")

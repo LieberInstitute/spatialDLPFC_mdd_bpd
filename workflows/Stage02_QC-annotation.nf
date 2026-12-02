@@ -14,7 +14,7 @@ include { RUN_PRECAST } from './modules/Stage02_QC-annotation/12_run-PRECAST.nf'
 include { COMPILE_PRECAST_CLUSTERS } from './modules/Stage02_QC-annotation/13_compile-PRECAST-clusters.nf'
 include { ANNOT_PRECAST } from './modules/Stage02_QC-annotation/14_annot-PRECAST.nf'
 include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/15_smooth-PRECAST.nf'
-include { PLOT_PRECAST_EXAMPLE } from './modules/Stage02_QC-annotation/16_plot-PRECAST-example.nf'
+include { DOMAIN_SP_EXAMPLE } from './modules/Stage02_QC-annotation/16_domain-sp-example.nf'
 include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_QC-annotation/nnSVG-live-report.nf'
 
 
@@ -180,17 +180,13 @@ workflow {
         r_image, NORMALIZATION.out.spe_files, ANNOT_PRECAST.out.coldata
     )
 
-    PLOT_PRECAST_EXAMPLE(
+    DOMAIN_SP_EXAMPLE(
         file("${rDir}/05_clustering/PRECAST/06_domain-sp_spot-plots.R", checkIfExists: true),
         r_image, NORMALIZATION.out.spe_files, SMOOTH_PRECAST.out.coldata,
         CREATE_COLOR_PALETTES.out.palettes
     )
 
-    // Publish each completed version in analysis order, including cached outputs.
-    // If annotation or smoothing fails, retain the latest successful version.
-    precast_cluster_versions = COMPILE_PRECAST_CLUSTERS.out.coldata.concat(
-        ANNOT_PRECAST.out.coldata, SMOOTH_PRECAST.out.coldata
-    )
+
     publish:
     // global tool
     color_palettes = CREATE_COLOR_PALETTES.out.palettes
@@ -211,9 +207,9 @@ workflow {
     // clustering: PRECAST
     precast_input = PREP_PRECAST.out.seurat_list
     precast_integrated = RUN_PRECAST.out.integrated_seurat
-    precast_clusters = precast_cluster_versions
     precast_annotation_plots = ANNOT_PRECAST.out.plots
-    precast_example_plot = PLOT_PRECAST_EXAMPLE.out.plot
+    precast_clusters = DOMAIN_SP_EXAMPLE.out.coldata
+    precast_example_plot = DOMAIN_SP_EXAMPLE.out.plot
 
     onComplete: // keep this as fail safe even though we now stop the reporter after assembling the nnSVG report
     stopNnsvgRunReporter(live_nnsvg_report)
@@ -270,12 +266,11 @@ output {
     precast_integrated {
         path { "processed-data/${params.stage_subdir}/PRECAST" }
     }
-    precast_clusters {
-        path { "processed-data/${params.stage_subdir}" }
-        overwrite true
-    }
     precast_annotation_plots {
         path { "plots/${params.stage_subdir}/PRECAST" }
+    }
+    precast_clusters {
+        path { "processed-data/${params.stage_subdir}" }
     }
     precast_example_plot {
         path { "plots/${params.stage_subdir}/PRECAST" }

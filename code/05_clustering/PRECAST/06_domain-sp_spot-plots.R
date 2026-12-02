@@ -15,7 +15,7 @@ suppressPackageStartupMessages({
 set.seed(123)
 
 
-# LOAD CLUSTER ANNOTATIONS AND EXAMPLE SAMPLE #
+# LOAD CLUSTER ANNOTATIONS AND SAVE DOMAIN-SP #
 
 cpList <- readRDS(args[[3L]])
 clus.df <- read.csv(args[[2L]], row.names=1, check.names=FALSE)
@@ -24,7 +24,14 @@ if (!all(cluster_columns %in% colnames(clus.df))) {
     warning("Skipping PRECAST example plot: original and smoothed K=9, n1663 annotations are required.")
     quit(save="no", status=0)
 }
+clus.df$domain_sp = ifelse(clus.df[["smoothed_k9_n1663_f"]] %in% c("GABA", "low UMI", "Mng"), 
+    paste0("dropped.", gsub(" ", "",clus.df[["smoothed_k9_n1663_f"]])), 
+    clus.df[["smoothed_k9_n1663_f"]])
+print(table(clus.df[["domain_sp"]], useNA="ifany"))
+write.csv(clus.df, "colData_clusters.csv", row.names=TRUE)
+cat("Saved updated colData to: colData_clusters.csv\n")
 
+# LOAD EXAMPLE SAMPLE AND ADD ANNOTATIONS #
 
 spe <- loadHDF5SummarizedExperiment(dir=".", prefix=h5_prefix)
 example_sample <- "V13B23-308_D1"
@@ -68,7 +75,7 @@ p3 <- p3 + scale_fill_manual(values=fill_palette, guide="none") +
     labs(title="Domain-SP") + theme(plot.title=element_text(size=9, hjust=.5))
 
 ## Preserve the original page dimensions, point size, rasterization, and layout.
-pdf(file="original-smoothed_spot-plot.pdf", width=6, height=2.5)
+pdf(file="precast_k9_n1663_original-smoothed-domain-sp_spot-plot.pdf", width=6, height=2.5)
 grid.arrange(rasterize(p1, dpi=300), rasterize(p2, dpi=300), rasterize(p3, dpi=300), ncol=3)
 dev.off()
 dev.off()
