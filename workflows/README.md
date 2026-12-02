@@ -284,7 +284,10 @@ remove soft name matching in `code/05_clustering/PRECAST/06_domain-spe_spot-plot
 
 Agreed configuration is recorded in `nextflow.yaml` as `domain_ct_source` and
 `synapse_reference_file`. These parameters are declared in the entry points;
-branch execution and Seurat processes are not implemented yet.
+reference availability is now resolved at launch. `PROCESS_SZBD_H5AD` prepares
+and publishes the reference when selected. Downstream Seurat label transfer and
+the published GEO Domain-CT import are not implemented yet; the current workflow
+still ends with Domain-SP labels.
 
 - `auto`: regenerate annotations if the downloaded reference file exists;
   otherwise load published `domain_ct` labels from GSE333974 observations.
@@ -297,6 +300,33 @@ rather than silently falling back. No Synapse login is performed by the pipeline
 Both routes will preserve the incoming cluster metadata, align labels by spot
 `key`, and converge on one final publisher of `colData_clusters.csv`.
 Published labels reproduce annotations for MBv; they cannot annotate a new dataset.
+
+### First reference process (draft)
+
+`code/05_clustering/Seurat/01_SZBDMultiseq_H5AD-processing.R` replaces the
+interactive import for Nextflow while leaving the historical script unchanged.
+Module `17_SZBDMultiseq_H5AD-processing.nf` stages the H5AD and brainSCOPE cohort
+metadata as explicit inputs. The latter is downloaded by Nextflow's input
+staging, saved with a SHA256 checksum, and published with reference outputs.
+
+The R script loads metadata with zellkonverter's native reader, accesses raw
+counts with `H5SparseMatrix(..., group="/raw/X")`, and checks gene and cell
+alignment. It removes the imported transformed assay/unused metadata before
+realizing raw counts as `dgCMatrix` for Seurat. Historical metadata joining,
+batch encoding, control/BD selection, age and donor exclusions (including the
+`BPD24` typo), and `n_cells > 100` filtering are preserved. The original positional
+metadata-column move is expressed by name. Published outputs under
+`processed-data/Stage02_QC-annotation/Seurat/` include the combined filtered
+object, separate control/bipolar objects, and observations/features CSVs.
+
+The native-reader/raw-count diagnostic passed with about 20.8 GiB peak RAM, but
+it did not create or save full Seurat objects. This process therefore starts at
+**350 GB, one CPU, eight hours**, configurable in `HPC_resources.config`, pending
+a real processing benchmark. Do not lower it to 32 GB based on the import-only
+test. Reference preparation can run independently of spatial QC and be cached.
+The first processing draft has passed R parsing and a Nextflow preview of the
+reference branch; full processing and historical-object equivalence remain to
+be tested on JHPCE. The preview did not read the protected dataset or submit jobs.
 
 ### Adapt `code/00_external_snRNAseq/01_SZBDMultiseq.R`
 

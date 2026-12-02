@@ -15,6 +15,7 @@ include { COMPILE_PRECAST_CLUSTERS } from './modules/Stage02_QC-annotation/13_co
 include { ANNOT_PRECAST } from './modules/Stage02_QC-annotation/14_annot-PRECAST.nf'
 include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/15_smooth-PRECAST.nf'
 include { DOMAIN_SP_EXAMPLE } from './modules/Stage02_QC-annotation/16_domain-sp-example.nf'
+include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/17_SZBDMultiseq_H5AD-processing.nf'
 include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_QC-annotation/nnSVG-live-report.nf'
 
 
@@ -33,7 +34,7 @@ params {
     ignore_edge_samples: List // pull from YAML
     keep_generated_qc: Boolean // pull from YAML
     k_clusters: List // pull from YAML
-    domain_ct_source: String // planned Seurat branch; pull from YAML
+    domain_ct_source: String // auto, reference, or published; pull from YAML
     synapse_reference_file: String // optional downloaded reference; pull from YAML
     // upstream/downstream module-specific parameters declared in shared YAML
     reference_gtf: String = ''
@@ -63,6 +64,24 @@ workflow {
         error 'Set k_clusters in YAML to a nonempty list of distinct integers >= 2 (e.g. [5, 7, 9]).'
     }
 
+    // Resolve protected-reference availability before launching any analysis tasks.
+    if (!(params.domain_ct_source in ['auto', 'reference', 'published'])) {
+        error 'Set domain_ct_source in YAML to auto, reference, or published.'
+    }
+    reference_h5ad = params.synapse_reference_file
+        ? file(params.synapse_reference_file, glob: false) : null
+    reference_exists = reference_h5ad != null && reference_h5ad.exists()
+    use_synapse_reference = params.domain_ct_source != 'published' && reference_exists
+    if (params.domain_ct_source == 'reference' && !reference_exists) {
+        error 'domain_ct_source=reference requires an existing synapse_reference_file.'
+    }
+    if (use_synapse_reference && (!reference_h5ad.isFile() || !reference_h5ad.canRead())) {
+        error 'The supplied Synapse reference must be a readable file.'
+    }
+    log.info(use_synapse_reference
+        ? 'Domain-CT source: downloaded Synapse reference; preparing SZBDMulti-Seq.'
+        : 'Domain-CT source: published GEO labels selected; Seurat reference processing skipped. The GEO import step is not implemented yet.')
+
     live_nnsvg_report = workflow.preview ? null : startNnsvgRunReporter(
         "${workflow.outputDir}/processed-data/${params.stage_subdir}/nnSVG_run_specifics.csv",
         params.task_trace_file, params.container_runtime == 'apptainer'
@@ -76,6 +95,26 @@ workflow {
     spe_files = [file("${spe_dir}/spe_n${params.n_samples}_assays.h5", checkIfExists: true),
                  file("${spe_dir}/spe_n${params.n_samples}_se.rds", checkIfExists: true)]
 
+
+    // Reference processing is independent of spatial QC; cache it separately.
+    // Later Seurat processes will consume control/bipolar outputs from this branch.
+    szbd_control = channel.empty()
+    szbd_bipolar = channel.empty()
+    szbd_combined = channel.empty()
+    szbd_metadata = channel.empty()
+    szbd_cohort_metadata = channel.empty()
+    if (use_synapse_reference) {
+        PROCESS_SZBD_H5AD(
+            file("${rDir}/05_clustering/Seurat/01_SZBDMultiseq_H5AD-processing.R", checkIfExists: true),
+            r_image, reference_h5ad,
+            file('https://brainscope.gersteinlab.org/data/sample_metadata/PEC2_sample_metadata.txt')
+        )
+        szbd_control = PROCESS_SZBD_H5AD.out.control
+        szbd_bipolar = PROCESS_SZBD_H5AD.out.bipolar
+        szbd_combined = PROCESS_SZBD_H5AD.out.combined
+        szbd_metadata = PROCESS_SZBD_H5AD.out.metadata_csvs
+        szbd_cohort_metadata = PROCESS_SZBD_H5AD.out.cohort_metadata
+    }
 
     // run QC and annotation modules
     MAD_OUTLIER_DETECTION(
@@ -206,6 +245,12 @@ workflow {
     nnsvg_completed_report = ASSEMBLE_NNSVG_REPORT.out.run_specifics
     svg_gene_list = COMPILE_SVGS.out.gene_list
     svg_plots = COMPILE_SVGS.out.plots
+    // external snRNA-seq reference preparation
+    seurat_reference_control = szbd_control
+    seurat_reference_bipolar = szbd_bipolar
+    seurat_reference_combined = szbd_combined
+    seurat_reference_metadata = szbd_metadata
+    seurat_reference_cohort_metadata = szbd_cohort_metadata
     // clustering: PRECAST
     precast_input = PREP_PRECAST.out.seurat_list
     precast_integrated = RUN_PRECAST.out.integrated_seurat
@@ -259,6 +304,23 @@ output {
     }
     svg_plots {
         path { "plots/${params.stage_subdir}" }
+    }
+
+    // CLUSTERING - SEURAT REFERENCE
+    seurat_reference_control {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_reference_bipolar {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_reference_combined {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_reference_metadata {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_reference_cohort_metadata {
+        path { "processed-data/${params.stage_subdir}/Seurat/reference_metadata" }
     }
 
     // CLUSTERING - PRECAST
