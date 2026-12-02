@@ -76,6 +76,24 @@ artifacts.
   The latest JHPCE SIFs are about 1.73 GiB (R) and 3.79 GiB (Python); a
   portable profile should be offered separately after it is tested on clean
   Linux.
+
+#### Apptainer with Globus
+Created bash script for packaging SIF images and metadata into existing Globus link.
+The below steps are also present in a wrapper in `code/93_globus/stage_container_images.sh`
+
+```bash
+# Navigate to project root where the SIF images were built
+cd /users/jthompso/spatialDLPFC_mdd_bpd
+# Run bash script
+./container/04_image_distribution/stage_jhpce_sifs_for_globus.sh
+# Copy readme to globus
+cp container/04_image_distribution/globus_README.md /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/processed-data/93_globus/MBv-containers/JHPCE-R20261201T185259Z-PYTHON20261117T211712Z/README.md
+# Verify staged files
+cp container/04_image_distribution/globus_README.md /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/processed-data/93_globus/MBv-containers/JHPCE-R20261201T185259Z-PYTHON20261117T211712Z
+sha256sum -c SHA256SUMS
+```
+
+
 - **Docker:** export the versioned `linux/amd64` images to one archive, then
   transfer that archive and its checksum through Globus. For the current local
   test tags, the export command is:
