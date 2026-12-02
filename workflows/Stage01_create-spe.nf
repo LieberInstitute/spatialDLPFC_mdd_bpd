@@ -19,6 +19,7 @@ params {
     reference_gtf: String = '' // pull from YAML
     // downstream module-specific parameters declated in shared YAML
     k_clusters: List // declared in shared YAML for Stage02
+    stop_before_smoothing: Boolean = false // declared in shared YAML for Stage02
     domain_ct_source: String // declared in shared YAML for Stage02
     synapse_reference_file: String // declared in shared YAML for Stage02
     keep_generated_qc: Boolean

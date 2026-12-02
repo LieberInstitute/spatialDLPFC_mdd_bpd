@@ -370,3 +370,57 @@ be tested on JHPCE. The preview did not read the protected dataset or submit job
 Reader documentation:
 https://theislab.github.io/zellkonverter/reference/readH5AD.html
 and https://pkgs.rstudio.com/reticulate/articles/versions.html.
+
+## Draft per-K PRECAST pseudobulk and annotation
+
+`04_alt-annot_PRECAST.R` handles one cluster column per invocation. Stage02 fans
+out `ANNOT_PRECAST` over initial PRECAST columns, then
+`04_collect_PRECAST_annotations.R` merges new columns by key. Smoothing receives
+the collected CSV, so parallel K tasks never overwrite it.
+
+Each task sums counts by sample and original cluster, intersects edgeR
+`filterByExpr` results grouped by sample and cluster, removes mitochondrial genes,
+and calculates TMM/log-CPM. The filtered genes are stored implicitly as rows of
+`spe_pseudo_<cluster_column>.Rdata`; there is no extra gene-list RDS or gene-filter
+CSV and no hard-coded expected-gene-count parameter. Check historical gene counts
+separately after a validation run, accounting for mitochondrial removal.
+
+Marker membership is stored in the pseudobulk rowData column
+`spatialDLPFC_markers`, with semicolon-separated overlapping marker-set names and
+NA for unmarked genes. Marker genes are not exported as a separate CSV. Numeric
+per-library marker scores and cluster annotation audits remain CSV diagnostics.
+
+For descriptive naming, L3/L4 and WM subdivisions use union gene sets, counting
+shared genes once. The strongest positive cluster-mean marker score supplies a
+suggested annotation; tied maxima retain both names, and no positive mean yields
+`low UMI`. Raw UMI per spot is supporting evidence, not a separately tuned cutoff.
+K9/n1663 retains settled labels and reports suggestions and agreement for review;
+other K values receive suggested names. Each PDF has three pages: marker-score
+violin/beeswarm distributions, raw UMI per spot, and a grouped marker heatmap.
+Distinct clusters remain separate even when descriptive names coincide.
+
+### Annotation-only validation on JHPCE
+
+After committing/pulling the changes, resume Stage02 from the same checkout and
+work directory as the preceding run:
+
+```bash
+nextflow run workflows/Stage02_QC-annotation.nf -profile apptainer \
+  -params-file nextflow.yaml --spe_dir processed-data/Stage01_create-spe \
+  --domain_ct_source published --stop_before_smoothing true \
+  -with-report workflows/reports/Stage02_annotation-test-report.html -resume
+```
+
+`stop_before_smoothing` skips both smoothing and the Domain-SP example process;
+the collected annotated CSV is published as `colData_clusters.csv`. It contains
+no newly computed smoothed/Domain-SP columns. `domain_ct_source published` also
+skips the independent high-memory reference-preparation branch for this test;
+the published Domain-CT importer itself is not implemented yet. Earlier unchanged
+processes can be reused from cache. To proceed later, omit these overrides as
+appropriate and resume again. The YAML default leaves smoothing enabled.
+
+Pseudobulk objects and score diagnostics publish under Stage02/PRECAST; PDFs use
+the corresponding plots directory. JHPCE annotation initially requests 30 GB and
+three hours per K, pending a full-data resource measurement. No new local analysis
+test has completed for this revision; the initial local attempt stopped at
+compilation without starting tasks. Validation is to be run on JHPCE.

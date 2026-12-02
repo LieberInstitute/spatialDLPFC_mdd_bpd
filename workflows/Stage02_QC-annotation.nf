@@ -12,7 +12,7 @@ include { COMPILE_SVGS } from './modules/Stage02_QC-annotation/10_compile-SVGs.n
 include { PREP_PRECAST } from './modules/Stage02_QC-annotation/11_prep-PRECAST.nf'
 include { RUN_PRECAST } from './modules/Stage02_QC-annotation/12_run-PRECAST.nf'
 include { COMPILE_PRECAST_CLUSTERS } from './modules/Stage02_QC-annotation/13_compile-PRECAST-clusters.nf'
-include { ANNOT_PRECAST } from './modules/Stage02_QC-annotation/14_annot-PRECAST.nf'
+include { ANNOT_PRECAST; COLLECT_PRECAST_ANNOTATIONS } from './modules/Stage02_QC-annotation/14_annot-PRECAST.nf'
 include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/15_smooth-PRECAST.nf'
 include { DOMAIN_SP_EXAMPLE } from './modules/Stage02_QC-annotation/16_domain-sp-example.nf'
 include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/17_SZBDMultiseq_H5AD-processing.nf'
@@ -34,6 +34,7 @@ params {
     ignore_edge_samples: List // pull from YAML
     keep_generated_qc: Boolean // pull from YAML
     k_clusters: List // pull from YAML
+    stop_before_smoothing: Boolean = false // annotation-only validation run
     domain_ct_source: String // auto, reference, or published; pull from YAML
     synapse_reference_file: String // optional downloaded reference; pull from YAML
     // upstream/downstream module-specific parameters declared in shared YAML
@@ -209,24 +210,41 @@ workflow {
         RUN_PRECAST.out.integrated_seurat.toList(), params.k_clusters, COMPILE_SVGS.out.gene_list
     )
 
+    // Fan out annotation over K values after collecting the initial cluster labels.
+    annotation_inputs = COMPILE_PRECAST_CLUSTERS.out.coldata
+        .flatMap { csv ->
+            def columns = csv.withReader { reader -> reader.readLine() }
+                .split(',').collect { it.replace('"', '') }
+            columns.findAll { it ==~ /precast_k[0-9]+_n[0-9]+/ }
+        }
     ANNOT_PRECAST(
-        file("${rDir}/05_clustering/PRECAST/04_annot_PRECAST.R", checkIfExists: true),
+        file("${rDir}/05_clustering/PRECAST/04_alt-annot_PRECAST.R", checkIfExists: true),
         r_image, NORMALIZATION.out.spe_files, COMPILE_PRECAST_CLUSTERS.out.coldata,
-        CREATE_COLOR_PALETTES.out.palettes
+        CREATE_COLOR_PALETTES.out.palettes, annotation_inputs
+    )
+    COLLECT_PRECAST_ANNOTATIONS(
+        file("${rDir}/05_clustering/PRECAST/04_collect_PRECAST_annotations.R", checkIfExists: true),
+        r_image, COMPILE_PRECAST_CLUSTERS.out.coldata,
+        ANNOT_PRECAST.out.annotations.map { cluster_column, csv -> csv }.toList()
     )
 
-    SMOOTH_PRECAST(
-        file("${rDir}/05_clustering/PRECAST/05_smooth_PRECAST.R", checkIfExists: true),
-        file("${rDir}/05_clustering/PRECAST/smoother_functions.R", checkIfExists: true),
-        r_image, NORMALIZATION.out.spe_files, ANNOT_PRECAST.out.coldata
-    )
-
-    DOMAIN_SP_EXAMPLE(
-        file("${rDir}/05_clustering/PRECAST/06_domain-sp_spot-plots.R", checkIfExists: true),
-        r_image, NORMALIZATION.out.spe_files, SMOOTH_PRECAST.out.coldata,
-        CREATE_COLOR_PALETTES.out.palettes
-    )
-
+    // Annotation-only validation publishes collected labels without launching smoothing.
+    precast_final_coldata = COLLECT_PRECAST_ANNOTATIONS.out.coldata
+    precast_example_pdf = channel.empty()
+    if (!params.stop_before_smoothing) {
+        SMOOTH_PRECAST(
+            file("${rDir}/05_clustering/PRECAST/05_smooth_PRECAST.R", checkIfExists: true),
+            file("${rDir}/05_clustering/PRECAST/smoother_functions.R", checkIfExists: true),
+            r_image, NORMALIZATION.out.spe_files, COLLECT_PRECAST_ANNOTATIONS.out.coldata
+        )
+        DOMAIN_SP_EXAMPLE(
+            file("${rDir}/05_clustering/PRECAST/06_domain-sp_spot-plots.R", checkIfExists: true),
+            r_image, NORMALIZATION.out.spe_files, SMOOTH_PRECAST.out.coldata,
+            CREATE_COLOR_PALETTES.out.palettes
+        )
+        precast_final_coldata = DOMAIN_SP_EXAMPLE.out.coldata
+        precast_example_pdf = DOMAIN_SP_EXAMPLE.out.plot
+    }
 
     publish:
     // global tool
@@ -255,8 +273,11 @@ workflow {
     precast_input = PREP_PRECAST.out.seurat_list
     precast_integrated = RUN_PRECAST.out.integrated_seurat
     precast_annotation_plots = ANNOT_PRECAST.out.plots
-    precast_clusters = DOMAIN_SP_EXAMPLE.out.coldata
-    precast_example_plot = DOMAIN_SP_EXAMPLE.out.plot
+    precast_pseudobulk = ANNOT_PRECAST.out.pseudobulk.map { column, file -> file }
+    precast_marker_scores = ANNOT_PRECAST.out.marker_scores
+    precast_annotation_scores = ANNOT_PRECAST.out.cluster_scores
+    precast_clusters = precast_final_coldata
+    precast_example_plot = precast_example_pdf
 
     onComplete: // keep this as fail safe even though we now stop the reporter after assembling the nnSVG report
     stopNnsvgRunReporter(live_nnsvg_report)
@@ -328,6 +349,15 @@ output {
         path { "processed-data/${params.stage_subdir}/PRECAST" }
     }
     precast_integrated {
+        path { "processed-data/${params.stage_subdir}/PRECAST" }
+    }
+    precast_pseudobulk {
+        path { "processed-data/${params.stage_subdir}/PRECAST" }
+    }
+    precast_marker_scores {
+        path { "processed-data/${params.stage_subdir}/PRECAST" }
+    }
+    precast_annotation_scores {
         path { "processed-data/${params.stage_subdir}/PRECAST" }
     }
     precast_annotation_plots {
