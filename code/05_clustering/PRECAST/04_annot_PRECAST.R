@@ -4,6 +4,16 @@ if (length(args) != 3L) {
 }
 h5_prefix <- sub("assays\\.h5$", "", basename(args[[1L]]))
 
+# CACHE DOWNLOADED REFERENCE DATA WITHIN THE NEXTFLOW TASK (REMAINS IN NXF WD) #
+
+cache_dir <- file.path(getwd(), "ExperimentHub_cache")
+dir.create(cache_dir, recursive=TRUE, showWarnings=FALSE)
+Sys.setenv(
+    EXPERIMENT_HUB_CACHE=cache_dir,
+    ANNOTATION_HUB_CACHE=cache_dir,
+    BFC_CACHE=cache_dir
+)
+
 suppressPackageStartupMessages({
     library(SpatialExperiment)
     library(HDF5Array)
@@ -114,6 +124,7 @@ for (cluster_column in cluster_columns) {
 
 
     m1 = scale(t(assay(sce_summ, "logcounts"))) # 9 rows, 757 columns
+    rownames(m1) <- as.character(colData(sce_summ)[[cluster_column]])
     m2 <- sapply(colnames(row_annot), function(x) {
       c1 = rownames(row_annot)[as.logical(row_annot[,x])]
       rowMeans(m1[,c1,drop=FALSE])
@@ -125,8 +136,8 @@ for (cluster_column in cluster_columns) {
     p2 <- ggplot(df1, aes(x=spatialDLPFC_clus, y=scaled_avg, fill=spatialDLPFC_clus))+
       geom_bar(stat="identity")+facet_wrap(vars(PRECAST_clus))+
       scale_fill_manual(values=cpList$dlpfc.bright, guide="none")+
-      labs(x="spatialDLPFC cluster", y="spatialDLPFC marker expr. (scaled avg.)")+
-      theme(axis.text.x=element_text(angle=90, hjust=1, vjust=.5))
+      labs(x="spatialDLPFC-derived marker set", y="marker expr. (scaled avg.)")+
+      theme(axis.text.x=element_text(angle=90, hjust=1, vjust=.5), panel.grid.minor = element_blank())
 
     pdf(file=paste0(cluster_column, "_spatialDLPFC-markers_initial-annotation.pdf"))
     grid::grid.draw(phm[[4]])
