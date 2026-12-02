@@ -225,7 +225,7 @@ nextflow run workflows/Stage02_QC-annotation.nf -profile docker,test \
   -params-file nextflow.yaml 
 ```
 
-- Apptainer full run on JHPCE with corrected GEO metadata: `voluminous_maxwell` 
+- Apptainer full run on JHPCE with corrected GEO metadata: `loving_curry` 
 ```bash
 srun --mem 4G --pty bash # previously had nextflow success but OOM runner with 1GB
 module load nextflow/26.10.6
@@ -276,4 +276,6 @@ monitoring artifact, rather than a process output to use as downstream input.
 - make QC specific readme: explain ignore_edge_samples and n=120 vs n=119 differences?
 - QC pdf edge check and 2 sample handling
 - make sure different seed is well enough explained
+- Once nextflow update is complete and the MBv_n119_observations.csv.gz is updated for the last time (Vasc -> Mng), 
+remove soft name matching in `code/05_clustering/PRECAST/06_domain-spe_spot-plots.R`
 
