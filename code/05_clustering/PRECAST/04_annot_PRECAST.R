@@ -198,9 +198,10 @@ phm <- plotGroupedHeatmap(spe_summ,features=marker_ids,group="heatmap_cluster",
     scale=TRUE,center=TRUE,show_rownames=FALSE,cluster_col=FALSE,angle_col=90,silent=TRUE,
     annotation_row=row_annot[,rev(c("Mng","L1","L2","L3","L4","GABA","L5","L6","WM.1","WM.2"))],
     annotation_colors=annot_colors)
+
+print(p1)                 # Page 1: barplot
 grid::grid.newpage()
-print(p1)
-grid::grid.draw(phm[[4]])
+grid::grid.draw(phm[[4]]) # Page 2: heatmap
 
 
 
