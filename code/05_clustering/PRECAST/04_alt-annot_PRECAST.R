@@ -84,10 +84,26 @@ top.mtx[intersect(inhb.ids, rownames(top.mtx)), "GABA"] <- TRUE
 top.mtx <- top.mtx[rownames(top.mtx) %in% rownames(spe),,drop=FALSE]
 if (nrow(top.mtx) == 0L) stop("No reference marker genes are present in the SPE.")
 
+## Create marker gene set identity matrix for row annotation for heatmap
+# formatting for heatmap
+row_annot = as.data.frame(apply(top.mtx, 2, as.character))
+rownames(row_annot) = rownames(top.mtx)
+
+
+if (!all(colnames(row_annot) %in% names(cpList$dlpfc.bright)) ||
+    anyNA(cpList$dlpfc.bright[colnames(row_annot)])) {
+    stop("dlpfc.bright must contain a color for every spatialDLPFC marker group.")
+}
+
+annot_colors = lapply(colnames(row_annot), function(x) {
+  c("FALSE"="white","TRUE"=cpList$dlpfc.bright[[as.character(x)]])
+  })
+names(annot_colors) = colnames(row_annot)
+
+
 
 # AGGREGATE MEAN NORMALIZED EXPRESSION BY PRECAST CLUSTER ONLY #
-## Restrict to markers before reading HDF5 assays; no sample-level pseudobulk,
-## edgeR filtering, mitochondrial removal, or re-normalization is performed here.
+
 marker_ids <- rownames(top.mtx)
 sce <- SingleCellExperiment(assays=list(logcounts=logcounts(spe)[marker_ids,,drop=FALSE]),
     colData=colData(spe),rowData=rowData(spe)[marker_ids,,drop=FALSE])
@@ -96,99 +112,89 @@ spe_summ <- aggregateAcrossCells(sce,ids=colData(sce)[,cluster_column,drop=FALSE
     statistics="mean",use.assay.type="logcounts")
 colData(spe_summ) <- colData(spe_summ)[,!duplicated(colnames(colData(spe_summ)),fromLast=TRUE),drop=FALSE]
 cat(format(Sys.time()), "Cluster mean aggregation complete:",dim(spe_summ),"\n")
-rowData(spe_summ)$spatialDLPFC_markers <- vapply(rownames(spe_summ),function(id) {
-    paste(colnames(top.mtx)[top.mtx[id,]],collapse=";")
-},character(1))
+
 ## Center and scale each marker gene across whole-cluster means.
-variable <- apply(logcounts(spe_summ),1,sd) > 0
-marker_ids <- rownames(spe_summ)[variable]
-if (!length(marker_ids)) stop("No variable reference markers remain across clusters.")
-scaled <- scale(t(logcounts(spe_summ)[marker_ids,,drop=FALSE]))
+scaled <- scale(t(logcounts(spe_summ)))
 rownames(scaled) <- as.character(colData(spe_summ)[[cluster_column]])
-scores <- vapply(colnames(top.mtx), function(group) {
-    ids <- intersect(rownames(top.mtx)[top.mtx[,group]], marker_ids)
-    if (length(ids) == 0L) {
-        warning("No variable genes remain for marker set ", group)
-        return(rep(NA_real_, ncol(spe_summ)))
+scores <- sapply(colnames(row_annot), function(x) {
+    c1 = rownames(row_annot)[as.logical(row_annot[,x])]
+    rowMeans(scaled[,c1,drop=FALSE])
+})
+#### rows = PRECAST clusters, columns = marker gene sets
+
+
+#write.csv(score_df, paste0(cluster_column, "_marker-scores.csv"), row.names=FALSE)
+
+
+# ANNOTATE PRECAST CLUSTERS BASED ON MARKER SCORES #
+
+prc_annot = apply(scores, MARGIN=1, function(x) {
+    if(!any(x>0)) return("low UMI")
+    ordered_prc = x[order(-x)]
+    top_vs_rest = ordered_prc/ordered_prc[1]
+    annot_label = names(top_vs_rest)[top_vs_rest>0.8]
+    ## Merge WM.1 & WM.2 as WM
+    if (all(c("WM.1","WM.2") %in% annot_label)) {
+        annot_label <- c(setdiff(annot_label,c("WM.1","WM.2")),"WM")
     }
-    rowMeans(scaled[,ids,drop=FALSE])
-}, numeric(ncol(spe_summ)))
+    ## Merge cortical layers as L2.3.4; separate other label types with /.
+    layers <- grepl("^L[0-9]+$", annot_label)
+    if (sum(layers) > 1L) {
+        layer_label <- paste0("L", paste(sub("^L", "", annot_label[layers]), collapse="."))
+        first_layer <- which(layers)[[1L]]
+        annot_label[first_layer] <- layer_label
+        annot_label <- annot_label[!layers | seq_along(annot_label) == first_layer]
+    }
+    paste(annot_label,collapse="/")
+})
+## If multiple clusters were bad match to marker genes, throw alert
+if(length(grep("low UMI", prc_annot))>1) {
+    warning("Multiple PRECAST clusters have low UMI and/or no marker gene enrichment. Explore these clusters or the markers used more closely to get better fitting annotations.")
+}
+## Now reorder to be closest to bio order
+annot_order <- c("Mng","L1","L2","L3","L4","GABA","L5","L6","WM","WM.1","WM.2")
+dist_mat <- adist(prc_annot, annot_order)
+best_match_idx <- max.col(-dist_mat, ties.method = "first")
+best_match_idx[prc_annot == "low UMI"] <- Inf
+prc_sorted <- prc_annot[order(best_match_idx)]
+
+write.csv(data.frame(PRECAST_clus=names(prc_sorted),annotation=prc_sorted,check.names=FALSE),
+          paste0(cluster_column, "_cluster-annotations.csv"),row.names=FALSE)
+
+
+
+# VISUAL AID OF MARKER SCORE-BASED ANNOTATION  #
+
+## Barplot
 score_df <- data.frame(PRECAST_clus=as.character(colData(spe_summ)[[cluster_column]]),
                        scores, check.names=FALSE)
-write.csv(score_df, paste0(cluster_column, "_marker-scores.csv"), row.names=FALSE)
-# ANNOTATE EVERY MARKER SET WITH A CLUSTER-MEAN SCALED SCORE > 1 #
-marker_order <- c("Mng","L1","L2","L3","L4","GABA","L5","L6","WM.1","WM.2")
-cluster_scores <- score_df
-cluster_labels <- vapply(seq_len(nrow(cluster_scores)),function(i) {
-    values <- unlist(cluster_scores[i,marker_order],use.names=TRUE)
-    if (!any(is.finite(values))) stop("No finite marker scores for ",cluster_scores$PRECAST_clus[[i]])
-    groups <- marker_order[is.finite(values) & values > 1]
-    if (!length(groups)) return("low UMI")
-    if (all(c("WM.1","WM.2") %in% groups)) {
-        groups <- c(setdiff(groups,c("WM.1","WM.2")),"WM")
-    }
-    label_order <- c("Mng","L1","L2","L3","L4","L5","L6","GABA","WM.1","WM.2","WM")
-    groups <- label_order[label_order %in% groups]
-    ## Merge cortical layers as L2.3.4; separate other label types with /.
-    layers <- grepl("^L[0-9]+$", groups)
-    if (sum(layers) > 1L) {
-        layer_label <- paste0("L", paste(sub("^L", "", groups[layers]), collapse="."))
-        first_layer <- which(layers)[[1L]]
-        groups[first_layer] <- layer_label
-        groups <- groups[!layers | seq_along(groups) == first_layer]
-    }
-    paste(groups,collapse="/")
-},character(1))
-names(cluster_labels) <- cluster_scores$PRECAST_clus
-cluster_scores$annotation <- unname(cluster_labels)
-## Compare with the settled mapping without overriding the score-based labels.
-if (cluster_column == "precast_k9_n1663") {
-    published_mapping <- c(prc5="Mng",prc3="L1",prc2="L2",prc7="L3.4",prc8="GABA",
-                           prc1="L5",prc6="L6",prc9="WM",prc4="low UMI")
-    cluster_scores$published_annotation <- unname(published_mapping[cluster_scores$PRECAST_clus])
-    cluster_scores$marker_rule_agrees <- cluster_scores$annotation == cluster_scores$published_annotation
-    if (anyNA(cluster_scores$published_annotation)) stop("Unexpected clusters for the settled K9 mapping.")
-    if (any(!cluster_scores$marker_rule_agrees)) {
-        warning("Score-based annotations differ from settled labels; review: ",
-                paste(cluster_scores$PRECAST_clus[!cluster_scores$marker_rule_agrees],collapse=", "))
-    }
-}
-write.csv(cluster_scores, paste0(cluster_column, "_cluster-annotations.csv"),row.names=FALSE)
-annotation_column <- paste0(cluster_column,"_f")
-canonical_order <- c("Mng","L1","L2","L3.4","GABA","L5","L6","WM","low UMI")
-annotation_levels <- unique(c(canonical_order[canonical_order %in% cluster_labels], sort(setdiff(cluster_labels,canonical_order))))
-clus.df[[annotation_column]] <- factor(unname(cluster_labels[as.character(clus.df[[cluster_column]])]), levels=annotation_levels)
-colData(spe_summ)[[annotation_column]] <- factor(unname(cluster_labels[as.character(colData(spe_summ)[[cluster_column]])]), levels=annotation_levels)
-## Each parallel task emits only its own new column; merge by key downstream.
-write.csv(clus.df[,c("key",annotation_column),drop=FALSE],
-          paste0(cluster_column,"_annotations.csv"),row.names=FALSE)
+score_df$annotation = prc_annot[as.character(score_df$PRECAST_clus)]
 
+if (!all(annot_order %in% names(cpList$dlpfc.bright))) stop("Missing dlpfc.bright marker colors.")
+plot_df <- tidyr::pivot_longer(score_df, all_of(annot_order), names_to="marker_group",values_to="scaled_avg")
+plot_df$marker_group <- factor(plot_df$marker_group, levels=annot_order)
+plot_df$annot_cluster <- factor(plot_df$PRECAST_clus, levels=names(prc_sorted), labels=prc_sorted)
 
-# PLOT CLUSTER-WIDE MARKER SCORES AND GROUPED HEATMAP #
-if (!all(marker_order %in% names(cpList$dlpfc.bright))) stop("Missing dlpfc.bright marker colors.")
-plot_df <- tidyr::pivot_longer(score_df, all_of(marker_order), names_to="marker_group",values_to="scaled_avg")
-plot_df$marker_group <- factor(plot_df$marker_group,levels=marker_order)
-plot_df$PRECAST_clus <- factor(plot_df$PRECAST_clus,levels=cluster_levels)
-p1 <- ggplot(plot_df,aes(x=marker_group,y=scaled_avg,fill=marker_group)) +
-    geom_col(na.rm=TRUE) +
-    facet_wrap(vars(PRECAST_clus)) + scale_fill_manual(values=cpList$dlpfc.bright,guide="none") +
+p1 <- ggplot(plot_df, aes(x=marker_group, y=scaled_avg, fill=marker_group)) +
+    geom_col(na.rm=TRUE)+geom_label(aes(label=annot_cluster, y=2, x=1), fill="white")+
+    facet_wrap(vars(PRECAST_clus)) + scale_fill_manual(values=cpList$dlpfc.bright, guide="none") +
     geom_hline(yintercept=0,linetype=2) + theme_bw() +
     labs(x="spatialDLPFC-derived marker set",y="Mean scaled marker expression across the whole cluster") +
     theme(axis.text.x=element_text(angle=90,hjust=1))
-row_annot <- as.data.frame(lapply(as.data.frame(top.mtx[marker_ids,,drop=FALSE]),as.character))
-annot_colors <- setNames(lapply(marker_order,function(group) c("FALSE"="white","TRUE"=cpList$dlpfc.bright[[group]])),marker_order)
-## Open the file before heatmap construction to avoid an implicit Rplots.pdf.
-pdf(file=paste0(cluster_column,"_spatialDLPFC-markers_initial-annotation.pdf"),width=12,height=9)
+
+## Heatmap
+#### Open the file before heatmap construction to avoid an implicit Rplots.pdf.
+pdf(file=paste0(cluster_column,"_spatialDLPFC-markers_initial-annotation.pdf"))
 ## Keep distinct PRECAST clusters separate even when descriptive names coincide.
-heatmap_levels <- cluster_scores$PRECAST_clus[order(match(cluster_scores$annotation,annotation_levels),
-    as.integer(sub("^prc","",cluster_scores$PRECAST_clus)))]
-heatmap_labels <- paste0(heatmap_levels," (",cluster_labels[heatmap_levels],")")
+heatmap_labels <- paste0(prc_sorted, " (", names(prc_sorted), ")")
+
 spe_summ$heatmap_cluster <- factor(as.character(colData(spe_summ)[[cluster_column]]),
-    levels=heatmap_levels,labels=heatmap_labels)
+    levels=names(prc_sorted),labels=heatmap_labels)
 phm <- plotGroupedHeatmap(spe_summ,features=marker_ids,group="heatmap_cluster",
     exprs_values="logcounts",color=colorRampPalette(c("white","grey90","grey70","black"))(100),
     scale=TRUE,center=TRUE,show_rownames=FALSE,cluster_col=FALSE,angle_col=90,silent=TRUE,
-    annotation_row=row_annot[,rev(marker_order),drop=FALSE],annotation_colors=annot_colors)
+    annotation_row=row_annot[,rev(c("Mng","L1","L2","L3","L4","GABA","L5","L6","WM.1","WM.2"))],
+    annotation_colors=annot_colors)
 grid::grid.newpage()
 grid::grid.draw(phm[[4]])
 print(p1)
