@@ -412,31 +412,23 @@ in `code/05_clustering/PRECAST/08_pseudobulk_PRECAST_gene-filtering.R`, a deferr
 standalone draft **not wired into Stage02**. It has not reproduced the historical
 ~12k Seurat gene set and must be reviewed before downstream implementation.
 
-### Annotation-only validation on JHPCE
+### Resume Stage02 on JHPCE
 
-After committing/pulling the changes, resume Stage02 from the same checkout and
-work directory as the preceding run:
+After committing/pulling changes, resume from the same checkout and work directory:
 
 ```bash
 nextflow run workflows/Stage02_QC-annotation.nf -profile apptainer \
   -params-file nextflow.yaml --spe_dir processed-data/Stage01_create-spe \
-  --domain_ct_source published --stop_before_smoothing true \
-  -with-report workflows/reports/Stage02_annotation-test-report.html -resume
+  -with-report workflows/reports/Stage02_annotation-report.html -resume
 ```
 
-`stop_before_smoothing` skips both smoothing and the Domain-SP example process;
-the collected annotated CSV is published as `colData_clusters.csv`. It contains
-no newly computed smoothed/Domain-SP columns. `domain_ct_source published` also
-skips the independent high-memory reference-preparation branch for this test;
-the published Domain-CT importer itself is not implemented yet. Earlier unchanged
-processes can be reused from cache. To proceed later, omit these overrides as
-appropriate and resume again. The YAML default leaves smoothing enabled.
+Annotation collection is always followed by smoothing and Domain-SP plotting.
+The final cluster CSV is published from the Domain-SP process. Reference preparation
+still follows `domain_ct_source` and reference availability independently.
 
 Score diagnostics publish under Stage02/PRECAST; PDFs use
 the corresponding plots directory. JHPCE annotation initially requests 30 GB and
-three hours per K, pending a full-data resource measurement. No new local analysis
-test has completed for this revision; the initial local attempt stopped at
-compilation without starting tasks. Validation is to be run on JHPCE.
+three hours per K, pending a full-data resource measurement. Validation is to be run on JHPCE.
 
 ### PRECAST annotation colors
 

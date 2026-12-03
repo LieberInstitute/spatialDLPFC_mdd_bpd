@@ -34,7 +34,6 @@ params {
     ignore_edge_samples: List // pull from YAML
     keep_generated_qc: Boolean // pull from YAML
     k_clusters: List // pull from YAML
-    stop_before_smoothing: Boolean = false // annotation-only validation run
     domain_ct_source: String // auto, reference, or published; pull from YAML
     synapse_reference_file: String // optional downloaded reference; pull from YAML
     // upstream/downstream module-specific parameters declared in shared YAML
@@ -229,23 +228,16 @@ workflow {
         ANNOT_PRECAST.out.annotations.map { cluster_column, csv -> csv }.toList()
     )
 
-    // Annotation-only validation publishes collected labels without launching smoothing.
-    precast_final_coldata = COLLECT_PRECAST_ANNOTATIONS.out.coldata
-    precast_example_pdf = channel.empty()
-    if (!params.stop_before_smoothing) {
-        SMOOTH_PRECAST(
-            file("${rDir}/05_clustering/PRECAST/06_smooth_PRECAST.R", checkIfExists: true),
-            file("${rDir}/05_clustering/PRECAST/smoother_functions.R", checkIfExists: true),
-            r_image, NORMALIZATION.out.spe_files, COLLECT_PRECAST_ANNOTATIONS.out.coldata
-        )
-        DOMAIN_SP_EXAMPLE(
-            file("${rDir}/05_clustering/PRECAST/07_domain-sp_spot-plots.R", checkIfExists: true),
-            r_image, NORMALIZATION.out.spe_files, SMOOTH_PRECAST.out.coldata,
-            CREATE_COLOR_PALETTES.out.palettes
-        )
-        precast_final_coldata = DOMAIN_SP_EXAMPLE.out.coldata
-        precast_example_pdf = DOMAIN_SP_EXAMPLE.out.plot
-    }
+    SMOOTH_PRECAST(
+        file("${rDir}/05_clustering/PRECAST/06_smooth_PRECAST.R", checkIfExists: true),
+        file("${rDir}/05_clustering/PRECAST/smoother_functions.R", checkIfExists: true),
+        r_image, NORMALIZATION.out.spe_files, COLLECT_PRECAST_ANNOTATIONS.out.coldata
+    )
+    DOMAIN_SP_EXAMPLE(
+        file("${rDir}/05_clustering/PRECAST/07_domain-sp_spot-plots.R", checkIfExists: true),
+        r_image, NORMALIZATION.out.spe_files, SMOOTH_PRECAST.out.coldata,
+        CREATE_COLOR_PALETTES.out.palettes
+    )
 
     publish:
     // global tool
@@ -275,8 +267,8 @@ workflow {
     precast_integrated = RUN_PRECAST.out.integrated_seurat
     precast_annotation_plots = ANNOT_PRECAST.out.plots
     precast_annotation_scores = ANNOT_PRECAST.out.cluster_scores
-    precast_clusters = precast_final_coldata
-    precast_example_plot = precast_example_pdf
+    precast_clusters = DOMAIN_SP_EXAMPLE.out.coldata
+    precast_example_plot = DOMAIN_SP_EXAMPLE.out.plot
 
     onComplete: // keep this as fail safe even though we now stop the reporter after assembling the nnSVG report
     stopNnsvgRunReporter(live_nnsvg_report)

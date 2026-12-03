@@ -13,7 +13,6 @@ keep_generated_qc: # specify behavior for handling departure from published QC d
   false # false: acknowledges departure but uses published filters from GSE333974 to maintain exact reproducibility downstream
 
 k_clusters: [9] # number of PRECAST spatial clusters
-stop_before_smoothing: false # true: publish annotations and skip smoothing/Domain-SP
 
 domain_ct_source: 'auto' # auto: use an existing reference, otherwise GEO; reference: require it; published: use GEO.
 synapse_reference_file: '/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/PsychEncode_backup/SZBDMulti-Seq_annotated.h5ad'
