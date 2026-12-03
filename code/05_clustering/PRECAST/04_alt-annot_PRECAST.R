@@ -20,7 +20,7 @@ suppressPackageStartupMessages({
     library(ggplot2)
 })
 set.seed(123)
-
+setAutoBlockSize(1e9)
 
 # LOAD ONE PRECAST RESULT, NORMALIZED SPE, AND COLOR PALETTES #
 spe <- loadHDF5SummarizedExperiment(dir=".", prefix=h5_prefix)
