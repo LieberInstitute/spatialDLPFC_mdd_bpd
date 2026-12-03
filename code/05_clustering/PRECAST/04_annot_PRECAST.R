@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args) != 4L) {
-    stop("Usage: Rscript 04_annot_PRECAST.R <assay_h5> <cluster_coldata> <color_palettes> <cluster_column>")
+if (length(args) != 5L) {
+    stop("Usage: Rscript 04_annot_PRECAST.R <assay_h5> <cluster_coldata> <color_palettes> <cluster_column> <palette_script>")
 }
 h5_prefix <- sub("assays\\.h5$", "", basename(args[[1L]]))
 cluster_column <- args[[4L]]
@@ -17,6 +17,7 @@ suppressPackageStartupMessages({
     library(scater)
     library(dplyr)
     library(ggplot2)
+    library(ggspavis)
 })
 set.seed(123)
 setAutoBlockSize(1e9)
@@ -25,6 +26,7 @@ setAutoBlockSize(1e9)
 spe <- loadHDF5SummarizedExperiment(dir=".", prefix=h5_prefix)
 clus.df <- read.csv(args[[2L]], row.names=1, check.names=FALSE)
 cpList <- readRDS(args[[3L]])
+source(args[[5L]])
 stopifnot(all(c("key", cluster_column) %in% colnames(clus.df)),
           !anyNA(clus.df$key), !anyDuplicated(clus.df$key),
           !anyNA(spe$key), !anyDuplicated(spe$key))
@@ -123,8 +125,6 @@ scores <- sapply(colnames(row_annot), function(x) {
 #### rows = PRECAST clusters, columns = marker gene sets
 
 
-#write.csv(score_df, paste0(cluster_column, "_marker-scores.csv"), row.names=FALSE)
-
 
 # ANNOTATE PRECAST CLUSTERS BASED ON MARKER SCORES #
 
@@ -158,7 +158,9 @@ best_match_idx <- max.col(-dist_mat, ties.method = "first")
 best_match_idx[prc_annot == "low UMI"] <- Inf
 prc_sorted <- prc_annot[order(best_match_idx)]
 
-write.csv(data.frame(PRECAST_clus=names(prc_sorted),annotation=prc_sorted,check.names=FALSE),
+cluster_colors <- make_PRECAST_palette(prc_sorted,cpList)
+write.csv(data.frame(PRECAST_clus=names(prc_sorted),annotation=unname(prc_sorted),
+                     color=unname(cluster_colors[names(prc_sorted)]),check.names=FALSE),
           paste0(cluster_column, "_cluster-annotations.csv"),row.names=FALSE)
 
 
@@ -177,7 +179,7 @@ plot_df$marker_group <- factor(plot_df$marker_group, levels=marker_order)
 plot_df$annot_cluster <- factor(plot_df$PRECAST_clus, levels=names(prc_sorted), labels=prc_sorted)
 
 p1 <- ggplot(plot_df, aes(x=marker_group, y=scaled_avg, fill=marker_group)) +
-    geom_col(na.rm=TRUE)+geom_label(aes(label=annot_cluster, y=2, x=1), fill="white")+
+    geom_col(na.rm=TRUE)+geom_label(aes(label=annot_cluster, y=2, x=1), fill="white", hjust=0)+
     facet_wrap(vars(PRECAST_clus)) + scale_fill_manual(values=cpList$dlpfc.bright, guide="none") +
     geom_hline(yintercept=0,linetype=2) + theme_bw() +
     labs(x="spatialDLPFC-derived marker set",y="Mean scaled marker expression across the whole cluster") +
@@ -185,7 +187,7 @@ p1 <- ggplot(plot_df, aes(x=marker_group, y=scaled_avg, fill=marker_group)) +
 
 ## Heatmap
 #### Open the file before heatmap construction to avoid an implicit Rplots.pdf.
-pdf(file=paste0(cluster_column,"_spatialDLPFC-markers_initial-annotation.pdf"))
+pdf(file=paste0(cluster_column,"_spatialDLPFC-markers_initial-annotation.pdf"), width=8, height=10)
 ## Keep distinct PRECAST clusters separate even when descriptive names coincide.
 heatmap_labels <- paste0(prc_sorted, " (", names(prc_sorted), ")")
 
@@ -197,7 +199,63 @@ phm <- plotGroupedHeatmap(spe_summ,features=marker_ids,group="heatmap_cluster",
     annotation_row=row_annot[,rev(c("Mng","L1","L2","L3","L4","GABA","L5","L6","WM.1","WM.2"))],
     annotation_colors=annot_colors)
 grid::grid.newpage()
-grid::grid.draw(phm[[4]])
 print(p1)
+grid::grid.draw(phm[[4]])
+
+
+
+# EXAMPLE SPOT PLOTS #
+
+## Keep raw IDs as the color key so repeated biological labels stay distinct.
+## These labels were already matched to spe$key above; do not assign the full CSV.
+spe$PRECAST_plot_cluster <- factor(as.character(colData(spe)[[cluster_column]]),
+                                  levels=names(prc_sorted))
+
+samui.samples = c("308-D1", "329-A1", "342-B1", "332-B1", #NTC M
+                     "342-A1", "332-A1", "327-C1", "329-B1",#NTC F
+                     "382-C1", "309-D1","352-A1", "329-C1",  #MDD M
+                     "382-D1", "352-B1", "309-C1", "380-B1", #MDD F
+                     "382-A1", "352-C1", "342-D1", "327-B1", #BPD M
+                     "382-B1", "308-A1", "309-A1", "327-A1") #BPD F
+
+samui.samples = paste0("V13B23-", gsub("-","_", samui.samples))
+
+spe_sub = spe[,spe$sample_id %in% samui.samples]
+
+if (ncol(spe_sub) == 0L) {
+    warning("No predefined example samples are present; adding an explanatory third page.")
+    grid::grid.newpage()
+    grid::grid.text("No predefined example samples are present in this dataset.")
+} else {
+
+spe_sub$dx_sex = factor(paste(spe_sub$dx, spe_sub$sex), levels=c("NTC M","NTC F","MDD M","MDD F","BD M","BD F"))
+spe_sub$facet_col = factor(spe_sub$sample_id, levels=samui.samples, labels=paste0("C",rep(c(1:4), 6)))
+
+mod_spatialCoords1 = spatialCoords(spe_sub)
+for (i in unique(spe_sub$sample_id)) {
+  tmp = mod_spatialCoords1[colData(spe_sub)$sample_id==i,]
+  mod_spatialCoords1[colData(spe_sub)$sample_id==i,1] = tmp[,1]-min(tmp[,1])
+  mod_spatialCoords1[colData(spe_sub)$sample_id==i,2] = tmp[,2]-min(tmp[,2])
+}
+
+p2 <- plotSpots(spe_sub, x_coord=mod_spatialCoords1[,1], y_coord=mod_spatialCoords1[,2],
+	sample_id="sample_id", annotate="PRECAST_plot_cluster", point_size=.1)+
+	scale_color_manual(paste0("PRECAST\n", sub("^precast_", "", cluster_column)), values=cluster_colors,
+        breaks=names(prc_sorted), labels=paste0(prc_sorted," (",names(prc_sorted),")"), drop=FALSE)+
+	facet_grid(rows=vars(dx_sex), cols=vars(facet_col), switch="y")+
+	geom_text(aes(x=0, y= -60,
+		label= ifelse(.data[["array_row"]]==5 & .data[["array_col"]]==13,
+		.data[["sample_id"]], "")), hjust=0, vjust=0,
+		color="black", size=2)+
+	theme(text=element_text(size=10), strip.background = element_rect(fill=NA, color=NA), panel.border=element_rect(fill=NA, color=NA),
+		strip.text.x = element_blank(),
+		strip.text.y.left = element_text(angle=0),
+		legend.title=element_text(margin=margin(0,0,4,0,"pt")),
+		legend.box.spacing = unit(2,"pt"),
+		legend.margin=margin(0,0,0,0,"pt"),
+		legend.box.margin = margin(0,2,0,2,"pt"))
+
+print(p2)
+}
 dev.off()
-cat("Saved annotation scores, labels, and two-page PDF for ",cluster_column,"\n")
+cat("Saved heatmap, marker-score barplot, and example spots in one three-page PDF for ",cluster_column,"\n")

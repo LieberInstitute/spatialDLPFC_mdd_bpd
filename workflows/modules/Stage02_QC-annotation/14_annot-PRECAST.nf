@@ -5,6 +5,7 @@ process ANNOT_PRECAST {
 
     input:
     path annot_script
+    path palette_script
     val r_image
     tuple path(assay_h5), path(se_rds)
     path cluster_coldata, stageAs: 'input_colData_clusters.csv'
@@ -19,7 +20,7 @@ process ANNOT_PRECAST {
     script:
     """
     export TMPDIR=\$PWD
-    Rscript --vanilla "$annot_script" "$assay_h5" "$cluster_coldata" "$color_palettes" "$cluster_column"
+    Rscript --vanilla "$annot_script" "$assay_h5" "$cluster_coldata" "$color_palettes" "$cluster_column" "$palette_script"
     """
 }
 

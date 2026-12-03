@@ -383,8 +383,11 @@ Each task now aggregates **mean normalized spot logcounts by PRECAST cluster
 only**, restricted to spatialDLPFC/GABA marker genes. Each gene is centered and
 scaled across whole-cluster means before calculating marker-set averages.
 There is no edgeR filtering, mitochondrial removal, count pseudobulking, or
-re-normalization in the active annotation path. The two-page PDF contains a
-grouped heatmap followed by the cluster-faceted marker-score barplot.
+re-normalization in the active annotation path. The single three-page PDF contains the grouped heatmap, cluster-faceted
+marker-score barplot, and example spot plots, using 8-by-10-inch pages. Spot colors
+are keyed by raw PRECAST IDs and match the per-cluster CSV color column; legends
+show biological labels with raw IDs so repeated labels remain distinguishable.
+When no predefined examples are present, page three explains their absence.
 
 Cluster means remain in memory and are not saved or published. Marker subsetting
 occurs before HDF5-backed aggregation. The current annotation script saves sorted
@@ -434,3 +437,17 @@ the corresponding plots directory. JHPCE annotation initially requests 30 GB and
 three hours per K, pending a full-data resource measurement. No new local analysis
 test has completed for this revision; the initial local attempt stopped at
 compilation without starting tasks. Validation is to be run on JHPCE.
+
+### PRECAST annotation colors
+
+Per-K cluster annotation CSVs now contain `PRECAST_clus`, `annotation`, and
+`color` (hex RGB). `palette_functions.R` first resolves exact names against the
+existing bright/light palettes. Known aliases supply Mng/GABA/WM light variants;
+compound layer and mixed labels without exact entries blend component colors in
+Lab space. Equivalent layer spellings are normalized for color lookup only.
+Repeated labels receive bright then light variants, with additional shades for
+third/later clusters. Assignments are deterministic by raw cluster ID; collisions
+between existing colors are resolved with available light variants or derived
+tints. Unknown labels without recognizable components fail rather than silently
+receiving arbitrary colors. The global `plots/colorPalettes.rds` is unchanged.
+The collector accepts the color column and continues to map labels by raw cluster.

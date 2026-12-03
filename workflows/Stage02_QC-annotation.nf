@@ -219,6 +219,7 @@ workflow {
         }
     ANNOT_PRECAST(
         file("${rDir}/05_clustering/PRECAST/04_annot_PRECAST.R", checkIfExists: true),
+        file("${rDir}/05_clustering/PRECAST/palette_functions.R", checkIfExists: true),
         r_image, NORMALIZATION.out.spe_files, COMPILE_PRECAST_CLUSTERS.out.coldata,
         CREATE_COLOR_PALETTES.out.palettes, annotation_inputs
     )
