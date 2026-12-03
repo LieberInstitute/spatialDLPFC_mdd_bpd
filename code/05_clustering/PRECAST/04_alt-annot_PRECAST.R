@@ -15,7 +15,6 @@ suppressPackageStartupMessages({
     library(HDF5Array)
     library(scuttle)
     library(scater)
-    library(edgeR)
     library(dplyr)
     library(ggplot2)
 })
@@ -37,55 +36,6 @@ cluster_levels <- paste0("prc", sort(unique(as.integer(sub("^prc", "", clus.df[[
 colData(spe)[[cluster_column]] <- factor(clus.df[[cluster_column]][spot_index], levels=cluster_levels)
 stopifnot(!anyNA(colData(spe)[[cluster_column]]))
 
-
-
-# PSEUDOBULK COUNTS BY SAMPLE AND INITIAL (UNANNOTATED) CLUSTER #
-
-## A SingleCellExperiment avoids carrying spatial coordinates/images into pseudobulk.
-sce <- SingleCellExperiment(assays=list(counts=counts(spe)), colData=colData(spe), rowData=rowData(spe))
-spe_pseudo <- aggregateAcrossCells(sce,
-    ids=colData(sce)[,c("sample_id", cluster_column),drop=FALSE],
-    statistics="sum", store.number="nspots", use.assay.type="counts")
-## This scuttle version appends grouping columns and names the count ncells.
-colData(spe_pseudo) <- colData(spe_pseudo)[,!duplicated(colnames(colData(spe_pseudo)), fromLast=TRUE),drop=FALSE]
-if (!"nspots" %in% colnames(colData(spe_pseudo)) && "ncells" %in% colnames(colData(spe_pseudo))) {
-    colnames(colData(spe_pseudo))[colnames(colData(spe_pseudo)) == "ncells"] <- "nspots"
-}
-metadata_columns <- c("sample_id", "brnum", "MBv_sample", "dx", "sex", "age", "RIN", "batch", "slide", cluster_column, "nspots")
-stopifnot(all(c("sample_id",cluster_column,"nspots") %in% colnames(colData(spe_pseudo))))
-metadata_columns <- intersect(metadata_columns,colnames(colData(spe_pseudo)))
-colData(spe_pseudo) <- colData(spe_pseudo)[,metadata_columns,drop=FALSE]
-if ("dx" %in% colnames(colData(spe_pseudo))) {
-    spe_pseudo$dx <- factor(spe_pseudo$dx, levels=c("NTC", "MDD", "BD"))
-}
-spe_pseudo$unfiltered_library_size <- colSums(counts(spe_pseudo))
-cat("Pseudobulk dimensions:", dim(spe_pseudo), "\n")
-
-
-# IDENTIFY THE MBV EXPRESSION FILTER SET BEFORE MITOCHONDRIAL REMOVAL #
-rowData(spe_pseudo)$high_expr_group_sample_id <- filterByExpr(spe_pseudo, group=spe_pseudo$sample_id)
-rowData(spe_pseudo)$high_expr_group_cluster <- filterByExpr(spe_pseudo, group=colData(spe_pseudo)[[cluster_column]])
-keep.genes <- rowData(spe_pseudo)$high_expr_group_sample_id & rowData(spe_pseudo)$high_expr_group_cluster
-print(with(as.data.frame(rowData(spe_pseudo)), table(high_expr_group_sample_id, high_expr_group_cluster)))
-cat("Genes passing both edgeR filters:", sum(keep.genes), "\n")
-if (!any(keep.genes)) stop("No genes pass the pseudobulk expression filters.")
-spe_pseudo <- spe_pseudo[keep.genes,]
-
-
-# CALCULATE QC, REMOVE MITOCHONDRIAL GENES, AND NORMALIZE #
-mito <- grepl("MT-", rowData(spe_pseudo)$gene_name)
-ribo <- grepl("RPS|RPL", rowData(spe_pseudo)$gene_name)
-spe_pseudo <- addPerCellQC(spe_pseudo, subsets=list(mito=which(mito), ribo=which(ribo)))
-spe_pseudo <- spe_pseudo[!mito,]
-if (nrow(spe_pseudo) < 2L || any(colSums(counts(spe_pseudo)) <= 0)) {
-    stop("Insufficient genes or empty pseudobulk libraries after mitochondrial removal.")
-}
-dge <- calcNormFactors(DGEList(counts=counts(spe_pseudo)))
-normalized_counts <- cpm(dge, log=TRUE, prior.count=2)
-dimnames(normalized_counts) <- dimnames(spe_pseudo)
-logcounts(spe_pseudo) <- normalized_counts
-## Log-CPM can legitimately be negative; require finite values, not positivity.
-stopifnot(all(is.finite(logcounts(spe_pseudo))))
 
 
 # LOAD SPATIALDLPFC ENRICHMENT RESULTS FOR DLPFC REFERENCE MARKER GENE SET #
@@ -135,120 +85,112 @@ top.mtx <- top.mtx[rownames(top.mtx) %in% rownames(spe),,drop=FALSE]
 if (nrow(top.mtx) == 0L) stop("No reference marker genes are present in the SPE.")
 
 
-# SAVE MARKER MEMBERSHIP AND SCORE EACH PSEUDOBULK LIBRARY #
-## Keep marker membership with the filtered genes, including overlapping sets.
-rowData(spe_pseudo)$spatialDLPFC_markers <- vapply(rownames(spe_pseudo),function(id) {
-    if (!id %in% rownames(top.mtx)) return(NA_character_)
-    groups <- colnames(top.mtx)[top.mtx[id,]]
-    if (!length(groups)) NA_character_ else paste(groups,collapse=";")
+# AGGREGATE MEAN NORMALIZED EXPRESSION BY PRECAST CLUSTER ONLY #
+## Restrict to markers before reading HDF5 assays; no sample-level pseudobulk,
+## edgeR filtering, mitochondrial removal, or re-normalization is performed here.
+marker_ids <- rownames(top.mtx)
+sce <- SingleCellExperiment(assays=list(logcounts=logcounts(spe)[marker_ids,,drop=FALSE]),
+    colData=colData(spe),rowData=rowData(spe)[marker_ids,,drop=FALSE])
+cat(format(Sys.time()), "Aggregating mean logcounts by ",cluster_column,"\n")
+spe_summ <- aggregateAcrossCells(sce,ids=colData(sce)[,cluster_column,drop=FALSE],
+    statistics="mean",use.assay.type="logcounts")
+colData(spe_summ) <- colData(spe_summ)[,!duplicated(colnames(colData(spe_summ)),fromLast=TRUE),drop=FALSE]
+cat(format(Sys.time()), "Cluster mean aggregation complete:",dim(spe_summ),"\n")
+rowData(spe_summ)$spatialDLPFC_markers <- vapply(rownames(spe_summ),function(id) {
+    paste(colnames(top.mtx)[top.mtx[id,]],collapse=";")
 },character(1))
-
-## Center/scale each gene across sample-by-cluster pseudobulk libraries.
-variable <- apply(logcounts(spe_pseudo), 1, sd) > 0
-marker_ids <- intersect(rownames(top.mtx), rownames(spe_pseudo)[variable])
-if (length(marker_ids) == 0L) stop("No variable reference markers survive gene filtering.")
-scaled <- scale(t(logcounts(spe_pseudo)[marker_ids,,drop=FALSE]))
+## Center and scale each marker gene across whole-cluster means.
+variable <- apply(logcounts(spe_summ),1,sd) > 0
+marker_ids <- rownames(spe_summ)[variable]
+if (!length(marker_ids)) stop("No variable reference markers remain across clusters.")
+scaled <- scale(t(logcounts(spe_summ)[marker_ids,,drop=FALSE]))
+rownames(scaled) <- as.character(colData(spe_summ)[[cluster_column]])
 scores <- vapply(colnames(top.mtx), function(group) {
     ids <- intersect(rownames(top.mtx)[top.mtx[,group]], marker_ids)
     if (length(ids) == 0L) {
-        warning("No variable filtered genes remain for marker set ", group)
-        return(rep(NA_real_, ncol(spe_pseudo)))
+        warning("No variable genes remain for marker set ", group)
+        return(rep(NA_real_, ncol(spe_summ)))
     }
     rowMeans(scaled[,ids,drop=FALSE])
-}, numeric(ncol(spe_pseudo)))
-score_df <- data.frame(sample_id=spe_pseudo$sample_id,
-                       PRECAST_clus=as.character(colData(spe_pseudo)[[cluster_column]]),
+}, numeric(ncol(spe_summ)))
+score_df <- data.frame(PRECAST_clus=as.character(colData(spe_summ)[[cluster_column]]),
                        scores, check.names=FALSE)
 write.csv(score_df, paste0(cluster_column, "_marker-scores.csv"), row.names=FALSE)
-## Score the settled anatomical groups using unions, rather than double-weighting
-## genes that occur in both L3/L4 or both WM marker sets.
-annotation_sets <- list(Mng="Mng", L1="L1", L2="L2", L3.4=c("L3","L4"),
-                        GABA="GABA", L5="L5", L6="L6", WM=c("WM.1","WM.2"))
-annotation_scores <- vapply(annotation_sets,function(groups) {
-    ids <- intersect(rownames(top.mtx)[rowSums(top.mtx[,groups,drop=FALSE]) > 0],marker_ids)
-    if (!length(ids)) return(rep(NA_real_,ncol(spe_pseudo)))
-    rowMeans(scaled[,ids,drop=FALSE])
-},numeric(ncol(spe_pseudo)))
-cluster_scores <- aggregate(as.data.frame(annotation_scores),
-    by=list(PRECAST_clus=as.character(colData(spe_pseudo)[[cluster_column]])),
-    FUN=function(x) if (all(is.na(x))) NA_real_ else mean(x,na.rm=TRUE))
-
-
-# DERIVE DESCRIPTIVE LABELS AND AUDIT THE SETTLED PUBLISHED MAPPING #
+# ANNOTATE EVERY MARKER SET WITH A CLUSTER-MEAN SCALED SCORE > 1 #
 marker_order <- c("Mng","L1","L2","L3","L4","GABA","L5","L6","WM.1","WM.2")
+cluster_scores <- score_df
 cluster_labels <- vapply(seq_len(nrow(cluster_scores)),function(i) {
-    values <- unlist(cluster_scores[i,names(annotation_sets)],use.names=TRUE)
+    values <- unlist(cluster_scores[i,marker_order],use.names=TRUE)
     if (!any(is.finite(values))) stop("No finite marker scores for ",cluster_scores$PRECAST_clus[[i]])
-    values[!is.finite(values)] <- -Inf
-    if (max(values) <= 0) return("low UMI")
-    ## Preserve tied top groups rather than silently choosing a name by position.
-    paste(names(values)[values == max(values)],collapse="+")
+    groups <- marker_order[is.finite(values) & values > 1]
+    if (!length(groups)) return("low UMI")
+    if (all(c("WM.1","WM.2") %in% groups)) {
+        groups <- c(setdiff(groups,c("WM.1","WM.2")),"WM")
+    }
+    label_order <- c("Mng","L1","L2","L3","L4","L5","L6","GABA","WM.1","WM.2","WM")
+    groups <- label_order[label_order %in% groups]
+    ## Merge cortical layers as L2.3.4; separate other label types with /.
+    layers <- grepl("^L[0-9]+$", groups)
+    if (sum(layers) > 1L) {
+        layer_label <- paste0("L", paste(sub("^L", "", groups[layers]), collapse="."))
+        first_layer <- which(layers)[[1L]]
+        groups[first_layer] <- layer_label
+        groups <- groups[!layers | seq_along(groups) == first_layer]
+    }
+    paste(groups,collapse="/")
 },character(1))
 names(cluster_labels) <- cluster_scores$PRECAST_clus
-cluster_scores$suggested_annotation <- unname(cluster_labels)
-## Settled K9 labels remain the reproducibility contract for smoothing/Domain-SP.
-## Marker scores are evidence to review, not a reason to silently relabel them.
+cluster_scores$annotation <- unname(cluster_labels)
+## Compare with the settled mapping without overriding the score-based labels.
 if (cluster_column == "precast_k9_n1663") {
     published_mapping <- c(prc5="Mng",prc3="L1",prc2="L2",prc7="L3.4",prc8="GABA",
                            prc1="L5",prc6="L6",prc9="WM",prc4="low UMI")
-    if (!setequal(names(cluster_labels),names(published_mapping))) {
-        stop("K9/n1663 clusters do not match the settled mapping.")
+    cluster_scores$published_annotation <- unname(published_mapping[cluster_scores$PRECAST_clus])
+    cluster_scores$marker_rule_agrees <- cluster_scores$annotation == cluster_scores$published_annotation
+    if (anyNA(cluster_scores$published_annotation)) stop("Unexpected clusters for the settled K9 mapping.")
+    if (any(!cluster_scores$marker_rule_agrees)) {
+        warning("Score-based annotations differ from settled labels; review: ",
+                paste(cluster_scores$PRECAST_clus[!cluster_scores$marker_rule_agrees],collapse=", "))
     }
-    cluster_labels <- published_mapping[names(cluster_labels)]
-}
-cluster_scores$annotation <- unname(cluster_labels)
-cluster_scores$marker_rule_agrees <- cluster_scores$suggested_annotation == cluster_scores$annotation
-if (any(!cluster_scores$marker_rule_agrees)) {
-    warning("Marker-score suggestions differ from settled labels; review the score CSV and PDF for: ",
-        paste(cluster_scores$PRECAST_clus[!cluster_scores$marker_rule_agrees],collapse=", "))
 }
 write.csv(cluster_scores, paste0(cluster_column, "_cluster-annotations.csv"),row.names=FALSE)
 annotation_column <- paste0(cluster_column,"_f")
 canonical_order <- c("Mng","L1","L2","L3.4","GABA","L5","L6","WM","low UMI")
 annotation_levels <- unique(c(canonical_order[canonical_order %in% cluster_labels], sort(setdiff(cluster_labels,canonical_order))))
 clus.df[[annotation_column]] <- factor(unname(cluster_labels[as.character(clus.df[[cluster_column]])]), levels=annotation_levels)
-colData(spe_pseudo)[[annotation_column]] <- factor(unname(cluster_labels[as.character(colData(spe_pseudo)[[cluster_column]])]), levels=annotation_levels)
+colData(spe_summ)[[annotation_column]] <- factor(unname(cluster_labels[as.character(colData(spe_summ)[[cluster_column]])]), levels=annotation_levels)
 ## Each parallel task emits only its own new column; merge by key downstream.
 write.csv(clus.df[,c("key",annotation_column),drop=FALSE],
           paste0(cluster_column,"_annotations.csv"),row.names=FALSE)
-save(spe_pseudo, file=paste0("spe_pseudo_",cluster_column,".Rdata"))
 
 
-# PLOT MARKER SCORES, LIBRARY SIZES, AND GROUPED HEATMAP #
+# PLOT CLUSTER-WIDE MARKER SCORES AND GROUPED HEATMAP #
 if (!all(marker_order %in% names(cpList$dlpfc.bright))) stop("Missing dlpfc.bright marker colors.")
 plot_df <- tidyr::pivot_longer(score_df, all_of(marker_order), names_to="marker_group",values_to="scaled_avg")
 plot_df$marker_group <- factor(plot_df$marker_group,levels=marker_order)
 plot_df$PRECAST_clus <- factor(plot_df$PRECAST_clus,levels=cluster_levels)
 p1 <- ggplot(plot_df,aes(x=marker_group,y=scaled_avg,fill=marker_group)) +
-    geom_violin(na.rm=TRUE,scale="width") + ggbeeswarm::geom_quasirandom(size=.5,na.rm=TRUE) +
+    geom_col(na.rm=TRUE) +
     facet_wrap(vars(PRECAST_clus)) + scale_fill_manual(values=cpList$dlpfc.bright,guide="none") +
     geom_hline(yintercept=0,linetype=2) + theme_bw() +
-    labs(x="spatialDLPFC-derived marker set",y="Scaled marker expression per pseudobulk library") +
+    labs(x="spatialDLPFC-derived marker set",y="Mean scaled marker expression across the whole cluster") +
     theme(axis.text.x=element_text(angle=90,hjust=1))
-lib_df <- as.data.frame(colData(spe_pseudo))
-lib_df$PRECAST_clus <- factor(lib_df[[cluster_column]],levels=cluster_levels)
-lib_df$annotation <- as.character(lib_df[[annotation_column]])
-p2 <- ggplot(lib_df,aes(x=PRECAST_clus,y=unfiltered_library_size/nspots,color=annotation)) +
-    geom_boxplot(outlier.shape=NA) + ggbeeswarm::geom_quasirandom(size=.7) +
-    scale_y_log10() + theme_bw() + labs(x="PRECAST cluster",y="Raw UMI per spot (log10 scale)",
-    title="Library size supports interpretation of clusters without positive marker scores")
 row_annot <- as.data.frame(lapply(as.data.frame(top.mtx[marker_ids,,drop=FALSE]),as.character))
 annot_colors <- setNames(lapply(marker_order,function(group) c("FALSE"="white","TRUE"=cpList$dlpfc.bright[[group]])),marker_order)
 ## Open the file before heatmap construction to avoid an implicit Rplots.pdf.
 pdf(file=paste0(cluster_column,"_spatialDLPFC-markers_initial-annotation.pdf"),width=12,height=9)
-print(p1)
-print(p2)
 ## Keep distinct PRECAST clusters separate even when descriptive names coincide.
 heatmap_levels <- cluster_scores$PRECAST_clus[order(match(cluster_scores$annotation,annotation_levels),
     as.integer(sub("^prc","",cluster_scores$PRECAST_clus)))]
 heatmap_labels <- paste0(heatmap_levels," (",cluster_labels[heatmap_levels],")")
-spe_pseudo$heatmap_cluster <- factor(as.character(colData(spe_pseudo)[[cluster_column]]),
+spe_summ$heatmap_cluster <- factor(as.character(colData(spe_summ)[[cluster_column]]),
     levels=heatmap_levels,labels=heatmap_labels)
-phm <- plotGroupedHeatmap(spe_pseudo,features=marker_ids,group="heatmap_cluster",
+phm <- plotGroupedHeatmap(spe_summ,features=marker_ids,group="heatmap_cluster",
     exprs_values="logcounts",color=colorRampPalette(c("white","grey90","grey70","black"))(100),
     scale=TRUE,center=TRUE,show_rownames=FALSE,cluster_col=FALSE,angle_col=90,silent=TRUE,
     annotation_row=row_annot[,rev(marker_order),drop=FALSE],annotation_colors=annot_colors)
 grid::grid.newpage()
 grid::grid.draw(phm[[4]])
+print(p1)
 dev.off()
-cat("Saved pseudobulk, gene filters, annotations, and three-page PDF for ",cluster_column,"\n")
+cat("Saved annotation scores, labels, and two-page PDF for ",cluster_column,"\n")

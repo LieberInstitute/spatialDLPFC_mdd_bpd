@@ -13,7 +13,6 @@ process ANNOT_PRECAST {
 
     output:
     tuple val(cluster_column), path("${cluster_column}_annotations.csv"), emit: annotations
-    tuple val(cluster_column), path("spe_pseudo_${cluster_column}.Rdata"), emit: pseudobulk
     path "${cluster_column}_marker-scores.csv", emit: marker_scores
     path "${cluster_column}_cluster-annotations.csv", emit: cluster_scores
     path "${cluster_column}_spatialDLPFC-markers_initial-annotation.pdf", emit: plots

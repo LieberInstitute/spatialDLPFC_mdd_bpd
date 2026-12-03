@@ -273,7 +273,6 @@ workflow {
     precast_input = PREP_PRECAST.out.seurat_list
     precast_integrated = RUN_PRECAST.out.integrated_seurat
     precast_annotation_plots = ANNOT_PRECAST.out.plots
-    precast_pseudobulk = ANNOT_PRECAST.out.pseudobulk.map { column, file -> file }
     precast_marker_scores = ANNOT_PRECAST.out.marker_scores
     precast_annotation_scores = ANNOT_PRECAST.out.cluster_scores
     precast_clusters = precast_final_coldata
@@ -349,9 +348,6 @@ output {
         path { "processed-data/${params.stage_subdir}/PRECAST" }
     }
     precast_integrated {
-        path { "processed-data/${params.stage_subdir}/PRECAST" }
-    }
-    precast_pseudobulk {
         path { "processed-data/${params.stage_subdir}/PRECAST" }
     }
     precast_marker_scores {

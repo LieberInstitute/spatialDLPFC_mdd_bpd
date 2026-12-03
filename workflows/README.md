@@ -378,26 +378,26 @@ out `ANNOT_PRECAST` over initial PRECAST columns, then
 `04_collect_PRECAST_annotations.R` merges new columns by key. Smoothing receives
 the collected CSV, so parallel K tasks never overwrite it.
 
-Each task sums counts by sample and original cluster, intersects edgeR
-`filterByExpr` results grouped by sample and cluster, removes mitochondrial genes,
-and calculates TMM/log-CPM. The filtered genes are stored implicitly as rows of
-`spe_pseudo_<cluster_column>.Rdata`; there is no extra gene-list RDS or gene-filter
-CSV and no hard-coded expected-gene-count parameter. Check historical gene counts
-separately after a validation run, accounting for mitochondrial removal.
+Each task now aggregates **mean normalized spot logcounts by PRECAST cluster
+only**, restricted to spatialDLPFC/GABA marker genes. Each gene is centered and
+scaled across whole-cluster means before calculating marker-set averages.
+There is no edgeR filtering, mitochondrial removal, count pseudobulking, or
+re-normalization in the active annotation path. The two-page PDF contains a
+grouped heatmap followed by the cluster-faceted marker-score barplot.
 
-Marker membership is stored in the pseudobulk rowData column
-`spatialDLPFC_markers`, with semicolon-separated overlapping marker-set names and
-NA for unmarked genes. Marker genes are not exported as a separate CSV. Numeric
-per-library marker scores and cluster annotation audits remain CSV diagnostics.
+Cluster means remain in memory and are not saved or published. Marker subsetting
+occurs before HDF5-backed aggregation. Numeric marker scores and annotation audits
+remain CSV diagnostics. Every finite marker-set score strictly greater than 1
+contributes to the annotation. Passing L3 and L4 merge to L3.4; passing WM.1 and
+WM.2 merge to WM. A single passing WM subdivision retains its name. Passing cortical layers combine as L2.3.4, and other label types use /
+(for example L2.3/GABA or Mng/WM); no passing set yields low UMI. These rules determine
+all K labels, including K9/n1663; the settled mapping is comparison-only and does
+not override the new labels. Distinct clusters remain separate in the heatmap.
 
-For descriptive naming, L3/L4 and WM subdivisions use union gene sets, counting
-shared genes once. The strongest positive cluster-mean marker score supplies a
-suggested annotation; tied maxima retain both names, and no positive mean yields
-`low UMI`. Raw UMI per spot is supporting evidence, not a separately tuned cutoff.
-K9/n1663 retains settled labels and reports suggestions and agreement for review;
-other K values receive suggested names. Each PDF has three pages: marker-score
-violin/beeswarm distributions, raw UMI per spot, and a grouped marker heatmap.
-Distinct clusters remain separate even when descriptive names coincide.
+The removed sample-by-cluster pseudobulk and edgeR filtering code is preserved
+in `code/05_clustering/PRECAST/07_pseudobulk_PRECAST_gene-filtering.R`, a deferred
+standalone draft **not wired into Stage02**. It has not reproduced the historical
+~12k Seurat gene set and must be reviewed before downstream implementation.
 
 ### Annotation-only validation on JHPCE
 
@@ -419,7 +419,7 @@ the published Domain-CT importer itself is not implemented yet. Earlier unchange
 processes can be reused from cache. To proceed later, omit these overrides as
 appropriate and resume again. The YAML default leaves smoothing enabled.
 
-Pseudobulk objects and score diagnostics publish under Stage02/PRECAST; PDFs use
+Score diagnostics publish under Stage02/PRECAST; PDFs use
 the corresponding plots directory. JHPCE annotation initially requests 30 GB and
 three hours per K, pending a full-data resource measurement. No new local analysis
 test has completed for this revision; the initial local attempt stopped at
