@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) != 3L) {
-    stop("Usage: Rscript 05_smooth_PRECAST.R <assay_h5> <cluster_coldata> <smoother_script>")
+    stop("Usage: Rscript 06_smooth_PRECAST.R <assay_h5> <cluster_coldata> <smoother_script>")
 }
 h5_prefix <- sub("assays\\.h5$", "", basename(args[[1L]]))
 

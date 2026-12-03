@@ -373,9 +373,10 @@ and https://pkgs.rstudio.com/reticulate/articles/versions.html.
 
 ## Draft per-K PRECAST pseudobulk and annotation
 
-`04_alt-annot_PRECAST.R` handles one cluster column per invocation. Stage02 fans
+`04_annot_PRECAST.R` handles one cluster column per invocation. Stage02 fans
 out `ANNOT_PRECAST` over initial PRECAST columns, then
-`04_collect_PRECAST_annotations.R` merges new columns by key. Smoothing receives
+`05_collect_PRECAST_annotations.R` applies the per-cluster label mappings to
+each spot, preserving original spot keys/order and QC-excluded rows. Smoothing receives
 the collected CSV, so parallel K tasks never overwrite it.
 
 Each task now aggregates **mean normalized spot logcounts by PRECAST cluster
@@ -386,16 +387,25 @@ re-normalization in the active annotation path. The two-page PDF contains a
 grouped heatmap followed by the cluster-faceted marker-score barplot.
 
 Cluster means remain in memory and are not saved or published. Marker subsetting
-occurs before HDF5-backed aggregation. Numeric marker scores and annotation audits
-remain CSV diagnostics. Every finite marker-set score strictly greater than 1
-contributes to the annotation. Passing L3 and L4 merge to L3.4; passing WM.1 and
-WM.2 merge to WM. A single passing WM subdivision retains its name. Passing cortical layers combine as L2.3.4, and other label types use /
-(for example L2.3/GABA or Mng/WM); no passing set yields low UMI. These rules determine
-all K labels, including K9/n1663; the settled mapping is comparison-only and does
-not override the new labels. Distinct clusters remain separate in the heatmap.
+occurs before HDF5-backed aggregation. The current annotation script saves sorted
+cluster-to-label mappings as `<cluster_column>_cluster-annotations.csv`. The
+collector matches `PRECAST_clus` to each original cluster column and adds its `_f`
+column. Duplicate raw IDs, missing cluster mappings, and missing labels fail;
+multiple raw clusters may share a descriptive label.
+
+The current scoring rule retains marker sets within 80% of the strongest score,
+with `low UMI` when none is positive. WM subdivisions merge when both qualify;
+layer labels use dotted notation and other combinations use /. Biological sort
+order is retained in the mapping. Numeric marker-score CSV output is disabled,
+so it is no longer declared as a required Nextflow output. Plot marker groups
+come from the score matrix, separately from the biological sorting labels.
+
+The active sequence is 04 annotation, 05 collection, 06 smoothing, and 07 Domain-SP
+plotting. The older `OLD-04_annot_PRECAST.R` is retained as an inactive historical
+script. The deferred pseudobulk draft is numbered 08.
 
 The removed sample-by-cluster pseudobulk and edgeR filtering code is preserved
-in `code/05_clustering/PRECAST/07_pseudobulk_PRECAST_gene-filtering.R`, a deferred
+in `code/05_clustering/PRECAST/08_pseudobulk_PRECAST_gene-filtering.R`, a deferred
 standalone draft **not wired into Stage02**. It has not reproduced the historical
 ~12k Seurat gene set and must be reviewed before downstream implementation.
 

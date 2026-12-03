@@ -218,12 +218,12 @@ workflow {
             columns.findAll { it ==~ /precast_k[0-9]+_n[0-9]+/ }
         }
     ANNOT_PRECAST(
-        file("${rDir}/05_clustering/PRECAST/04_alt-annot_PRECAST.R", checkIfExists: true),
+        file("${rDir}/05_clustering/PRECAST/04_annot_PRECAST.R", checkIfExists: true),
         r_image, NORMALIZATION.out.spe_files, COMPILE_PRECAST_CLUSTERS.out.coldata,
         CREATE_COLOR_PALETTES.out.palettes, annotation_inputs
     )
     COLLECT_PRECAST_ANNOTATIONS(
-        file("${rDir}/05_clustering/PRECAST/04_collect_PRECAST_annotations.R", checkIfExists: true),
+        file("${rDir}/05_clustering/PRECAST/05_collect_PRECAST_annotations.R", checkIfExists: true),
         r_image, COMPILE_PRECAST_CLUSTERS.out.coldata,
         ANNOT_PRECAST.out.annotations.map { cluster_column, csv -> csv }.toList()
     )
@@ -233,12 +233,12 @@ workflow {
     precast_example_pdf = channel.empty()
     if (!params.stop_before_smoothing) {
         SMOOTH_PRECAST(
-            file("${rDir}/05_clustering/PRECAST/05_smooth_PRECAST.R", checkIfExists: true),
+            file("${rDir}/05_clustering/PRECAST/06_smooth_PRECAST.R", checkIfExists: true),
             file("${rDir}/05_clustering/PRECAST/smoother_functions.R", checkIfExists: true),
             r_image, NORMALIZATION.out.spe_files, COLLECT_PRECAST_ANNOTATIONS.out.coldata
         )
         DOMAIN_SP_EXAMPLE(
-            file("${rDir}/05_clustering/PRECAST/06_domain-sp_spot-plots.R", checkIfExists: true),
+            file("${rDir}/05_clustering/PRECAST/07_domain-sp_spot-plots.R", checkIfExists: true),
             r_image, NORMALIZATION.out.spe_files, SMOOTH_PRECAST.out.coldata,
             CREATE_COLOR_PALETTES.out.palettes
         )
@@ -273,7 +273,6 @@ workflow {
     precast_input = PREP_PRECAST.out.seurat_list
     precast_integrated = RUN_PRECAST.out.integrated_seurat
     precast_annotation_plots = ANNOT_PRECAST.out.plots
-    precast_marker_scores = ANNOT_PRECAST.out.marker_scores
     precast_annotation_scores = ANNOT_PRECAST.out.cluster_scores
     precast_clusters = precast_final_coldata
     precast_example_plot = precast_example_pdf
@@ -348,9 +347,6 @@ output {
         path { "processed-data/${params.stage_subdir}/PRECAST" }
     }
     precast_integrated {
-        path { "processed-data/${params.stage_subdir}/PRECAST" }
-    }
-    precast_marker_scores {
         path { "processed-data/${params.stage_subdir}/PRECAST" }
     }
     precast_annotation_scores {

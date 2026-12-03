@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) != 3L) {
-    stop("Usage: Rscript 06_domain-sp_spot-plots.R <assay_h5> <cluster_coldata> <color_palettes>")
+    stop("Usage: Rscript 07_domain-sp_spot-plots.R <assay_h5> <cluster_coldata> <color_palettes>")
 }
 h5_prefix <- sub("assays\\.h5$", "", basename(args[[1L]]))
 suppressPackageStartupMessages({

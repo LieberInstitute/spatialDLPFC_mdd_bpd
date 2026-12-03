@@ -2,7 +2,7 @@
 # Its filtering has NOT reproduced the historical ~12k gene set; validate before use.
 args <- commandArgs(trailingOnly=TRUE)
 if (length(args) != 3L) {
-    stop("Usage: Rscript 07_pseudobulk_PRECAST_gene-filtering.R <assay_h5> <cluster_coldata> <cluster_column>")
+    stop("Usage: Rscript 08_pseudobulk_PRECAST_gene-filtering.R <assay_h5> <cluster_coldata> <cluster_column>")
 }
 h5_prefix <- sub("assays\\.h5$", "", basename(args[[1L]]))
 cluster_column <- args[[3L]]
