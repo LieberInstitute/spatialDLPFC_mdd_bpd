@@ -172,7 +172,7 @@ score_df <- data.frame(PRECAST_clus=as.character(colData(spe_summ)[[cluster_colu
                        scores, check.names=FALSE)
 score_df$annotation = prc_annot[as.character(score_df$PRECAST_clus)]
 
-marker_order <- colnames(row_annot)
+marker_order <- c("Mng","L1","L2","L3","L4","GABA","L5","L6","WM.1","WM.2")
 if (!all(marker_order %in% names(cpList$dlpfc.bright))) stop("Missing dlpfc.bright marker colors.")
 plot_df <- tidyr::pivot_longer(score_df, all_of(marker_order), names_to="marker_group",values_to="scaled_avg")
 plot_df$marker_group <- factor(plot_df$marker_group, levels=marker_order)
