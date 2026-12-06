@@ -16,6 +16,7 @@ include { ANNOT_PRECAST; COLLECT_PRECAST_ANNOTATIONS } from './modules/Stage02_Q
 include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/15_smooth-PRECAST.nf'
 include { DOMAIN_SP_EXAMPLE } from './modules/Stage02_QC-annotation/16_domain-sp-example.nf'
 include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/17_SZBDMultiseq_H5AD-processing.nf'
+include { FILTER_SZBD_MBV_GENES } from './modules/Stage02_QC-annotation/18_filter-SZBD-MBv-genes.nf'
 include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_QC-annotation/nnSVG-live-report.nf'
 
 
@@ -102,7 +103,7 @@ workflow {
     szbd_bipolar = channel.empty()
     szbd_combined = channel.empty()
     szbd_metadata = channel.empty()
-    szbd_cohort_metadata = channel.empty()
+    szbd_filtered_features = channel.empty()
     if (use_synapse_reference) {
         PROCESS_SZBD_H5AD(
             file("${rDir}/05_clustering/Seurat/01_SZBDMultiseq_H5AD-processing.R", checkIfExists: true),
@@ -112,8 +113,8 @@ workflow {
         szbd_control = PROCESS_SZBD_H5AD.out.control
         szbd_bipolar = PROCESS_SZBD_H5AD.out.bipolar
         szbd_combined = PROCESS_SZBD_H5AD.out.combined
-        szbd_metadata = PROCESS_SZBD_H5AD.out.metadata_csvs
-        szbd_cohort_metadata = PROCESS_SZBD_H5AD.out.cohort_metadata
+        szbd_metadata = PROCESS_SZBD_H5AD.out.metadata_csvs.flatten()
+            .filter { csv -> csv.name != 'SZBDMultiseq_control-BD_filtered_features.csv' }
     }
 
     // run QC and annotation modules
@@ -239,6 +240,16 @@ workflow {
         CREATE_COLOR_PALETTES.out.palettes
     )
 
+    // Seurat reference gene filtering requires the annotated, original K9/n1663 clusters.
+    if (use_synapse_reference) {
+        FILTER_SZBD_MBV_GENES(
+            file("${rDir}/05_clustering/Seurat/02_pseudobulk-PRECAST_gene-filtering.R",checkIfExists:true),
+            r_image, NORMALIZATION.out.spe_files, COLLECT_PRECAST_ANNOTATIONS.out.coldata,
+            'precast_k9_n1663', PROCESS_SZBD_H5AD.out.filtered_features
+        )
+        szbd_filtered_features = FILTER_SZBD_MBV_GENES.out.features
+    }
+
     publish:
     // global tool
     color_palettes = CREATE_COLOR_PALETTES.out.palettes
@@ -261,7 +272,7 @@ workflow {
     seurat_reference_bipolar = szbd_bipolar
     seurat_reference_combined = szbd_combined
     seurat_reference_metadata = szbd_metadata
-    seurat_reference_cohort_metadata = szbd_cohort_metadata
+    seurat_reference_filtered_features = szbd_filtered_features
     // clustering: PRECAST
     precast_input = PREP_PRECAST.out.seurat_list
     precast_integrated = RUN_PRECAST.out.integrated_seurat
@@ -318,23 +329,6 @@ output {
         path { "plots/${params.stage_subdir}" }
     }
 
-    // CLUSTERING - SEURAT REFERENCE
-    seurat_reference_control {
-        path { "processed-data/${params.stage_subdir}/Seurat" }
-    }
-    seurat_reference_bipolar {
-        path { "processed-data/${params.stage_subdir}/Seurat" }
-    }
-    seurat_reference_combined {
-        path { "processed-data/${params.stage_subdir}/Seurat" }
-    }
-    seurat_reference_metadata {
-        path { "processed-data/${params.stage_subdir}/Seurat" }
-    }
-    seurat_reference_cohort_metadata {
-        path { "processed-data/${params.stage_subdir}/Seurat/reference_metadata" }
-    }
-
     // CLUSTERING - PRECAST
     precast_input {
         path { "processed-data/${params.stage_subdir}/PRECAST" }
@@ -355,5 +349,20 @@ output {
         path { "plots/${params.stage_subdir}/PRECAST" }
     }
 
-
+    // CLUSTERING - SEURAT REFERENCE
+    seurat_reference_control {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_reference_bipolar {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_reference_combined {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_reference_filtered_features {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_reference_metadata {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
 }

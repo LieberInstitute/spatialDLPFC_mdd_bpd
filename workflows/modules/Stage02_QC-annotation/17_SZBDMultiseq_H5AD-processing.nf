@@ -2,7 +2,7 @@ process PROCESS_SZBD_H5AD {
     label 'mbv_r'
     container r_image
     cpus 1
-    memory '350 GB'
+    memory '150 GB'
     time '8h'
 
     input:
@@ -15,8 +15,8 @@ process PROCESS_SZBD_H5AD {
     path 'seurat_SZBDMultiseq_qc-filtered_control.Rdata', emit: control
     path 'seurat_SZBDMultiseq_qc-filtered_bipolar.Rdata', emit: bipolar
     path 'seurat_SZBDMultiseq_qc-filtered.rda', emit: combined
+    path 'SZBDMultiseq_control-BD_filtered_features.csv', emit: filtered_features
     path 'SZBDMultiseq_control-BD_*_*.csv', emit: metadata_csvs
-    tuple path('PEC2_sample_metadata.txt'), path('cohort_metadata_SHA256SUMS'), emit: cohort_metadata
 
     script:
     """

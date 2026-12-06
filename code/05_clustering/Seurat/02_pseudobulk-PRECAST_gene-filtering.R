@@ -1,8 +1,6 @@
-# Deferred downstream draft: not called by Stage02.
-# Its filtering has NOT reproduced the historical ~12k gene set; validate before use.
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args) != 3L) {
-    stop("Usage: Rscript 08_pseudobulk_PRECAST_gene-filtering.R <assay_h5> <cluster_coldata> <cluster_column>")
+if (length(args) != 4L) {
+    stop("Usage: Rscript 02_pseudobulk-PRECAST_gene-filtering.R <assay_h5> <cluster_coldata> <cluster_column> <szbd_filtered_features>")
 }
 h5_prefix <- sub("assays\\.h5$", "", basename(args[[1L]]))
 cluster_column <- args[[3L]]
@@ -31,12 +29,23 @@ cluster_levels <- paste0("prc", sort(unique(as.integer(sub("^prc", "", clus.df[[
 colData(spe)[[cluster_column]] <- factor(clus.df[[cluster_column]][spot_index], levels=cluster_levels)
 stopifnot(!anyNA(colData(spe)[[cluster_column]]))
 
+## Exclude low-UMI spots using descriptive annotations, not raw prc IDs.
+annotation_column <- paste0(cluster_column,"_f")
+if (!annotation_column %in% colnames(clus.df)) stop("Missing annotations: ",annotation_column)
+annotation_labels <- clus.df[[annotation_column]][spot_index]
+if (anyNA(annotation_labels)) stop("Every normalized spot requires a PRECAST annotation.")
+keep_spots <- annotation_labels != "low UMI"
+cat("Removing",sum(!keep_spots),"low-UMI spots before pseudobulking.\n")
+if (!any(keep_spots)) stop("No spots remain after excluding low UMI.")
+spe <- spe[,keep_spots]
+
 
 
 # PSEUDOBULK COUNTS BY SAMPLE AND INITIAL (UNANNOTATED) CLUSTER #
 
 ## A SingleCellExperiment avoids carrying spatial coordinates/images into pseudobulk.
 sce <- SingleCellExperiment(assays=list(counts=counts(spe)), colData=colData(spe), rowData=rowData(spe))
+cat(format(Sys.time()), "Aggregating sample-by-cluster counts for ",cluster_column,"\n")
 spe_pseudo <- aggregateAcrossCells(sce,
     ids=colData(sce)[,c("sample_id", cluster_column),drop=FALSE],
     statistics="sum", store.number="nspots", use.assay.type="counts")
@@ -53,7 +62,7 @@ if ("dx" %in% colnames(colData(spe_pseudo))) {
     spe_pseudo$dx <- factor(spe_pseudo$dx, levels=c("NTC", "MDD", "BD"))
 }
 spe_pseudo$unfiltered_library_size <- colSums(counts(spe_pseudo))
-cat("Pseudobulk dimensions:", dim(spe_pseudo), "\n")
+cat(format(Sys.time()), "Pseudobulk aggregation complete:", dim(spe_pseudo), "\n")
 
 
 # IDENTIFY THE MBV EXPRESSION FILTER SET BEFORE MITOCHONDRIAL REMOVAL #
@@ -63,24 +72,19 @@ keep.genes <- rowData(spe_pseudo)$high_expr_group_sample_id & rowData(spe_pseudo
 print(with(as.data.frame(rowData(spe_pseudo)), table(high_expr_group_sample_id, high_expr_group_cluster)))
 cat("Genes passing both edgeR filters:", sum(keep.genes), "\n")
 if (!any(keep.genes)) stop("No genes pass the pseudobulk expression filters.")
-spe_pseudo <- spe_pseudo[keep.genes,]
 
+# ADD THE MBV FILTER TO SZBD FEATURES, PRESERVING THEIR ROWS AND ORDER #
 
-# CALCULATE QC, REMOVE MITOCHONDRIAL GENES, AND NORMALIZE #
-mito <- grepl("MT-", rowData(spe_pseudo)$gene_name)
-ribo <- grepl("RPS|RPL", rowData(spe_pseudo)$gene_name)
-spe_pseudo <- addPerCellQC(spe_pseudo, subsets=list(mito=which(mito), ribo=which(ribo)))
-spe_pseudo <- spe_pseudo[!mito,]
-if (nrow(spe_pseudo) < 2L || any(colSums(counts(spe_pseudo)) <= 0)) {
-    stop("Insufficient genes or empty pseudobulk libraries after mitochondrial removal.")
+features <- read.csv(args[[4L]],check.names=FALSE)
+if (!"featureid" %in% colnames(features)) stop("SZBD features must contain Ensembl IDs in featureid.")
+feature_ids <- as.character(features$featureid)
+if (anyNA(feature_ids) || any(!nzchar(feature_ids))) stop("SZBD feature IDs contain missing or empty values.")
+## Match Ensembl IDs rather than potentially ambiguous gene symbols.
+normalize_id <- function(x) sub("\\.[0-9]+$","",as.character(x))
+mbv_ids <- normalize_id(rownames(spe_pseudo))
+if (!any(normalize_id(feature_ids) %in% mbv_ids)) {
+    stop("No SZBD feature IDs overlap the SRT gene IDs; check identifier conventions.")
 }
-dge <- calcNormFactors(DGEList(counts=counts(spe_pseudo)))
-normalized_counts <- cpm(dge, log=TRUE, prior.count=2)
-dimnames(normalized_counts) <- dimnames(spe_pseudo)
-logcounts(spe_pseudo) <- normalized_counts
-## Log-CPM can legitimately be negative; require finite values, not positivity.
-stopifnot(all(is.finite(logcounts(spe_pseudo))))
-
-
-save(spe_pseudo, file=paste0("spe_pseudo_",cluster_column,".Rdata"))
-cat("Saved deferred sample-by-cluster pseudobulk draft for ",cluster_column,"\n")
+features$MBv.filtered_genes <- normalize_id(feature_ids) %in% mbv_ids[keep.genes]
+cat("SZBD features passing the MBv filter:",sum(features$MBv.filtered_genes),"of",nrow(features),"\n")
+write.csv(features,"SZBDMultiseq_control-BD_filtered_features.csv",row.names=FALSE)

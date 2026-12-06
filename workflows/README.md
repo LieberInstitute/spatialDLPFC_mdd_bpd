@@ -225,7 +225,7 @@ nextflow run workflows/Stage02_QC-annotation.nf -profile docker,test \
   -params-file nextflow.yaml 
 ```
 
-- Apptainer full run on JHPCE with corrected GEO metadata: `loving_curry` 
+- Apptainer full run on JHPCE with corrected GEO metadata: `sad_sax` 
 ```bash
 srun --mem 4G --pty bash # previously had nextflow success but OOM runner with 1GB
 module load nextflow/26.10.6
@@ -307,7 +307,8 @@ Published labels reproduce annotations for MBv; they cannot annotate a new datas
 interactive import for Nextflow while leaving the historical script unchanged.
 Module `17_SZBDMultiseq_H5AD-processing.nf` stages the H5AD and brainSCOPE cohort
 metadata as explicit inputs. The latter is downloaded by Nextflow's input
-staging, saved with a SHA256 checksum, and published with reference outputs.
+staging and retained with its SHA256 checksum in the task work directory. Neither
+the downloaded table nor its checksum is declared or published as an output.
 
 The R script loads metadata with zellkonverter's native reader, accesses raw
 counts with `H5SparseMatrix(..., group="/raw/X")`, and checks gene and cell
@@ -320,10 +321,10 @@ metadata-column move is expressed by name. Published outputs under
 object, separate control/bipolar objects, and observations/features CSVs.
 
 The native-reader/raw-count diagnostic passed with about 20.8 GiB peak RAM, but
-it did not create or save full Seurat objects. This process therefore starts at
-**350 GB, one CPU, eight hours**, configurable in `HPC_resources.config`, pending
-a real processing benchmark. Do not lower it to 32 GB based on the import-only
-test. Reference preparation can run independently of spatial QC and be cached.
+it did not create or save full Seurat objects. Following a successful full processing
+run, this process now requests **150 GB, one CPU, eight hours**, configurable in
+`HPC_resources.config`. The module default is also 150 GB. Reference preparation
+can run independently of spatial QC and be cached.
 The first processing draft has passed R parsing and a Nextflow preview of the
 reference branch; full processing and historical-object equivalence remain to
 be tested on JHPCE. The preview did not read the protected dataset or submit jobs.
@@ -405,12 +406,30 @@ come from the score matrix, separately from the biological sorting labels.
 
 The active sequence is 04 annotation, 05 collection, 06 smoothing, and 07 Domain-SP
 plotting. The older `OLD-04_annot_PRECAST.R` is retained as an inactive historical
-script. The deferred pseudobulk draft is numbered 08.
+script. The sample-by-cluster pseudobulk/filtering script is numbered 08.
 
-The removed sample-by-cluster pseudobulk and edgeR filtering code is preserved
-in `code/05_clustering/PRECAST/08_pseudobulk_PRECAST_gene-filtering.R`, a deferred
-standalone draft **not wired into Stage02**. It has not reproduced the historical
-~12k Seurat gene set and must be reviewed before downstream implementation.
+### Seurat MBv gene filtering
+
+Module `18_filter-SZBD-MBv-genes.nf` runs
+`code/05_clustering/Seurat/02_pseudobulk-PRECAST_gene-filtering.R` when the
+protected-reference branch is selected. It consumes the annotated cluster CSV,
+normalized SPE pair, and SZBD filtered feature CSV from upstream channels. Its
+cluster input is fixed to `precast_k9_n1663`; that result must be present.
+
+Low-UMI spots are excluded using `precast_k9_n1663_f`, while aggregation groups
+remain sample_id and the original raw PRECAST IDs. Counts are summed with a 1 GB
+DelayedArray block size. `keep.genes` intersects edgeR filtering by sample and by
+cluster. There is no mitochondrial removal or re-normalization in this script.
+
+The filtered SZBD feature CSV retains its rows/order and gains logical
+`MBv.filtered_genes`, matched by Ensembl `featureid` to passing SRT row IDs.
+Terminal numeric Ensembl versions are ignored for matching. Unmatched genes are
+FALSE. The updated CSV is published at
+`processed-data/Stage02_QC-annotation/Seurat/SZBDMultiseq_control-BD_filtered_features.csv`;
+the initial version is withheld from publishing to avoid competing writes.
+This process starts at one CPU, 10 GB, eight hours in the HPC resource config.
+Boolean membership has synthetic checks; full-data historical gene-set agreement
+still requires validation on JHPCE. No expected-gene-count check is hard-coded.
 
 ### Resume Stage02 on JHPCE
 
