@@ -43,8 +43,12 @@ cpList$transfer.light = c("M.V"="#d05e46","Ast"="#F5D29E",
 
 cpList$transfer.bright =c("M.V"="#911223","Ast"="#cfa45c",
                          "L2.3"="#088F8F", 
-                         "L4"="#c2cfcf", #"L4"="#85A0A0",
+                         "L4"="#c2cfcf",
                          "L5"="#ddc94e","L6"="#E45C5F",
                          "Olg"="#D1C4B0","Inb"="#9377AC")
+
+cpList$super.broad = c("Vasc"="#d05e46","Astro"="#F5D29E",
+                      "Oligo"="#ede8e0","Micro"="#C28658", 
+                      "InhN"="#b9a7c9", "ExcN"="#b3c7ac")
 
 saveRDS(cpList, output_rds)

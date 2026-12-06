@@ -54,7 +54,6 @@ gc()
 
 # ADD COHORT METADATA AND PRESERVE HISTORICAL QC FILTERS #
 
-# collect all metadata
 mdata <- read.csv(args[[2L]], sep='\t', check.names=FALSE)
 mdata = mdata[mdata$Cohort=='SZBDMulti-Seq',]
 colnames(mdata)[2] = "individualID"
@@ -71,7 +70,7 @@ rownames(new.mdata) <- new.mdata$key
 
 new.mdata = new.mdata[rownames(s.mdata),]
 
-# extract batch info from channel
+## Extract batch info from channel
 new.mdata$Channel = unlist(lapply(strsplit(as.character(new.mdata$Channel), "_"), function(x) x[[1]]))
 l1 = list(paste0("D19-", 7396:7403),
 paste0("D19-", 6771:6778),
@@ -85,52 +84,107 @@ paste0("D19-", 7404:7411)
 batch_encode = unlist(lapply(1:length(l1), function(x) rep(paste0("batch",x), length(l1[[x]]))))
 channel_encode = unlist(l1)
 new.mdata$batch = factor(new.mdata$Channel, levels=channel_encode, labels=batch_encode)
-## The historical positional selection moved the newly appended batch column.
-## Preserve that layout by name without assuming a fixed metadata column count.
+#### The historical positional selection moved the newly appended batch column.
+#### Preserve that layout by name without assuming a fixed metadata column count.
 new.mdata <- new.mdata[,append(setdiff(colnames(new.mdata), "batch"), "batch", after=7L),drop=FALSE]
 
-# combine metadata
+## Combine metadata
 colSums(is.na(new.mdata))
 stopifnot(identical(rownames(seu@meta.data), rownames(new.mdata)))
 stopifnot(identical(seu@meta.data$nCount_RNA, new.mdata$nCount_RNA))
 
 seu@meta.data <- new.mdata
 
-# remove SZ
+## Remove SZ
 seu <- seu[,seu$Disorder %in% c("control","Bipolar Disorder")]
 dim(seu) # 34291 312828
 
 
-# add gene_name to row metadata
+## Add gene_name to row metadata
 seu[["RNA"]]@meta.data$featurekey = rownames(seu)
 
-# save object
-#saveRDS(seu, "seurat_SZBDMultiseq.rda")
+## Add azimuth groupings
+seu$azimuth_broad <- factor(as.character(seu$azimuth),
+                                levels=c("Endo","PC","SMC","VLMC",
+                                         "Immune","Micro",
+                                         "Astro",
+                                         "L2/3 IT", "L4 IT",
+                                         "L5 IT", "L5 ET", "L5/6 NP",
+                                         "L6 IT","L6 IT Car3","L6 CT","L6b",
+                                         "Oligo","OPC",
+                                         "Sncg","Pax6","Vip",
+                                         "Lamp5","Lamp5 Lhx6",
+                                         "Sst","Sst Chodl","Pvalb",
+                                         "Chandelier"),
+                                labels=c("Vasc","Vasc","Vasc","Vasc",
+                                         "Micro","Micro",
+                                         "Astro",
+                                         "L2/3","L4",
+                                         "L5","L5","L5",
+                                         "L6","L6","L6","L6",
+                                         "Oligo","Oligo",
+                                         "CGE CNR1","CGE CNR1","CGE CNR1",
+                                         "CGE LAMP5","CGE LAMP5",
+                                         "MGE SST", "MGE SST", "MGE PV",
+                                         "MGE PV")
+)
+seu$azimuth_super.broad <- factor(as.character(seu$azimuth),
+                                levels=c("Endo","PC","SMC","VLMC",
+                                         "Immune","Micro",
+                                         "Astro",
+                                         "L2/3 IT", "L4 IT",
+                                         "L5 IT", "L5 ET", "L5/6 NP",
+                                         "L6 IT","L6 IT Car3","L6 CT","L6b",
+                                         "Oligo","OPC",
+                                         "Sncg","Pax6","Vip",
+                                         "Lamp5","Lamp5 Lhx6",
+                                         "Sst","Sst Chodl","Pvalb",
+                                         "Chandelier"),
+                                labels=c("Vasc","Vasc","Vasc","Vasc",
+                                         "Micro","Micro",
+                                         "Astro",
+                                         "ExcN","ExcN",
+                                         "ExcN","ExcN","ExcN",
+                                         "ExcN","ExcN","ExcN","ExcN",
+                                         "Oligo","Oligo",
+                                         "InhN","InhN","InhN",
+                                         "InhN","InhN",
+                                         "InhN", "InhN", "InhN",
+                                         "InhN")
+)
+
+## Save objects
 write.csv(seu@meta.data, "SZBDMultiseq_control-BD_unfiltered_observations.csv", row.names=F)
 write.csv(seu[["RNA"]]@meta.data, "SZBDMultiseq_control-BD_unfiltered_features.csv", row.names=F)
 
-# nuclei filters
-## numeric ages only
+
+
+# PERFORM DONOR-LEVEL QC #
+
+## Numeric ages only
 seu <- seu[,seu$Age_death!="89+"]
 seu@meta.data$Age_death = as.numeric(seu@meta.data$Age_death)
 dim(seu) # 34291 303771
 
-## more than 1500 nuclei per sample
+## More than 1500 nuclei per sample
 sort(table(seu$individualID))
-### replicating original pipeline exactly, including mistaken inclusion of BD24 due to typo
+#### Replicating original pipeline exactly, including mistaken inclusion of BD24 due to typo
 seu <- seu[, !seu$individualID %in% c("CON14","CON24","BPD24","BD3")]
 dim(seu) # 34291 301136
 
-# filter to only genes with >100 nuclei according to initial metadata
+## Filter to only genes with >100 nuclei according to initial metadata
 seu = seu[seu[["RNA"]]@meta.data$n_cells>100,]
 dim(seu) # 29887 301136
 
-# save nuclei and gene filters
+## Save nuclei and gene filters
 saveRDS(seu, "seurat_SZBDMultiseq_qc-filtered.rda")
 write.csv(seu@meta.data, "SZBDMultiseq_control-BD_filtered_observations.csv", row.names=F)
 write.csv(seu[["RNA"]]@meta.data, "SZBDMultiseq_control-BD_filtered_features.csv", row.names=F)
 
-#split to process separately for cell type projection
+
+
+# SPLIT OBJECTS IN PREPARATION FOR CELL-TYPE PROJECTION #
+
 seu_con = seu[,seu$Disorder=="control"]
 dim(seu_con) # 29887 169536
 save(seu_con, file="seurat_SZBDMultiseq_qc-filtered_control.Rdata")
@@ -139,10 +193,3 @@ save(seu_con, file="seurat_SZBDMultiseq_qc-filtered_control.Rdata")
 seu_bd = seu[,seu$Disorder=="Bipolar Disorder"]
 dim(seu_bd) # 29887 131600
 save(seu_bd, file="seurat_SZBDMultiseq_qc-filtered_bipolar.Rdata")
-
-
-cat("\n\nReproducibility information:\n")
-print(Sys.time())
-print(proc.time())
-options(width = 120)
-sessioninfo::session_info()

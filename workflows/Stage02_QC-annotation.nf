@@ -17,6 +17,7 @@ include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/15_smooth-PRECA
 include { DOMAIN_SP_EXAMPLE } from './modules/Stage02_QC-annotation/16_domain-sp-example.nf'
 include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/17_SZBDMultiseq_H5AD-processing.nf'
 include { FILTER_SZBD_MBV_GENES } from './modules/Stage02_QC-annotation/18_filter-SZBD-MBv-genes.nf'
+include { PROCESS_SZBD_CONTROL } from './modules/Stage02_QC-annotation/19_SZBD-control-seurat-processing.nf'
 include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_QC-annotation/nnSVG-live-report.nf'
 
 
@@ -104,6 +105,8 @@ workflow {
     szbd_combined = channel.empty()
     szbd_metadata = channel.empty()
     szbd_filtered_features = channel.empty()
+    szbd_processed_control = channel.empty()
+    szbd_control_plots = channel.empty()
     if (use_synapse_reference) {
         PROCESS_SZBD_H5AD(
             file("${rDir}/05_clustering/Seurat/01_SZBDMultiseq_H5AD-processing.R", checkIfExists: true),
@@ -247,6 +250,13 @@ workflow {
             'precast_k9_n1663', PROCESS_SZBD_H5AD.out.filtered_features
         )
         szbd_filtered_features = FILTER_SZBD_MBV_GENES.out.features
+        PROCESS_SZBD_CONTROL(
+            file("${rDir}/05_clustering/Seurat/03_SZBD-control_seurat-processing.R",checkIfExists:true),
+            r_image, PROCESS_SZBD_H5AD.out.control, FILTER_SZBD_MBV_GENES.out.features,
+            CREATE_COLOR_PALETTES.out.palettes
+        )
+        szbd_processed_control = PROCESS_SZBD_CONTROL.out.control
+        szbd_control_plots = PROCESS_SZBD_CONTROL.out.plots
     }
 
     publish:
@@ -266,12 +276,6 @@ workflow {
     nnsvg_completed_report = ASSEMBLE_NNSVG_REPORT.out.run_specifics
     svg_gene_list = COMPILE_SVGS.out.gene_list
     svg_plots = COMPILE_SVGS.out.plots
-    // external snRNA-seq reference preparation
-    seurat_reference_control = szbd_control
-    seurat_reference_bipolar = szbd_bipolar
-    seurat_reference_combined = szbd_combined
-    seurat_reference_metadata = szbd_metadata
-    seurat_reference_filtered_features = szbd_filtered_features
     // clustering: PRECAST
     precast_input = PREP_PRECAST.out.seurat_list
     precast_integrated = RUN_PRECAST.out.integrated_seurat
@@ -279,6 +283,14 @@ workflow {
     precast_annotation_scores = ANNOT_PRECAST.out.cluster_scores
     precast_clusters = DOMAIN_SP_EXAMPLE.out.coldata
     precast_example_plot = DOMAIN_SP_EXAMPLE.out.plot
+    // clustering: Seurat
+    seurat_reference_control = szbd_control
+    seurat_reference_bipolar = szbd_bipolar
+    seurat_reference_combined = szbd_combined
+    seurat_referenced_filtered_nuclei = szbd_metadata
+    seurat_reference_filtered_features = szbd_filtered_features
+    seurat_processed_control = szbd_processed_control
+    seurat_control_umap = szbd_control_plots
 
     onComplete: // keep this as fail safe even though we now stop the reporter after assembling the nnSVG report
     stopNnsvgRunReporter(live_nnsvg_report)
@@ -348,7 +360,7 @@ output {
         path { "plots/${params.stage_subdir}/PRECAST" }
     }
 
-    // CLUSTERING - SEURAT REFERENCE
+    // CLUSTERING - SEURAT
     seurat_reference_control {
         path { "processed-data/${params.stage_subdir}/Seurat" }
     }
@@ -361,7 +373,13 @@ output {
     seurat_reference_filtered_features {
         path { "processed-data/${params.stage_subdir}/Seurat" }
     }
-    seurat_reference_metadata {
+    seurat_referenced_filtered_nuclei {
         path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_processed_control {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_control_umap {
+        path { "plots/${params.stage_subdir}/Seurat" }
     }
 }

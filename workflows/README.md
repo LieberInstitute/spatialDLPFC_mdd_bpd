@@ -465,3 +465,25 @@ between existing colors are resolved with available light variants or derived
 tints. Unknown labels without recognizable components fail rather than silently
 receiving arbitrary colors. The global `plots/colorPalettes.rds` is unchanged.
 The collector accepts the color column and continues to map labels by raw cluster.
+
+### SZBD control Seurat processing
+
+`19_SZBD-control-seurat-processing.nf` runs
+`code/05_clustering/Seurat/03_SZBD-control_seurat-processing.R` after the MBv
+feature-filter step, within the protected-reference branch. It stages the control
+Rdata, updated filtered feature CSV, and color palettes. Feature flags are matched
+to RNA feature metadata by Ensembl ID (ignoring terminal numeric versions), and
+`seu_con` is subset in its existing feature order before SCTransform. Missing or
+duplicate feature IDs, nonlogical/missing flags, or an empty retained set fail.
+
+The existing SCTransform(ncells=5000), PCA, UMAP(1:20), neighbor(k=50), and
+resolution=0.3 clustering calls and historical cluster annotation mapping are
+preserved. The inherited `azimuth_super.broad` field is retained and plotted with
+`cpList$super.broad`. The processed SCT control Rdata publishes under
+`processed-data/Stage02_QC-annotation/Seurat/`; both rasterized 6-by-6-inch UMAP
+PDFs publish under `plots/Stage02_QC-annotation/Seurat/`. A fileless graphics
+device prevents implicit Rplots.pdf creation.
+
+Initial resources are one CPU, 150 GB, and 24 hours, configurable in
+`HPC_resources.config`. This step still requires a full JHPCE run to verify SCT
+resource use and historical clustering equivalence; no local workflow was run.
