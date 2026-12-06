@@ -113,8 +113,7 @@ workflow {
         szbd_control = PROCESS_SZBD_H5AD.out.control
         szbd_bipolar = PROCESS_SZBD_H5AD.out.bipolar
         szbd_combined = PROCESS_SZBD_H5AD.out.combined
-        szbd_metadata = PROCESS_SZBD_H5AD.out.metadata_csvs.flatten()
-            .filter { csv -> csv.name != 'SZBDMultiseq_control-BD_filtered_features.csv' }
+        szbd_metadata = PROCESS_SZBD_H5AD.out.metadata_csvs
     }
 
     // run QC and annotation modules

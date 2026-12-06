@@ -16,7 +16,8 @@ process PROCESS_SZBD_H5AD {
     path 'seurat_SZBDMultiseq_qc-filtered_bipolar.Rdata', emit: bipolar
     path 'seurat_SZBDMultiseq_qc-filtered.rda', emit: combined
     path 'SZBDMultiseq_control-BD_filtered_features.csv', emit: filtered_features
-    path 'SZBDMultiseq_control-BD_*_*.csv', emit: metadata_csvs
+    // Unfiltered CSVs remain in the task work directory, without publication.
+    path 'SZBDMultiseq_control-BD_filtered_observations.csv', emit: metadata_csvs
 
     script:
     """

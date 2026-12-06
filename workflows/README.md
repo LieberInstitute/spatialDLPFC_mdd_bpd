@@ -318,7 +318,10 @@ batch encoding, control/BD selection, age and donor exclusions (including the
 `BPD24` typo), and `n_cells > 100` filtering are preserved. The original positional
 metadata-column move is expressed by name. Published outputs under
 `processed-data/Stage02_QC-annotation/Seurat/` include the combined filtered
-object, separate control/bipolar objects, and observations/features CSVs.
+object, separate control/bipolar objects, and filtered observations/features CSVs.
+Unfiltered observations/features CSVs are still created in the task work directory
+but are not declared or published as outputs. The filtered feature CSV is published
+only after the MBv gene-filtering step.
 
 The native-reader/raw-count diagnostic passed with about 20.8 GiB peak RAM, but
 it did not create or save full Seurat objects. Following a successful full processing
