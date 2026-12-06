@@ -13,8 +13,8 @@ process PROCESS_SZBD_CONTROL {
     path color_palettes
 
     output:
-    path 'seurat_SZBDMulti-seq_control_MBv-filtered_processed-SCT.Rdata', emit: control
-    path 'seu-con_umap_*.pdf', emit: plots
+    path 'seurat_SZBDMultiseq_qc-filtered-SCT-processed_control.Rdata', emit: szbd_processed_control
+    path 'seu-con_umap_*.pdf', emit: szbd_control_umap
 
     script:
     """

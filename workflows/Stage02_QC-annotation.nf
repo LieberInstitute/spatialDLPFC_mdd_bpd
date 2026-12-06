@@ -255,8 +255,8 @@ workflow {
             r_image, PROCESS_SZBD_H5AD.out.control, FILTER_SZBD_MBV_GENES.out.features,
             CREATE_COLOR_PALETTES.out.palettes
         )
-        szbd_processed_control = PROCESS_SZBD_CONTROL.out.control
-        szbd_control_plots = PROCESS_SZBD_CONTROL.out.plots
+        szbd_processed_control = PROCESS_SZBD_CONTROL.out.szbd_processed_control
+        szbd_control_umap = PROCESS_SZBD_CONTROL.out.szbd_control_umap
     }
 
     publish:
@@ -290,7 +290,7 @@ workflow {
     seurat_referenced_filtered_nuclei = szbd_metadata
     seurat_reference_filtered_features = szbd_filtered_features
     seurat_processed_control = szbd_processed_control
-    seurat_control_umap = szbd_control_plots
+    seurat_control_umap = szbd_control_umap
 
     onComplete: // keep this as fail safe even though we now stop the reporter after assembling the nnSVG report
     stopNnsvgRunReporter(live_nnsvg_report)
