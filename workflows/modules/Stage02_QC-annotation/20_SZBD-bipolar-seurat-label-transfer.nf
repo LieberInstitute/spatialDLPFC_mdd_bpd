@@ -12,6 +12,7 @@ process TRANSFER_SZBD_BIPOLAR {
     path filtered_features
     path processed_control_rdata
     path svg_gene_list
+    path qual_gene_order_helper
 
     output:
     path 'seurat_SZBDMultiseq_qc-filtered-SCT-processed_bipolar.Rdata', emit: szbd_processed_bipolar
@@ -22,6 +23,6 @@ process TRANSFER_SZBD_BIPOLAR {
     script:
     """
     export TMPDIR=\$PWD
-    Rscript --vanilla "$processing_script" "$bipolar_rdata" "$filtered_features" "$processed_control_rdata" "$svg_gene_list"
+    Rscript --vanilla "$processing_script" "$bipolar_rdata" "$filtered_features" "$processed_control_rdata" "$svg_gene_list" "$qual_gene_order_helper"
     """
 }

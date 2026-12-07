@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args) != 4L) {
-    stop("Usage: Rscript 04_SZBD-bipolar_seurat-label-transfer.R <bipolar_rdata> <filtered_features> <processed_control_rdata> <svg_gene_list>")
+if (length(args) != 5L) {
+    stop("Usage: Rscript 04_SZBD-bipolar_seurat-label-transfer.R <bipolar_rdata> <filtered_features> <processed_control_rdata> <svg_gene_list> <qual_gene_order_helper>")
 }
 suppressPackageStartupMessages({
 	library(Seurat)
@@ -55,6 +55,11 @@ stopifnot(all(c("azimuth","seurat_low.res") %in% colnames(seu_con[[]])),
 geneList <- readRDS(args[[4L]])
 stopifnot(is.character(geneList$qual_genes), length(geneList$qual_genes)>0L,
           !anyNA(geneList$qual_genes))
+#### FindTransferAnchors is sensitive to order of feature input
+#### In order to maintain perfect reproducibility of original analysis, reorder SVG list with helper function.
+#### See additional notes in restore_original_qual_gene_order.R
+source(args[[5L]])
+geneList$qual_genes <- order_qual_genes_to_original(geneList$qual_genes)
 
 ## Find anchors to integrate.
 cat("\nFindTransferAnchors...\n")

@@ -273,7 +273,8 @@ workflow {
         TRANSFER_SZBD_BIPOLAR(
             file("${rDir}/05_clustering/Seurat/04_SZBD-bipolar_seurat-label-transfer.R",checkIfExists:true),
             seurat_r_image, PROCESS_SZBD_H5AD.out.bipolar, FILTER_SZBD_MBV_GENES.out.features,
-            PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list
+            PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list,
+            file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true)
         )
         szbd_processed_bipolar = TRANSFER_SZBD_BIPOLAR.out.szbd_processed_bipolar
         szbd_bipolar_azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
