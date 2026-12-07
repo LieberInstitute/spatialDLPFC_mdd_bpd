@@ -27,4 +27,4 @@ nextflow run workflows/Stage02_QC-annotation.nf \
     -params-file nextflow.yaml \
     --spe_dir processed-data/Stage01_create-spe \
     -with-report workflows/reports/Stage02_apptainer-full-report.html \
-    -resume
+    -resume tender_monod

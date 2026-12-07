@@ -30,6 +30,8 @@ params {
     container_runtime: String = ''
     r_docker_image: String = ''
     r_apptainer_image: String = ''
+    // TEMPORARY SEURAT IMAGE OVERRIDE FOR TESTING
+    r_apptainer_seurat_image: String = ''
     // HDF5 spe
     n_samples: Integer // default (119) and test override (7) are set in nextflow.config
     spe_dir: Path = 'processed-data/Stage01_create-spe'
@@ -62,6 +64,10 @@ workflow {
     } else {
         error 'Select the docker or apptainer profile.'
     }
+    // TEMPORARY SEURAT IMAGE OVERRIDE FOR TESTING
+    seurat_r_image = params.container_runtime == 'apptainer'
+        ? "file://${params.r_apptainer_seurat_image}"
+        : r_image
 
     if (!params.k_clusters || params.k_clusters.any { k -> !(k instanceof Number) || k < 2 || k != Math.floor(k.doubleValue()) } ||
         params.k_clusters.unique(false).size() != params.k_clusters.size()) {
@@ -259,25 +265,25 @@ workflow {
         szbd_filtered_features = FILTER_SZBD_MBV_GENES.out.features
         PROCESS_SZBD_CONTROL(
             file("${rDir}/05_clustering/Seurat/03_SZBD-control_seurat-processing.R",checkIfExists:true),
-            r_image, PROCESS_SZBD_H5AD.out.control, FILTER_SZBD_MBV_GENES.out.features,
+            seurat_r_image, PROCESS_SZBD_H5AD.out.control, FILTER_SZBD_MBV_GENES.out.features,
             CREATE_COLOR_PALETTES.out.palettes
         )
         szbd_processed_control = PROCESS_SZBD_CONTROL.out.szbd_processed_control
         szbd_control_umap = PROCESS_SZBD_CONTROL.out.szbd_control_umap
-        TRANSFER_SZBD_BIPOLAR(
-            file("${rDir}/05_clustering/Seurat/04_SZBD-bipolar_seurat-label-transfer.R",checkIfExists:true),
-            r_image, PROCESS_SZBD_H5AD.out.bipolar, FILTER_SZBD_MBV_GENES.out.features,
-            PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list
-        )
-        szbd_processed_bipolar = TRANSFER_SZBD_BIPOLAR.out.szbd_processed_bipolar
-        szbd_bipolar_azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
-        szbd_bipolar_low_res = TRANSFER_SZBD_BIPOLAR.out.low_res
-        VALIDATE_SZBD_BIPOLAR_TRANSFER(
-            file("${rDir}/05_clustering/Seurat/05_SZBD-bipolar_validate_label-transfer.R",checkIfExists:true),
-            r_image, TRANSFER_SZBD_BIPOLAR.out.azimuth, TRANSFER_SZBD_BIPOLAR.out.low_res,
-            PROCESS_SZBD_H5AD.out.metadata_csvs
-        )
-        szbd_bipolar_validation = VALIDATE_SZBD_BIPOLAR_TRANSFER.out.validation_pdf
+//        TRANSFER_SZBD_BIPOLAR(
+//            file("${rDir}/05_clustering/Seurat/04_SZBD-bipolar_seurat-label-transfer.R",checkIfExists:true),
+//            seurat_r_image, PROCESS_SZBD_H5AD.out.bipolar, FILTER_SZBD_MBV_GENES.out.features,
+//            PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list
+//        )
+//        szbd_processed_bipolar = TRANSFER_SZBD_BIPOLAR.out.szbd_processed_bipolar
+//        szbd_bipolar_azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
+//        szbd_bipolar_low_res = TRANSFER_SZBD_BIPOLAR.out.low_res
+//        VALIDATE_SZBD_BIPOLAR_TRANSFER(
+//            file("${rDir}/05_clustering/Seurat/05_SZBD-bipolar_validate_label-transfer.R",checkIfExists:true),
+//            seurat_r_image, TRANSFER_SZBD_BIPOLAR.out.azimuth, TRANSFER_SZBD_BIPOLAR.out.low_res,
+//            PROCESS_SZBD_H5AD.out.metadata_csvs
+//        )
+//        szbd_bipolar_validation = VALIDATE_SZBD_BIPOLAR_TRANSFER.out.validation_pdf
     }
 
     publish:
