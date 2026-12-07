@@ -18,6 +18,8 @@ include { DOMAIN_SP_EXAMPLE } from './modules/Stage02_QC-annotation/16_domain-sp
 include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/17_SZBDMultiseq_H5AD-processing.nf'
 include { FILTER_SZBD_MBV_GENES } from './modules/Stage02_QC-annotation/18_filter-SZBD-MBv-genes.nf'
 include { PROCESS_SZBD_CONTROL } from './modules/Stage02_QC-annotation/19_SZBD-control-seurat-processing.nf'
+include { TRANSFER_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/20_SZBD-bipolar-seurat-label-transfer.nf'
+include { VALIDATE_SZBD_BIPOLAR_TRANSFER } from './modules/Stage02_QC-annotation/21_SZBD-bipolar-validate-label-transfer.nf'
 include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_QC-annotation/nnSVG-live-report.nf'
 
 
@@ -98,15 +100,20 @@ workflow {
                  file("${spe_dir}/spe_n${params.n_samples}_se.rds", checkIfExists: true)]
 
 
-    // Reference processing is independent of spatial QC; cache it separately.
-    // Later Seurat processes will consume control/bipolar outputs from this branch.
+    // Seurat cluster processing is conditional on the presence of a Synapse repo H5AD file.
+    // In the case that this file is not present and Seurat annotations are pulled from GSE333974 suppl files,
+    // the channel variables still must exist to prevent errors.
     szbd_control = channel.empty()
     szbd_bipolar = channel.empty()
     szbd_combined = channel.empty()
     szbd_metadata = channel.empty()
     szbd_filtered_features = channel.empty()
     szbd_processed_control = channel.empty()
-    szbd_control_plots = channel.empty()
+    szbd_control_umap = channel.empty()
+    szbd_processed_bipolar = channel.empty()
+    szbd_bipolar_azimuth = channel.empty()
+    szbd_bipolar_low_res = channel.empty()
+    szbd_bipolar_validation = channel.empty()
     if (use_synapse_reference) {
         PROCESS_SZBD_H5AD(
             file("${rDir}/05_clustering/Seurat/01_SZBDMultiseq_H5AD-processing.R", checkIfExists: true),
@@ -257,6 +264,20 @@ workflow {
         )
         szbd_processed_control = PROCESS_SZBD_CONTROL.out.szbd_processed_control
         szbd_control_umap = PROCESS_SZBD_CONTROL.out.szbd_control_umap
+        TRANSFER_SZBD_BIPOLAR(
+            file("${rDir}/05_clustering/Seurat/04_SZBD-bipolar_seurat-label-transfer.R",checkIfExists:true),
+            r_image, PROCESS_SZBD_H5AD.out.bipolar, FILTER_SZBD_MBV_GENES.out.features,
+            PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list
+        )
+        szbd_processed_bipolar = TRANSFER_SZBD_BIPOLAR.out.szbd_processed_bipolar
+        szbd_bipolar_azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
+        szbd_bipolar_low_res = TRANSFER_SZBD_BIPOLAR.out.low_res
+        VALIDATE_SZBD_BIPOLAR_TRANSFER(
+            file("${rDir}/05_clustering/Seurat/05_SZBD-bipolar_validate_label-transfer.R",checkIfExists:true),
+            r_image, TRANSFER_SZBD_BIPOLAR.out.azimuth, TRANSFER_SZBD_BIPOLAR.out.low_res,
+            PROCESS_SZBD_H5AD.out.metadata_csvs
+        )
+        szbd_bipolar_validation = VALIDATE_SZBD_BIPOLAR_TRANSFER.out.validation_pdf
     }
 
     publish:
@@ -291,6 +312,10 @@ workflow {
     seurat_reference_filtered_features = szbd_filtered_features
     seurat_processed_control = szbd_processed_control
     seurat_control_umap = szbd_control_umap
+    seurat_processed_bipolar = szbd_processed_bipolar
+    seurat_bipolar_azimuth = szbd_bipolar_azimuth
+    seurat_bipolar_low_res = szbd_bipolar_low_res
+    seurat_bipolar_validation = szbd_bipolar_validation
 
     onComplete: // keep this as fail safe even though we now stop the reporter after assembling the nnSVG report
     stopNnsvgRunReporter(live_nnsvg_report)
@@ -381,5 +406,17 @@ output {
     }
     seurat_control_umap {
         path { "plots/${params.stage_subdir}/Seurat" }
+    }
+    seurat_processed_bipolar {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_bipolar_azimuth {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_bipolar_validation {
+        path { "plots/${params.stage_subdir}/Seurat" }
+    }
+    seurat_bipolar_low_res {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
     }
 }

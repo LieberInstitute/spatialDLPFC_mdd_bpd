@@ -268,6 +268,7 @@ monitoring artifact, rather than a process output to use as downstream input.
 
 - container distribution
 - load stage-specific resource configurations only for their corresponding entry points to avoid the config warnings
+- add print(sessioninfo::session_info()) to every R script
 
 **Stage01_create-spe**
 - nothing outstanding
@@ -275,9 +276,10 @@ monitoring artifact, rather than a process output to use as downstream input.
 **Stage02_QC-annotation**
 - make QC specific readme: explain ignore_edge_samples and n=120 vs n=119 differences?
 - QC pdf edge check and 2 sample handling
-- make sure different seed is well enough explained
+- make sure different seed is well enough explained (nnSVG)
 - Once nextflow update is complete and the MBv_n119_observations.csv.gz is updated for the last time (Vasc -> Mng), 
 remove soft name matching in `code/05_clustering/PRECAST/06_domain-spe_spot-plots.R`
+- after executing seurat steps, check actual memory usage and adjust slurm memory requests if needed
 
 
 ## Planned Stage02 Seurat / Domain-CT branch
@@ -487,3 +489,35 @@ device prevents implicit Rplots.pdf creation.
 Initial resources are one CPU, 150 GB, and 24 hours, configurable in
 `HPC_resources.config`. This step still requires a full JHPCE run to verify SCT
 resource use and historical clustering equivalence; no local workflow was run.
+
+### SZBD bipolar label transfer
+
+`20_SZBD-bipolar-seurat-label-transfer.nf` runs
+`code/05_clustering/Seurat/04_SZBD-bipolar_seurat-label-transfer.R` after control
+processing, within the protected-reference branch. It stages the bipolar Rdata,
+updated MBv filtered-feature CSV, processed control Rdata, and SVG gene list.
+The bipolar object is filtered by Ensembl ID before SCT, PCA, and neighbor
+processing. Control azimuth and low-resolution labels are transferred separately
+using the shared anchors and the existing transfer settings.
+
+Only these files publish under `processed-data/Stage02_QC-annotation/Seurat/`:
+
+- `seurat_SZBDMultiseq_qc-filtered-SCT-processed_bipolar.Rdata`
+- `results_label-transfer_ref-control_query-bipolar_azimuth.csv`
+- `results_label-transfer_ref-control_query-bipolar_low-res.csv`
+
+`anchors_SZBDMultiseq_ref-control_query-bipolar.Rdata` remains in the task work
+directory and is not published. Initial resources are one CPU, 250 GB, and eight
+hours, configurable in `HPC_resources.config`. Full-data validation is to be run
+on JHPCE; no local analysis workflow was run.
+
+### SZBD bipolar label-transfer validation
+
+`21_SZBD-bipolar-validate-label-transfer.nf` follows bipolar label transfer in the
+protected-reference branch. It stages both transfer-result CSVs and the filtered
+observations CSV, matching nuclei by `key` and averaging named prediction-score
+columns by original Azimuth label. Rand indices are recorded in the task log.
+The original 4-by-4-inch, two-page heatmap PDF publishes as
+`plots/Stage02_QC-annotation/Seurat/label-transfer_BD-transfer-validation.pdf`.
+Heatmaps are constructed silently and drawn on separate pages to avoid implicit
+Rplots.pdf files. Initial resources are one CPU, 4 GB, and one hour.
