@@ -50,7 +50,11 @@ chmod 644 "$verifier"
 if [[ $profile == r ]]; then
   chmod 755 /opt/mbv/project
   chmod 644 /opt/mbv/project/renv.lock
-  chmod 644 /opt/mbv/scripts/configure_r_numerics.sh
+  chmod 644 /opt/mbv/scripts/configure_r_numerics.sh /opt/mbv/scripts/rebuild_umap_packages.sh
   bash /opt/mbv/scripts/configure_r_numerics.sh
 fi
 bash /opt/mbv/scripts/install_locked_environment.sh "$profile"
+
+if [[ $profile == r ]]; then
+  bash /opt/mbv/scripts/rebuild_umap_packages.sh
+fi

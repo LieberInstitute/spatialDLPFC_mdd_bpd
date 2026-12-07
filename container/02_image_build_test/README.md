@@ -315,3 +315,45 @@ historical nnSVG validation used JHPCE's R-bundled reference libraries; the Ubun
 reference libraries selected here still require nnSVG result comparisons before
 the rebuilt images are accepted for reproducing the original analysis.
 
+
+# Update Dec. 2026: Seurat UMAP reproducibility
+
+UMAP package versions alone did not reproduce the historical embeddings (despite 
+identical PCA embeddings).
+Read-only binary-swap diagnostics identified RcppAnnoy 0.0.22, uwot 0.2.3, and
+RSpectra 0.16-2. Source builds of all three with the historical numerical flags
+reproduced every UMAP coordinate for the full 169,536-cell PCA input, using both
+GCC 12.3 and the existing image's GCC 13.3. The matched flags, rather than a
+compiler downgrade, are sufficient for this test. SCT/PCA were not rerun.
+
+`scripts/rebuild_umap_packages.sh` runs after renv restoration, touching only
+these three packages. It pins source archives by SHA256, applies a task-local
+Makevars file, and records flags, compiler, source checksums, and binary checksums
+under `/opt/mbv/numerics/`. Other package builds and the reference BLAS/LAPACK
+selection are unchanged. Source URLs fall back to the exact CRAN archive version
+if the current source moves. Python images are unaffected.
+
+The validated flags require **x86_64 with AVX**. The local Mac Docker runtime did
+not execute an AVX probe successfully, so these modes are deliberately separate:
+
+| R image | Default UMAP mode |
+| --- | --- |
+| `r-jhpce.def` | `MBV_REPRODUCIBLE_UMAP=1`: rebuild three packages with validated AVX flags |
+| `r-portable.def` | `MBV_REPRODUCIBLE_UMAP=0`: retain ordinary locked source builds |
+| Docker | `MBV_REPRODUCIBLE_UMAP=0`: retain the Mac-compatible baseline |
+
+On an AVX-capable x86_64 Docker build/runtime, opt in using a separate image tag:
+
+```bash
+MBV_REPRODUCIBLE_UMAP=1 MBV_DOCKER_TAG=mbv-r:umap-avx \
+  bash container/02_image_build_test/scripts/run_docker_build_smoke_test.sh r
+```
+
+The equivalent Docker build argument is `--build-arg MBV_REPRODUCIBLE_UMAP=1`.
+Portable mode retains existing numerical behavior; it is not a promise of exact
+historical UMAP coordinates. Exact mode checks for GCC 13.3.0 and exposed AVX,
+failing clearly on unsupported builds. Full image rebuilds still need the normal
+image environment/code checks and saved-PCA UMAP comparison before a new SIF is
+selected in `nextflow.yaml`. No production image tag or YAML image path was
+changed by this work. Use a newly versioned artifact rather than replacing a SIF
+in place, so resumed tasks cannot silently reuse a different image at one path.

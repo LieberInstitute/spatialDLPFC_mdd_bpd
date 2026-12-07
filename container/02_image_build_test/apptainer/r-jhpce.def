@@ -12,12 +12,15 @@ From: rocker/r-ver:4.4.3
     container/02_image_build_test/scripts/install_locked_environment.sh /opt/mbv/scripts/install_locked_environment.sh
     container/02_image_build_test/scripts/verify_r_environment.R /opt/mbv/scripts/verify_r_environment.R
     container/02_image_build_test/scripts/configure_r_numerics.sh /opt/mbv/scripts/configure_r_numerics.sh
+    container/02_image_build_test/scripts/rebuild_umap_packages.sh /opt/mbv/scripts/rebuild_umap_packages.sh
 
 %post
     set -eu
+    export MBV_REPRODUCIBLE_UMAP=1
     bash /opt/mbv/scripts/prepare_apptainer_environment.sh r jhpce
 
 %environment
+    export MBV_REPRODUCIBLE_UMAP=1
     export MBV_R_LIBRARY=/opt/mbv/renv-library
     export R_LIBS_SITE=/opt/mbv/renv-library
     export R_LIBS_USER=/opt/mbv/renv-bootstrap

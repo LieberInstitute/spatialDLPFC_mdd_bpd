@@ -79,3 +79,34 @@ if (any(grepl("openblas|libmkl|libblis|libatlas", linkage, ignore.case=TRUE))) {
   stop("BRISC unexpectedly loads an optimized numerical backend")
 }
 cat("\nReference BLAS/LAPACK verification passed for R and BRISC.\n")
+
+# Package versions alone do not capture UMAP's compiled numerical behavior.
+manifest_dir <- Sys.getenv("MBV_UMAP_MANIFEST_DIR",unset="/opt/mbv/numerics")
+mode_path <- file.path(manifest_dir,"umap-mode")
+expected_umap_mode <- Sys.getenv("MBV_REPRODUCIBLE_UMAP",unset="0")
+if (!expected_umap_mode %in% c("0","1")) stop("Invalid MBV_REPRODUCIBLE_UMAP")
+if (expected_umap_mode == "1") {
+  required <- file.path(manifest_dir,c("umap-mode","umap.Makevars","umap-sources.sha256",
+                                       "umap-compiler.txt","umap-binaries.sha256"))
+  if (!all(file.exists(required))) stop("Missing validated UMAP build provenance")
+  if (!identical(readLines(mode_path,warn=FALSE),"reference-avx")) stop("Incorrect UMAP build mode")
+  flags <- readLines(file.path(manifest_dir,"umap.Makevars"),warn=FALSE)
+  if (length(grep("^CXX(11|14|17|20)?FLAGS = .* -mavx ",flags)) != 5L) {
+    stop("UMAP Makevars does not record the validated AVX flags")
+  }
+  old_directory <- getwd()
+  setwd(target_lib)
+  checksum_path <- file.path(manifest_dir,"umap-binaries.sha256")
+  binary_check <- system2("sha256sum",c("--check",shQuote(checksum_path)),
+                          stdout=TRUE,stderr=TRUE)
+  setwd(old_directory)
+  cat(binary_check,sep="\n")
+  if (!is.null(attr(binary_check,"status"))) stop("UMAP binary provenance verification failed")
+  for (package in c("RcppAnnoy","uwot","RSpectra")) {
+    if (!requireNamespace(package,quietly=TRUE)) stop("Could not load UMAP dependency: ",package)
+    cat("\nUMAP DLL:",getLoadedDLLs()[[package]][["path"]],"\n")
+  }
+  cat("\nValidated AVX UMAP build provenance verified.\n")
+} else {
+  cat("\nPortable UMAP build: exact historical UMAP coordinates are not guaranteed.\n")
+}

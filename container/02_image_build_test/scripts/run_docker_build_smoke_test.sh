@@ -29,10 +29,14 @@ run_id=$(date -u +%Y%m%dT%H%M%SZ)
 out="$repo_root/container/outputs/image_build_test/docker/$run_id/$profile"
 mkdir -p "$out"
 platform=linux/amd64
-tag="mbv-${profile}:test"
+tag=${MBV_DOCKER_TAG:-mbv-${profile}:test}
 dockerfile="$repo_root/container/02_image_build_test/docker/$profile/Dockerfile"
 build_cmd=("${docker_cmd[@]}" build --pull --platform "$platform" \
-  -f "$dockerfile" -t "$tag" "$repo_root")
+  -f "$dockerfile" -t "$tag")
+if [[ $profile == r ]]; then
+  build_cmd+=(--build-arg "MBV_REPRODUCIBLE_UMAP=${MBV_REPRODUCIBLE_UMAP:-0}")
+fi
+build_cmd+=("$repo_root")
 
 {
   printf 'profile=%s\nrun_id_utc=%s\n' "$profile" "$run_id"
