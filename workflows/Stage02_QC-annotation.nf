@@ -270,20 +270,20 @@ workflow {
         )
         szbd_processed_control = PROCESS_SZBD_CONTROL.out.szbd_processed_control
         szbd_control_umap = PROCESS_SZBD_CONTROL.out.szbd_control_umap
-//        TRANSFER_SZBD_BIPOLAR(
-//            file("${rDir}/05_clustering/Seurat/04_SZBD-bipolar_seurat-label-transfer.R",checkIfExists:true),
-//            seurat_r_image, PROCESS_SZBD_H5AD.out.bipolar, FILTER_SZBD_MBV_GENES.out.features,
-//            PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list
-//        )
-//        szbd_processed_bipolar = TRANSFER_SZBD_BIPOLAR.out.szbd_processed_bipolar
-//        szbd_bipolar_azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
-//        szbd_bipolar_low_res = TRANSFER_SZBD_BIPOLAR.out.low_res
-//        VALIDATE_SZBD_BIPOLAR_TRANSFER(
-//            file("${rDir}/05_clustering/Seurat/05_SZBD-bipolar_validate_label-transfer.R",checkIfExists:true),
-//            seurat_r_image, TRANSFER_SZBD_BIPOLAR.out.azimuth, TRANSFER_SZBD_BIPOLAR.out.low_res,
-//            PROCESS_SZBD_H5AD.out.metadata_csvs
-//        )
-//        szbd_bipolar_validation = VALIDATE_SZBD_BIPOLAR_TRANSFER.out.validation_pdf
+        TRANSFER_SZBD_BIPOLAR(
+            file("${rDir}/05_clustering/Seurat/04_SZBD-bipolar_seurat-label-transfer.R",checkIfExists:true),
+            seurat_r_image, PROCESS_SZBD_H5AD.out.bipolar, FILTER_SZBD_MBV_GENES.out.features,
+            PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list
+        )
+        szbd_processed_bipolar = TRANSFER_SZBD_BIPOLAR.out.szbd_processed_bipolar
+        szbd_bipolar_azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
+        szbd_bipolar_low_res = TRANSFER_SZBD_BIPOLAR.out.low_res
+        VALIDATE_SZBD_BIPOLAR_TRANSFER(
+            file("${rDir}/05_clustering/Seurat/05_SZBD-bipolar_validate_label-transfer.R",checkIfExists:true),
+            seurat_r_image, TRANSFER_SZBD_BIPOLAR.out.azimuth, TRANSFER_SZBD_BIPOLAR.out.low_res,
+            PROCESS_SZBD_H5AD.out.metadata_csvs
+        )
+        szbd_bipolar_validation = VALIDATE_SZBD_BIPOLAR_TRANSFER.out.validation_pdf
     }
 
     publish:
@@ -419,10 +419,10 @@ output {
     seurat_bipolar_azimuth {
         path { "processed-data/${params.stage_subdir}/Seurat" }
     }
-    seurat_bipolar_validation {
-        path { "plots/${params.stage_subdir}/Seurat" }
-    }
     seurat_bipolar_low_res {
         path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_bipolar_validation {
+        path { "plots/${params.stage_subdir}/Seurat" }
     }
 }
