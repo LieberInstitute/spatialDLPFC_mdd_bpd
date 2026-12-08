@@ -43,8 +43,6 @@ seu_bd <- RunPCA(seu_bd)
 seu_bd <- FindNeighbors(seu_bd, dims = 1:20, k.param=50)
 
 
-## Preserve the RNG stream for label transfer in its separate R session.
-bipolar_processing_rng_state <- .Random.seed
-save(seu_bd, bipolar_processing_rng_state, file="seurat_SZBDMultiseq_qc-filtered-SCT-processed_bipolar.Rdata")
+save(seu_bd, file="seurat_SZBDMultiseq_qc-filtered-SCT-processed_bipolar.Rdata")
 cat("Saved processed bipolar object.\n")
 print(sessioninfo::session_info())
