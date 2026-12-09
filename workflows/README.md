@@ -305,7 +305,7 @@ Published labels reproduce annotations for MBv; they cannot annotate a new datas
 
 ### First reference process (draft)
 
-`code/05_clustering/Seurat/01_SZBDMultiseq_H5AD-processing.R` replaces the
+`code/05_clustering/Seurat/02_SZBDMultiseq_H5AD-processing.R` replaces the
 interactive import for Nextflow while leaving the historical script unchanged.
 Module `17_SZBDMultiseq_H5AD-processing.nf` stages the H5AD and brainSCOPE cohort
 metadata as explicit inputs. The latter is downloaded by Nextflow's input
@@ -415,26 +415,20 @@ script. The sample-by-cluster pseudobulk/filtering script is numbered 08.
 
 ### Seurat MBv gene filtering
 
-Module `18_filter-SZBD-MBv-genes.nf` runs
-`code/05_clustering/Seurat/02_pseudobulk-PRECAST_gene-filtering.R` when the
-protected-reference branch is selected. It consumes the annotated cluster CSV,
-normalized SPE pair, and SZBD filtered feature CSV from upstream channels. Its
-cluster input is fixed to `precast_k9_n1663`; that result must be present.
+Module `18_filter-MBv-genes.nf` runs
+`code/05_clustering/Seurat/01_pseudobulk-PRECAST_gene-filtering.R` independently
+of protected-reference availability. It receives the normalized SPE pair,
+annotated cluster CSV, fixed `precast_k9_n1663` cluster column, and comprehensive
+rowData CSV. Original sample-by-cluster pseudobulk and edgeR filtering logic is
+preserved; the resulting boolean `MBv.filtered_genes` column is added to rowData
+without removing genes or changing their order. No expected-gene-count check is
+hard-coded. Process defaults are one CPU, 10 GB, and eight hours.
 
-Low-UMI spots are excluded using `precast_k9_n1663_f`, while aggregation groups
-remain sample_id and the original raw PRECAST IDs. Counts are summed with a 1 GB
-DelayedArray block size. `keep.genes` intersects edgeR filtering by sample and by
-cluster. There is no mitochondrial removal or re-normalization in this script.
-
-The filtered SZBD feature CSV retains its rows/order and gains logical
-`MBv.filtered_genes`, matched by Ensembl `featureid` to passing SRT row IDs.
-Terminal numeric Ensembl versions are ignored for matching. Unmatched genes are
-FALSE. The updated CSV is published at
-`processed-data/Stage02_QC-annotation/Seurat/SZBDMultiseq_control-BD_filtered_features.csv`;
-the initial version is withheld from publishing to avoid competing writes.
-This process starts at one CPU, 10 GB, eight hours in the HPC resource config.
-Boolean membership has synthetic checks; full-data historical gene-set agreement
-still requires validation on JHPCE. No expected-gene-count check is hard-coded.
+When protected-reference processing runs, control and bipolar scripts match
+these flags directly to their RNA feature IDs; genes absent from MBv are FALSE.
+The SZBD filtered-feature CSV from H5AD preparation is published unchanged,
+without an added MBv flag. MBv membership is recorded in the comprehensive
+Stage02 rowData CSV.
 
 ### Resume Stage02 on JHPCE
 
@@ -473,10 +467,10 @@ The collector accepts the color column and continues to map labels by raw cluste
 `19_SZBD-control-seurat-processing.nf` runs
 `code/05_clustering/Seurat/03_SZBD-control_seurat-processing.R` after the MBv
 feature-filter step, within the protected-reference branch. It stages the control
-Rdata, updated filtered feature CSV, and color palettes. Feature flags are matched
+Rdata, comprehensive MBv rowData CSV, and color palettes. Feature flags are matched
 to RNA feature metadata by Ensembl ID (ignoring terminal numeric versions), and
 `seu_con` is subset in its existing feature order before SCTransform. Missing or
-duplicate feature IDs, nonlogical/missing flags, or an empty retained set fail.
+duplicate MBv IDs, invalid RNA feature IDs, nonlogical/missing flags, or an empty retained set fail.
 
 The existing SCTransform(ncells=5000), PCA, UMAP(1:20), neighbor(k=50), and
 resolution=0.3 clustering calls and historical cluster annotation mapping are
@@ -495,7 +489,7 @@ resource use and historical clustering equivalence; no local workflow was run.
 `20_SZBD-bipolar-seurat-label-transfer.nf` runs
 `code/05_clustering/Seurat/04_SZBD-bipolar_seurat-label-transfer.R` after control
 processing, within the protected-reference branch. It stages the bipolar Rdata,
-updated MBv filtered-feature CSV, processed control Rdata, and SVG gene list.
+comprehensive MBv rowData CSV, processed control Rdata, and SVG gene list.
 The bipolar object is filtered by Ensembl ID before SCT, PCA, and neighbor
 processing. Control azimuth and low-resolution labels are transferred separately
 using the shared anchors and the existing transfer settings.
@@ -521,3 +515,37 @@ The original 4-by-4-inch, two-page heatmap PDF publishes as
 `plots/Stage02_QC-annotation/Seurat/label-transfer_BD-transfer-validation.pdf`.
 Heatmaps are constructed silently and drawn on separate pages to avoid implicit
 Rplots.pdf files. Initial resources are one CPU, 4 GB, and one hour.
+
+### Stage02 comprehensive rowData CSV
+
+Normalization saves all genes before removing genes detected in five or fewer
+QC-retained spots, including `n_spots`, to `rowData_<assembly>.csv`. The assembly
+comes from SPE metadata; an unknown assembly uses `rowData_unknown-assembly.csv`.
+SVG compilation adds the boolean `SVG` column by gene ID. The MBv
+gene-filtering process adds `MBv.filtered_genes`, retaining all rows and the SVG
+flag. Genes outside either selected set are FALSE.
+
+Each process receives the CSV as a staged input in a separate input directory
+and writes an updated copy using the same filename. Only the latest copy
+publishes under `processed-data/Stage02_QC-annotation/`, avoiding competing writes.
+MBv gene filtering runs even when reference processing is skipped, so both flags
+are included in the published CSV. Earlier copies remain in their task caches.
+
+### MBv Seurat processing
+
+`22_MBv-seurat-processing.nf` runs
+`code/05_clustering/Seurat/06_MBv_seurat-processing.R` after MBv gene filtering,
+independently of Synapse availability. It stages the normalized HDF5 SPE pair and
+comprehensive rowData CSV. `MBv.filtered_genes` is matched by Ensembl ID, ignoring
+terminal numeric versions, while retaining SPE gene and spot order.
+
+Gene symbols (`gene_name`, or `symbol` when unavailable) become Seurat feature
+names. Seurat's underscore/pipe substitutions and `make.unique` disambiguate
+repeated names without combining distinct genes. RNA feature metadata retains
+the matched rowData columns, original IDs in `featureid`, and `gene_symbol`.
+Counts are realized directly as a sparse matrix. The draft's SCTransform
+(ncells=10000, no additional regression) and default PCA calls are retained.
+Only `seurat_MBv_processed-SCT.Rdata` publishes, under
+`processed-data/Stage02_QC-annotation/Seurat/`. Initial module defaults are one
+CPU, 450 GB (the historical MBv batch request), and 24 hours. Full-data resource
+use and numerical reproducibility require validation on JHPCE.
