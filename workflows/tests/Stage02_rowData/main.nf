@@ -3,6 +3,7 @@ include { PROCESS_SZBD_CONTROL } from '../../modules/Stage02_QC-annotation/19_SZ
 include { PROCESS_SZBD_BIPOLAR } from '../../modules/Stage02_QC-annotation/20_SZBD-bipolar-seurat-processing.nf'
 include { TRANSFER_SZBD_BIPOLAR } from '../../modules/Stage02_QC-annotation/21_SZBD-bipolar-label-transfer.nf'
 include { VALIDATE_SZBD_BIPOLAR_TRANSFER } from '../../modules/Stage02_QC-annotation/22_SZBD-bipolar-validate-label-transfer.nf'
+include { PROCESS_MBV_SEURAT } from '../../modules/Stage02_QC-annotation/23_MBv-seurat-processing.nf'
 
 params {
     container_runtime: String = ''
@@ -81,6 +82,8 @@ workflow {
         r_image,qc_spe,normalized_spe,qc_csv,gene_list,params.n_samples)
     FILTER_MBV_GENES(file("${repo}/code/05_clustering/Seurat/01_pseudobulk-PRECAST_gene-filtering.R",checkIfExists:true),
         r_image,normalized_spe,clusters,params.cluster_column,CREATE_ROWDATA.out.rowdata)
+    PROCESS_MBV_SEURAT(file("${repo}/code/05_clustering/Seurat/07_MBv_seurat-processing.R",checkIfExists:true),
+        seurat_r_image,normalized_spe,FILTER_MBV_GENES.out.rowdata)
     PROCESS_SZBD_CONTROL(file("${repo}/code/05_clustering/Seurat/03_SZBD-control_seurat-processing.R",checkIfExists:true),
         seurat_r_image,control,FILTER_MBV_GENES.out.rowdata,palettes)
     PROCESS_SZBD_BIPOLAR(file("${repo}/code/05_clustering/Seurat/04_SZBD-bipolar_seurat-processing.R",checkIfExists:true),
@@ -94,6 +97,7 @@ workflow {
 
     publish:
     gene_rowdata = FILTER_MBV_GENES.out.rowdata
+    processed_mbv = PROCESS_MBV_SEURAT.out.processed_mbv
     processed_control = PROCESS_SZBD_CONTROL.out.szbd_processed_control
     control_plots = PROCESS_SZBD_CONTROL.out.szbd_control_umap
     processed_bipolar = PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar
@@ -104,6 +108,7 @@ workflow {
 
 output {
     gene_rowdata { path 'processed-data/Stage02_QC-annotation' }
+    processed_mbv { path 'processed-data/Stage02_QC-annotation/Seurat' }
     processed_control { path 'processed-data/Stage02_QC-annotation/Seurat' }
     processed_bipolar { path 'processed-data/Stage02_QC-annotation/Seurat' }
     azimuth { path 'processed-data/Stage02_QC-annotation/Seurat' }

@@ -1,5 +1,31 @@
 # Isolated Stage02 rowData/Seurat validation
 
+## MBv Seurat processing extension
+
+The test also imports `23_MBv-seurat-processing.nf` and runs
+`code/05_clustering/Seurat/07_MBv_seurat-processing.R` with the cached normalized
+SPE pair, completed rowData CSV, and `seurat_r_image`. It branches directly from
+`FILTER_MBV_GENES` and does not depend on bipolar transfer completing. Module
+defaults request one CPU, 450 GB, and 24 hours; no additional resource override
+is applied in the test config.
+
+The output is published at
+`test/Stage02_rowData/processed-data/Stage02_QC-annotation/Seurat/seurat_MBv_processed-SCT.Rdata`
+with the default output root. This extension produces the MBv SCT/PCA object;
+it does not yet add MBv label transfer or an automatic historical comparison.
+
+After committing/pulling the added R script, module, and test entry point, resume
+the successful **rowData test** session using the same parameter file and work
+directory. With unchanged existing scripts and input files, previously completed
+tasks remain eligible for cache reuse and the new MBv process can run on its own:
+
+```bash
+sbatch workflows/tests/test_launcher.sh <successful-rowData-test-run-name-or-session-id>
+```
+
+Adding the process does not require rerunning normalization, nnSVG, PRECAST, or
+H5AD import. The 450 GB allocation may queue separately from the cached tasks.
+
 This temporary entry point tests the production rowData interfaces without
 running normalization, nnSVG, PRECAST fitting, or H5AD import. It imports the
 production MBv filtering, control/bipolar processing, transfer, and validation
