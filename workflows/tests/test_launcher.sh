@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=R-image-update
+#SBATCH --job-name=rowData
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=4G
 #SBATCH --time=24:00:00
@@ -12,13 +12,13 @@
 set -eo pipefail
 
 
-## rowData test
-#base_dir="Stage02_rowData"
-#test_dir="workflows/tests/$base_dir"
-
-# R image compatibility: normalization, nnSVG, and PRECAST together
-base_dir="R_image_compatibility"
+# rowData test
+base_dir="Stage02_rowData"
 test_dir="workflows/tests/$base_dir"
+
+## R image compatibility: normalization, nnSVG, and PRECAST together
+#base_dir="R_image_compatibility"
+#test_dir="workflows/tests/$base_dir"
 
 # Shared settings derived from the active option.
 out_dir="test/$base_dir"
