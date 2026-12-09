@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
 if (length(args) != 2L) {
-    stop("Usage: Rscript 04_SZBD-bipolar_seurat-processing.R <bipolar_rdata> <rowdata_csv>")
+    stop("Usage: Rscript 05_SZBD-bipolar_seurat-processing.R <bipolar_rdata> <rowdata_csv>")
 }
 suppressPackageStartupMessages({
 	library(Seurat)

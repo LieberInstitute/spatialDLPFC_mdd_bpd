@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
 if (length(args) != 4L) {
-    stop("Usage: Rscript 05_SZBD-bipolar_label-transfer.R <processed_bipolar_rdata> <processed_control_rdata> <svg_gene_list> <qual_gene_order_helper>")
+    stop("Usage: Rscript 06_SZBD-bipolar_label-transfer.R <processed_bipolar_rdata> <processed_control_rdata> <svg_gene_list> <qual_gene_order_helper>")
 }
 suppressPackageStartupMessages({
     library(Seurat)

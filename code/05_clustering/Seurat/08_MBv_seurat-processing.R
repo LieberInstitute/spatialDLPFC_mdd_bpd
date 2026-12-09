@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
 if (length(args) != 2L) {
-    stop("Usage: Rscript 07_MBv_seurat-processing.R <assay_h5> <rowdata_csv>")
+    stop("Usage: Rscript 08_MBv_seurat-processing.R <assay_h5> <rowdata_csv>")
 }
 h5_prefix <- sub("assays\\.h5$","",basename(args[[1L]]))
 

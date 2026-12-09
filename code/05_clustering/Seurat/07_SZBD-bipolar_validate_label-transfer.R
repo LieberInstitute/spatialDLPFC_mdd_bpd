@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
 if (length(args) != 3L) {
-    stop("Usage: Rscript 06_SZBD-bipolar_validate_label-transfer.R <azimuth_results> <low_res_results> <filtered_observations>")
+    stop("Usage: Rscript 07_SZBD-bipolar_validate_label-transfer.R <azimuth_results> <low_res_results> <filtered_observations>")
 }
 suppressPackageStartupMessages({
     library(bluster)

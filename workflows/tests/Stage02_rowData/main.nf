@@ -1,9 +1,10 @@
 include { FILTER_MBV_GENES } from '../../modules/Stage02_QC-annotation/18_filter-MBv-genes.nf'
 include { PROCESS_SZBD_CONTROL } from '../../modules/Stage02_QC-annotation/19_SZBD-control-seurat-processing.nf'
-include { PROCESS_SZBD_BIPOLAR } from '../../modules/Stage02_QC-annotation/20_SZBD-bipolar-seurat-processing.nf'
-include { TRANSFER_SZBD_BIPOLAR } from '../../modules/Stage02_QC-annotation/21_SZBD-bipolar-label-transfer.nf'
-include { VALIDATE_SZBD_BIPOLAR_TRANSFER } from '../../modules/Stage02_QC-annotation/22_SZBD-bipolar-validate-label-transfer.nf'
-include { PROCESS_MBV_SEURAT } from '../../modules/Stage02_QC-annotation/23_MBv-seurat-processing.nf'
+include { PLOT_SZBD_CONTROL } from '../../modules/Stage02_QC-annotation/20_SZBD-control-seurat-plots.nf'
+include { PROCESS_SZBD_BIPOLAR } from '../../modules/Stage02_QC-annotation/21_SZBD-bipolar-seurat-processing.nf'
+include { TRANSFER_SZBD_BIPOLAR } from '../../modules/Stage02_QC-annotation/22_SZBD-bipolar-label-transfer.nf'
+include { VALIDATE_SZBD_BIPOLAR_TRANSFER } from '../../modules/Stage02_QC-annotation/23_SZBD-bipolar-validate-label-transfer.nf'
+include { PROCESS_MBV_SEURAT } from '../../modules/Stage02_QC-annotation/24_MBv-seurat-processing.nf'
 
 params {
     container_runtime: String = ''
@@ -82,24 +83,26 @@ workflow {
         r_image,qc_spe,normalized_spe,qc_csv,gene_list,params.n_samples)
     FILTER_MBV_GENES(file("${repo}/code/05_clustering/Seurat/01_pseudobulk-PRECAST_gene-filtering.R",checkIfExists:true),
         r_image,normalized_spe,clusters,params.cluster_column,CREATE_ROWDATA.out.rowdata)
-    PROCESS_MBV_SEURAT(file("${repo}/code/05_clustering/Seurat/07_MBv_seurat-processing.R",checkIfExists:true),
+    PROCESS_MBV_SEURAT(file("${repo}/code/05_clustering/Seurat/08_MBv_seurat-processing.R",checkIfExists:true),
         seurat_r_image,normalized_spe,FILTER_MBV_GENES.out.rowdata)
     PROCESS_SZBD_CONTROL(file("${repo}/code/05_clustering/Seurat/03_SZBD-control_seurat-processing.R",checkIfExists:true),
-        seurat_r_image,control,FILTER_MBV_GENES.out.rowdata,palettes)
-    PROCESS_SZBD_BIPOLAR(file("${repo}/code/05_clustering/Seurat/04_SZBD-bipolar_seurat-processing.R",checkIfExists:true),
+        seurat_r_image,control,FILTER_MBV_GENES.out.rowdata)
+    PLOT_SZBD_CONTROL(file("${repo}/code/05_clustering/Seurat/04_SZBD-control_seurat-plots.R",checkIfExists:true),
+        seurat_r_image,PROCESS_SZBD_CONTROL.out.szbd_processed_control,palettes)
+    PROCESS_SZBD_BIPOLAR(file("${repo}/code/05_clustering/Seurat/05_SZBD-bipolar_seurat-processing.R",checkIfExists:true),
         seurat_r_image,bipolar,FILTER_MBV_GENES.out.rowdata)
-    TRANSFER_SZBD_BIPOLAR(file("${repo}/code/05_clustering/Seurat/05_SZBD-bipolar_label-transfer.R",checkIfExists:true),
+    TRANSFER_SZBD_BIPOLAR(file("${repo}/code/05_clustering/Seurat/06_SZBD-bipolar_label-transfer.R",checkIfExists:true),
         seurat_r_image,PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar,
         PROCESS_SZBD_CONTROL.out.szbd_processed_control,gene_list,
         file("${repo}/code/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true))
-    VALIDATE_SZBD_BIPOLAR_TRANSFER(file("${repo}/code/05_clustering/Seurat/06_SZBD-bipolar_validate_label-transfer.R",checkIfExists:true),
+    VALIDATE_SZBD_BIPOLAR_TRANSFER(file("${repo}/code/05_clustering/Seurat/07_SZBD-bipolar_validate_label-transfer.R",checkIfExists:true),
         seurat_r_image,TRANSFER_SZBD_BIPOLAR.out.azimuth,TRANSFER_SZBD_BIPOLAR.out.low_res,observations)
 
     publish:
     gene_rowdata = FILTER_MBV_GENES.out.rowdata
     processed_mbv = PROCESS_MBV_SEURAT.out.processed_mbv
     processed_control = PROCESS_SZBD_CONTROL.out.szbd_processed_control
-    control_plots = PROCESS_SZBD_CONTROL.out.szbd_control_umap
+    control_plots = PLOT_SZBD_CONTROL.out.szbd_control_umap
     processed_bipolar = PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar
     azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
     low_res = TRANSFER_SZBD_BIPOLAR.out.low_res

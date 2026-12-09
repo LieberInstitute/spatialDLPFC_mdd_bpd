@@ -2,8 +2,8 @@
 
 ## MBv Seurat processing extension
 
-The test also imports `23_MBv-seurat-processing.nf` and runs
-`code/05_clustering/Seurat/07_MBv_seurat-processing.R` with the cached normalized
+The test also imports `24_MBv-seurat-processing.nf` and runs
+`code/05_clustering/Seurat/08_MBv_seurat-processing.R` with the cached normalized
 SPE pair, completed rowData CSV, and `seurat_r_image`. It branches directly from
 `FILTER_MBV_GENES` and does not depend on bipolar transfer completing. Module
 defaults request one CPU, 450 GB, and 24 hours; no additional resource override
@@ -30,6 +30,21 @@ This temporary entry point tests the production rowData interfaces without
 running normalization, nnSVG, PRECAST fitting, or H5AD import. It imports the
 production MBv filtering, control/bipolar processing, transfer, and validation
 modules directly. No production analysis scripts or modules are copied.
+
+## Separate control plotting
+
+`PROCESS_SZBD_CONTROL` now receives only the unprocessed control Rdata and MBv
+rowData CSV. `PLOT_SZBD_CONTROL` runs downstream using the processed control Rdata
+and palettes, via `20_SZBD-control-seurat-plots.nf` and
+`04_SZBD-control_seurat-plots.R`. It requests one CPU, 50 GB, and two hours.
+The two existing 6-by-6-inch, 300-dpi rasterized PDFs each retain their two pages:
+without legends, then with legends. They publish to the same test plots directory.
+
+Palette changes now invalidate plotting rather than SCT/PCA/UMAP processing.
+Label transfer depends directly on the processed control object, not on plotting.
+The initial split changes the processing script and its inputs, so expect a
+one-time control rerun. Downstream script/module renumbering can also invalidate
+caches for this update; subsequent palette-only changes remain isolated.
 
 ## Inputs
 
