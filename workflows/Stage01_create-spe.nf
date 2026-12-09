@@ -18,6 +18,7 @@ params {
     geo_archive_resolve_ip: String = '' // provide manually if needed
     reference_gtf: String = '' // pull from YAML
     // downstream module-specific parameters declated in shared YAML
+    r_apptainer_seurat_image: String = '' // shared YAML; used only by Stage02
     k_clusters: List // declared in shared YAML for Stage02
     domain_ct_source: String // declared in shared YAML for Stage02
     synapse_reference_file: String // declared in shared YAML for Stage02
@@ -64,7 +65,8 @@ workflow {
 
     GENE_REF("${rDir}/02_build_spe/03_update-rowData.R", r_image, 
         params.n_samples, params.timeout,
-        SPE_GEO_BUILD.out.spe_files, params.reference_gtf, gtf_input)
+        SPE_GEO_BUILD.out.spe_files, params.reference_gtf, gtf_input,
+        FETCH_GEO.out.geo_bundle.map { bundle -> bundle.resolve('GEO_donor_data.csv') })
 
     publish:
     geo_path = FETCH_GEO.out.geo_bundle

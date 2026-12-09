@@ -39,17 +39,44 @@ series_matrices <- c("GSE333974-GPL24676_series_matrix.txt.gz",
                      "GSE333974-GPL34281_series_matrix.txt.gz")
 metadata_columns <- c("supplementary_file_9", "instrument_model", "description",
                       "age:ch1", "agent:ch1", "batch:ch1", "Sex:ch1")
+## Search for genome assembly data, prefer data_processing.1; search the remaining metadata for samples without it.
+extract_genome_assembly <- function(metadata) {
+  assembly_pattern <- "Assembly:[[:space:]]*([^[:space:];,]+)"
+  extract_value <- function(value) {
+    if (is.na(value) || !grepl(assembly_pattern, value, ignore.case=TRUE)) return(NA_character_)
+    trimws(sub(paste0(".*?", assembly_pattern, ".*"), "\\1", value,
+               ignore.case=TRUE, perl=TRUE))
+  }
+  assembly <- rep(NA_character_, nrow(metadata))
+  search_columns <- c(intersect("data_processing.1", colnames(metadata)),
+                      setdiff(colnames(metadata), "data_processing.1"))
+  for (column in search_columns) {
+    missing <- which(is.na(assembly))
+    if (!length(missing)) break
+    assembly[missing] <- vapply(as.character(metadata[[column]][missing]),
+                                extract_value, character(1))
+  }
+  if (anyNA(assembly)) {
+    stop("No 'Assembly: <genome_assembly>' metadata found for: ",
+         paste(rownames(metadata)[is.na(assembly)], collapse=", "))
+  }
+  assembly
+}
+
 pd <- lapply(series_matrices, function(filename) {
   series_matrix <- download_geo_file("matrix", filename)
   metadata <- pData(getGEO(filename = series_matrix, getGPL = FALSE))
-  metadata[,metadata_columns, drop=FALSE]
+  assembly <- extract_genome_assembly(metadata)
+  metadata <- metadata[,metadata_columns, drop=FALSE]
+  metadata$genome_assembly <- assembly
+  metadata
 })
 pd <- do.call(rbind, pd)
 
 # Preserve GSM accession ordering before selecting the requested sample subset.
 pd <- pd[order(rownames(pd)),,drop=FALSE]
 colnames(pd) <- c("supplementary_file_9", "instrument_model", "RIN",
-                  "age", "dx", "batch", "sex")
+                  "age", "dx", "batch", "sex", "genome_assembly")
 pd$RIN <- as.numeric(substr(pd$RIN, start=5, stop=7)) # RIN was rounded to 2 sigfig (0's were dropped)
 pd$age <- as.numeric(pd$age)
 pd$sex <- ifelse(pd$sex=="Male", "M", "F")
@@ -77,6 +104,7 @@ stopifnot(identical(donor.data$dx, donor.data$check_dx),
 write.csv(donor.data[,c("sample_id","brnum","MBv_sample",
   "dx","sex","age","RIN",
   "batch","slide",
+  "genome_assembly", # keep in donor data csv to call in later for rowData updates
   "instrument_model", # keep in donor data csv because corresponds to the 2 platform-specific series matrices
   "GEO_sample")], file.path(out_dir, "GEO_donor_data.csv"), row.names=TRUE)
 
