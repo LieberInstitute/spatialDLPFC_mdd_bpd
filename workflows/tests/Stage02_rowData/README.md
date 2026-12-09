@@ -49,7 +49,6 @@ with the usual Nextflow module/JVM settings. From the repository root:
 nextflow -C workflows/tests/Stage02_rowData/nextflow.config \
   -log .nextflow/logs/Stage02-rowData-test.log \
   run workflows/tests/Stage02_rowData/main.nf \
-  -profile apptainer \
   -params-file workflows/tests/Stage02_rowData/params.yaml \
   -w "$MYSCRATCH/MBv-rowData-test-work" \
   -with-report test/Stage02_rowData/report.html
@@ -75,10 +74,11 @@ Nextflow logs go to `.nextflow/logs/`, and the report goes inside the test outpu
 root. The test parameter file should be reviewed before submission.
 
 `-C` intentionally avoids the production root config and unrelated resource
-selectors. Docker is available via `-profile docker` with accessible local inputs,
-but the full reference processing requires substantial memory and the validated
-image's numerical environment. Module defaults apply except for current
-production-matching Apptainer control/bipolar overrides of 150 GB/eight hours.
+selectors. Apptainer and Slurm are the defaults for this JHPCE-only test; no
+`-profile` argument is needed. An empty `apptainer` profile is retained so the
+shared launcher's existing `-profile apptainer` remains compatible. The shared
+launcher itself has not been changed. Control/bipolar resources match production
+Apptainer overrides of 150 GB/eight hours.
 Bootstrap and MBv filtering each request 10 GB; transfer requests 125 GB, and
 validation requests 4 GB. Reference jobs each use one CPU.
 

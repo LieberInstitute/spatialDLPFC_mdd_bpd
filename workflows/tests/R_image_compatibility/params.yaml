@@ -1,0 +1,8 @@
+# Fixed full-data rebuild outputs; do not substitute seven-sample-derived gene lists.
+r_apptainer_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image_build_test/apptainer/20261201T185259Z/r-jhpce/mbv-r-jhpce.sif'
+r_apptainer_seurat_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image_build_test/apptainer/20261207T151001Z/r-jhpce/mbv-r-jhpce.sif'
+reference_root: '/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/MBv_revision_rebuild'
+reference_normalized_dir: '/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/MBv_revision_rebuild/processed-data/Stage02_QC-annotation'
+sample_spe_dir: '/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/MBv_revision_rebuild/processed-data/Stage02_QC-annotation/per-sample_spe'
+nnsvg_reference_dir: '/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/MBv_revision_rebuild/processed-data/Stage02_QC-annotation/per-sample_svgs'
+svg_gene_list: '/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/MBv_revision_rebuild/processed-data/Stage02_QC-annotation/nnSVG-eval_geneList.rds'
