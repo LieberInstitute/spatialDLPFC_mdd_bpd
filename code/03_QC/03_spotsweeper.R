@@ -86,3 +86,6 @@ qc.df = qc.df[,c(setdiff(1:ncol(qc.df), c1), c1)]
 
 #save coldata
 write.csv(qc.df, "colData_QC.csv", row.names=T)
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

@@ -1,7 +1,5 @@
-# container images
-r_docker_image: 'mbv-r:test'
-r_apptainer_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image_build_test/apptainer/20261201T185259Z/r-jhpce/mbv-r-jhpce.sif'
-r_apptainer_seurat_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image_build_test/apptainer/20261207T151001Z/r-jhpce/mbv-r-jhpce.sif'
+# R container image (Apptainer; AVX-capable x86_64 runtime required)
+r_apptainer_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image_build_test/apptainer/20261207T151001Z/r-jhpce/mbv-r-jhpce.sif'
 
 # stage 1: build spe from GSE
 reference_gtf: '/dcs04/lieber/lcolladotor/annotationFiles_LIBD001/10x/refdata-gex-GRCh38-2020-A/genes/genes.gtf'

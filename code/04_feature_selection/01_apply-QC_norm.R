@@ -36,6 +36,7 @@ cat("\nDim spe (QC filtered):", dim(spe), "\n")
 
 spots_more0 = rowSums(counts(spe)>0)
 rowData(spe)$n_spots = spots_more0
+
 ## Save all genes before the expression filter below.
 assembl <- metadata(spe)$rowData_genome_assembly
 if (is.null(assembl) || !length(assembl)) assembl <- "unknown assembly"
@@ -60,9 +61,9 @@ spe <- logNormCounts(spe)
 
 # SAVE FILTERED AND NORMALIZED SPE #
 
-start.time = Sys.time()
-cat("\nStart HDF5SummarizedExperiment save:", format(start.time), "\n")
+cat("\nStart HDF5SummarizedExperiment save:", format(Sys.time()), "\n")
 saveHDF5SummarizedExperiment(spe, dir=".", prefix=output_prefix,
                            chunkdim=pmin(c(100L,500L), dim(spe)), verbose=FALSE)
-cat("\nTime elapsed (saveHDF5):",
-    round(difftime(Sys.time(), start.time, units="hours"), 2), "hours\n")
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

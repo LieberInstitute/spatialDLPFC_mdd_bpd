@@ -62,3 +62,6 @@ run_specifics$min.spots_per.gene <- NA_integer_
 run_specifics$exit_status <- NA_integer_
 run_specifics$error_desc <- "Not run"
 write.csv(run_specifics, "nnSVG_run_specifics.csv", row.names=FALSE)
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

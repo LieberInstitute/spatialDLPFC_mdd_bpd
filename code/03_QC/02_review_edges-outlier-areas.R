@@ -81,3 +81,6 @@ if (length(sids) == 0L) {
     ggsave(filename="check_edges-outlier-areas.pdf", plot=review_pages,
         height=3, width=7)
 }
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

@@ -46,3 +46,6 @@ if (!identical(as.integer(metrics$nnSVG_seed), as.integer(manifest$nnSVG_seed)))
 }
 write.csv(metrics, "nnSVG_run_specifics_complete.csv", row.names=FALSE, na="NA")
 cat("Assembled completed nnSVG report for", nrow(metrics), "samples.\n")
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

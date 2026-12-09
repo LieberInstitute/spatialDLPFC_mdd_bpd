@@ -104,3 +104,5 @@ colData(spe)[spe$MAD_area_id %in% remove.areas, "outlier_area"] = TRUE
 # SAVE 3MAD-BASED OUTLIER DETECTED #
 write.csv(colData(spe), "colData_QC.csv", row.names=T)
 
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

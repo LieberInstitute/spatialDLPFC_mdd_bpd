@@ -8,7 +8,6 @@ params {
     task_trace_file: String = '' // internal execution trace used for run reporting
     // global workflow parameters
     container_runtime: String = ''
-    r_docker_image: String = ''
     r_apptainer_image: String = ''
     // full sample set (over-written if test profile used)
     n_samples: Integer = 119
@@ -18,7 +17,6 @@ params {
     geo_archive_resolve_ip: String = '' // provide manually if needed
     reference_gtf: String = '' // pull from YAML
     // downstream module-specific parameters declated in shared YAML
-    r_apptainer_seurat_image: String = '' // shared YAML; used only by Stage02
     k_clusters: List // declared in shared YAML for Stage02
     domain_ct_source: String // declared in shared YAML for Stage02
     synapse_reference_file: String // declared in shared YAML for Stage02
@@ -29,21 +27,14 @@ params {
 
 workflow {
     main:
-    // check container runtime declared with profile and set image
-    if (params.container_runtime == 'docker') {
-        if (!params.r_docker_image) {
-            error 'Set r_docker_image in your Nextflow params .yaml file.'
-        }
-        r_image = params.r_docker_image
-    } else if (params.container_runtime == 'apptainer') {
-        if (!params.r_apptainer_image.startsWith('/')) {
-            error 'Set r_apptainer_image to an absolute SIF path in your Nextflow params .yaml file.'
-        }
-        //r_image = "file://${params.r_apptainer_image}"
-        r_image = "file://${params.r_apptainer_seurat_image}"
-    } else {
-        error 'Select the docker or apptainer profile.'
+    // The validated R image requires an AVX-capable x86_64 Apptainer runtime.
+    if (params.container_runtime != 'apptainer') {
+        error 'Select the apptainer profile.'
     }
+    if (!params.r_apptainer_image.startsWith('/')) {
+        error 'Set r_apptainer_image to an absolute SIF path in your Nextflow params .yaml file.'
+    }
+    r_image = "file://${params.r_apptainer_image}"
 
     // set working directory for R scripts
     rDir = file("${launchDir}/code/")

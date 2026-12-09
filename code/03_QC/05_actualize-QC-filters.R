@@ -127,3 +127,5 @@ metadata(spe)$QC_reference <- if (keep_generated_qc) "colData_QC.csv" else "GSE3
 
 quickResaveHDF5SummarizedExperiment(spe)
 
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

@@ -1,0 +1,440 @@
+include { CREATE_COLOR_PALETTES } from './modules/Stage02_QC-annotation/00_create-color-palettes.nf'
+include { MAD_OUTLIER_DETECTION } from './modules/Stage02_QC-annotation/01_MAD-outlier-detection.nf'
+include { REVIEW_EDGES_OUTLIER_AREAS } from './modules/Stage02_QC-annotation/02_review-edges-outlier-areas.nf'
+include { SPOTSWEEPER } from './modules/Stage02_QC-annotation/03_spotsweeper.nf'
+include { QC_PLOTS } from './modules/Stage02_QC-annotation/04_QC-plots.nf'
+include { ACTUALIZE_QC_FILTERS } from './modules/Stage02_QC-annotation/05_actualize-QC-filters.nf'
+include { NORMALIZATION } from './modules/Stage02_QC-annotation/06_normalization.nf'
+include { NNSVG_PREP } from './modules/Stage02_QC-annotation/07_nnSVG-prep.nf'
+include { NNSVG_PER_SAMPLE } from './modules/Stage02_QC-annotation/08_nnSVG-per-sample.nf'
+include { ASSEMBLE_NNSVG_REPORT } from './modules/Stage02_QC-annotation/09_assemble-nnSVG-report.nf'
+include { COMPILE_SVGS } from './modules/Stage02_QC-annotation/10_compile-SVGs.nf'
+include { PREP_PRECAST } from './modules/Stage02_QC-annotation/11_prep-PRECAST.nf'
+include { RUN_PRECAST } from './modules/Stage02_QC-annotation/12_run-PRECAST.nf'
+include { COMPILE_PRECAST_CLUSTERS } from './modules/Stage02_QC-annotation/13_compile-PRECAST-clusters.nf'
+include { ANNOT_PRECAST; COLLECT_PRECAST_ANNOTATIONS } from './modules/Stage02_QC-annotation/14_annot-PRECAST.nf'
+include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/15_smooth-PRECAST.nf'
+include { DOMAIN_SP_EXAMPLE } from './modules/Stage02_QC-annotation/16_domain-sp-example.nf'
+include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/17_SZBDMultiseq_H5AD-processing.nf'
+include { FILTER_MBV_GENES } from './modules/Stage02_QC-annotation/18_filter-MBv-genes.nf'
+include { PROCESS_SZBD_CONTROL } from './modules/Stage02_QC-annotation/19_SZBD-control-seurat-processing.nf'
+include { PROCESS_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/20_SZBD-bipolar-seurat-processing.nf'
+include { TRANSFER_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/21_SZBD-bipolar-label-transfer.nf'
+include { VALIDATE_SZBD_BIPOLAR_TRANSFER } from './modules/Stage02_QC-annotation/22_SZBD-bipolar-validate-label-transfer.nf'
+include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_QC-annotation/nnSVG-live-report.nf'
+
+
+// pipeline parameters
+params {
+    task_trace_file: String = '' // internal execution trace used for run reporting
+    // global workflow parameters
+    container_runtime: String = ''
+    r_docker_image: String = ''
+    r_apptainer_image: String = ''
+    // TEMPORARY SEURAT IMAGE OVERRIDE FOR TESTING
+    r_apptainer_seurat_image: String = ''
+    // HDF5 spe
+    n_samples: Integer // default (119) and test override (7) are set in nextflow.config
+    spe_dir: Path = 'processed-data/Stage01_create-spe'
+    // module-specific parameters
+    stage_subdir: String = 'Stage02_QC-annotation'
+    ignore_edge_samples: List // pull from YAML
+    keep_generated_qc: Boolean // pull from YAML
+    k_clusters: List // pull from YAML
+    domain_ct_source: String // auto, reference, or published; pull from YAML
+    synapse_reference_file: String // optional downloaded reference; pull from YAML
+    // upstream/downstream module-specific parameters declared in shared YAML
+    reference_gtf: String = ''
+}
+
+
+workflow {
+    main:
+    live_nnsvg_report = null
+    // check container runtime declared with profile and set image
+    if (params.container_runtime == 'docker') {
+        if (!params.r_docker_image) {
+            error 'Set r_docker_image in your Nextflow params .yaml file.'
+        }
+        r_image = params.r_docker_image
+    } else if (params.container_runtime == 'apptainer') {
+        if (!params.r_apptainer_image.startsWith('/')) {
+            error 'Set r_apptainer_image to an absolute SIF path in your Nextflow params .yaml file.'
+        }
+        r_image = "file://${params.r_apptainer_image}"
+    } else {
+        error 'Select the docker or apptainer profile.'
+    }
+    // TEMPORARY SEURAT IMAGE OVERRIDE FOR TESTING
+    seurat_r_image = params.container_runtime == 'apptainer'
+        ? "file://${params.r_apptainer_seurat_image}"
+        : r_image
+
+    if (!params.k_clusters || params.k_clusters.any { k -> !(k instanceof Number) || k < 2 || k != Math.floor(k.doubleValue()) } ||
+        params.k_clusters.unique(false).size() != params.k_clusters.size()) {
+        error 'Set k_clusters in YAML to a nonempty list of distinct integers >= 2 (e.g. [5, 7, 9]).'
+    }
+
+    // Resolve protected-reference availability before launching any analysis tasks.
+    if (!(params.domain_ct_source in ['auto', 'reference', 'published'])) {
+        error 'Set domain_ct_source in YAML to auto, reference, or published.'
+    }
+    reference_h5ad = params.synapse_reference_file
+        ? file(params.synapse_reference_file, glob: false) : null
+    reference_exists = reference_h5ad != null && reference_h5ad.exists()
+    use_synapse_reference = params.domain_ct_source != 'published' && reference_exists
+    if (params.domain_ct_source == 'reference' && !reference_exists) {
+        error 'domain_ct_source=reference requires an existing synapse_reference_file.'
+    }
+    if (use_synapse_reference && (!reference_h5ad.isFile() || !reference_h5ad.canRead())) {
+        error 'The supplied Synapse reference must be a readable file.'
+    }
+    log.info(use_synapse_reference
+        ? 'Domain-CT source: downloaded Synapse reference; preparing SZBDMulti-Seq.'
+        : 'Domain-CT source: published GEO labels selected; Seurat reference processing skipped. The GEO import step is not implemented yet.')
+
+    live_nnsvg_report = workflow.preview ? null : startNnsvgRunReporter(
+        "${workflow.outputDir}/processed-data/${params.stage_subdir}/nnSVG_run_specifics.csv",
+        params.task_trace_file, params.container_runtime == 'apptainer'
+    )
+
+    // set working directory for R scripts
+    rDir = file("${launchDir}/code/")
+
+    // use declared path to stage spe files as tuple for better fidelity symlink loading/saving
+    spe_dir = file(params.spe_dir, checkIfExists: true, glob: false)
+    spe_files = [file("${spe_dir}/spe_n${params.n_samples}_assays.h5", checkIfExists: true),
+                 file("${spe_dir}/spe_n${params.n_samples}_se.rds", checkIfExists: true)]
+
+
+    // Seurat cluster processing is conditional on the presence of a Synapse repo H5AD file.
+    // In the case that this file is not present and Seurat annotations are pulled from GSE333974 suppl files,
+    // the channel variables still must exist to prevent errors.
+    szbd_control = channel.empty()
+    szbd_bipolar = channel.empty()
+    szbd_combined = channel.empty()
+    szbd_metadata = channel.empty()
+    szbd_filtered_features = channel.empty()
+    szbd_processed_control = channel.empty()
+    szbd_control_umap = channel.empty()
+    szbd_processed_bipolar = channel.empty()
+    szbd_bipolar_azimuth = channel.empty()
+    szbd_bipolar_low_res = channel.empty()
+    szbd_bipolar_validation = channel.empty()
+    if (use_synapse_reference) {
+        PROCESS_SZBD_H5AD(
+            file("${rDir}/05_clustering/Seurat/02_SZBDMultiseq_H5AD-processing.R", checkIfExists: true),
+            r_image, reference_h5ad,
+            file('https://brainscope.gersteinlab.org/data/sample_metadata/PEC2_sample_metadata.txt')
+        )
+        szbd_control = PROCESS_SZBD_H5AD.out.control
+        szbd_bipolar = PROCESS_SZBD_H5AD.out.bipolar
+        szbd_combined = PROCESS_SZBD_H5AD.out.combined
+        szbd_metadata = PROCESS_SZBD_H5AD.out.metadata_csvs
+    }
+
+    // run QC and annotation modules
+    MAD_OUTLIER_DETECTION(
+        file("${rDir}/03_QC/01_find_edges-outlier-areas.R", checkIfExists: true),
+        file("${rDir}/03_QC/raster_functions.R", checkIfExists: true),
+        r_image, spe_files
+    )
+
+    REVIEW_EDGES_OUTLIER_AREAS(
+        file("${rDir}/03_QC/02_review_edges-outlier-areas.R", checkIfExists: true),
+        r_image, spe_files, MAD_OUTLIER_DETECTION.out.coldata
+    )
+
+    SPOTSWEEPER(
+        file("${rDir}/03_QC/03_spotsweeper.R", checkIfExists: true),
+        r_image, spe_files, MAD_OUTLIER_DETECTION.out.coldata,
+        params.ignore_edge_samples.join(',')
+    )
+
+    CREATE_COLOR_PALETTES(
+        file("${launchDir}/plots/create_colorPalettes.R", checkIfExists: true),
+        r_image
+    )
+
+    QC_PLOTS(
+        file("${rDir}/03_QC/04_QC-plots.R", checkIfExists: true),
+        r_image, SPOTSWEEPER.out.coldata, CREATE_COLOR_PALETTES.out.palettes
+    )
+
+    ACTUALIZE_QC_FILTERS(
+        file("${rDir}/03_QC/05_actualize-QC-filters.R", checkIfExists: true),
+        r_image, params.n_samples,
+        spe_files,
+        SPOTSWEEPER.out.coldata, params.keep_generated_qc
+    )
+
+    NORMALIZATION(
+        file("${rDir}/04_feature_selection/01_apply-QC_norm.R", checkIfExists: true),
+        r_image, params.n_samples,
+        ACTUALIZE_QC_FILTERS.out.spe_files, ACTUALIZE_QC_FILTERS.out.coldata
+    )
+
+    NNSVG_PREP(
+        file("${rDir}/04_feature_selection/02_nnSVG-prep.R", checkIfExists: true),
+        r_image, NORMALIZATION.out.spe_files
+    )
+
+    // Flatten the prepared directories into one independently scheduled task per sample.
+    sample_spe = NNSVG_PREP.out.sample_spe.flatten().map { sample_file ->
+        tuple(sample_file.baseName, sample_file)
+    }
+    sample_seeds = NNSVG_PREP.out.run_specifics.splitCsv(header: true, quote: '"').map { row ->
+        tuple(row.sample_id, row.nnSVG_seed.toInteger())
+    }
+    sample_inputs = sample_spe.join(sample_seeds, failOnDuplicate: true, failOnMismatch: true)
+    NNSVG_PER_SAMPLE(
+        file("${rDir}/04_feature_selection/03_nnSVG_per-sample.R", checkIfExists: true),
+        r_image, sample_inputs
+    )
+
+    ASSEMBLE_NNSVG_REPORT(
+        file("${rDir}/04_feature_selection/04_assemble_nnSVG_report.R", checkIfExists: true),
+        r_image, NNSVG_PREP.out.run_specifics,
+        NNSVG_PER_SAMPLE.out.run_specifics.map { sample_id, metrics_file -> metrics_file }.toList()
+    )
+
+    completed_nnsvg_report = ASSEMBLE_NNSVG_REPORT.out.run_specifics.map { report ->
+        stopNnsvgRunReporter(live_nnsvg_report, report)
+        report
+    }
+
+    COMPILE_SVGS(
+        file("${rDir}/04_feature_selection/05_compile_SVGs.R", checkIfExists: true),
+        r_image, completed_nnsvg_report,
+        NNSVG_PER_SAMPLE.out.svg_results.map { sample_id, result_file -> result_file }.toList(),
+        NORMALIZATION.out.rowdata
+    )
+
+    PREP_PRECAST(
+        file("${rDir}/05_clustering/PRECAST/01_prep_PRECAST.R", checkIfExists: true),
+        r_image, COMPILE_SVGS.out.gene_list, NNSVG_PREP.out.sample_spe.flatten().toList()
+    )
+
+    RUN_PRECAST(
+        file("${rDir}/05_clustering/PRECAST/02_run_PRECAST.R", checkIfExists: true),
+        r_image, PREP_PRECAST.out.seurat_list, COMPILE_SVGS.out.gene_list,
+        channel.fromList(params.k_clusters)
+    )
+
+    COMPILE_PRECAST_CLUSTERS(
+        file("${rDir}/05_clustering/PRECAST/03_compile_PRECAST_clusters.R", checkIfExists: true),
+        r_image, ACTUALIZE_QC_FILTERS.out.spe_files,
+        RUN_PRECAST.out.integrated_seurat.toList(), params.k_clusters, COMPILE_SVGS.out.gene_list
+    )
+
+    // Fan out annotation over K values after collecting the initial cluster labels.
+    annotation_inputs = COMPILE_PRECAST_CLUSTERS.out.coldata
+        .flatMap { csv ->
+            def columns = csv.withReader { reader -> reader.readLine() }
+                .split(',').collect { it.replace('"', '') }
+            columns.findAll { it ==~ /precast_k[0-9]+_n[0-9]+/ }
+        }
+    ANNOT_PRECAST(
+        file("${rDir}/05_clustering/PRECAST/04_annot_PRECAST.R", checkIfExists: true),
+        file("${rDir}/05_clustering/PRECAST/palette_functions.R", checkIfExists: true),
+        r_image, NORMALIZATION.out.spe_files, COMPILE_PRECAST_CLUSTERS.out.coldata,
+        CREATE_COLOR_PALETTES.out.palettes, annotation_inputs
+    )
+    COLLECT_PRECAST_ANNOTATIONS(
+        file("${rDir}/05_clustering/PRECAST/05_collect_PRECAST_annotations.R", checkIfExists: true),
+        r_image, COMPILE_PRECAST_CLUSTERS.out.coldata,
+        ANNOT_PRECAST.out.annotations.map { cluster_column, csv -> csv }.toList()
+    )
+
+    SMOOTH_PRECAST(
+        file("${rDir}/05_clustering/PRECAST/06_smooth_PRECAST.R", checkIfExists: true),
+        file("${rDir}/05_clustering/PRECAST/smoother_functions.R", checkIfExists: true),
+        r_image, NORMALIZATION.out.spe_files, COLLECT_PRECAST_ANNOTATIONS.out.coldata
+    )
+    DOMAIN_SP_EXAMPLE(
+        file("${rDir}/05_clustering/PRECAST/07_domain-sp_spot-plots.R", checkIfExists: true),
+        r_image, NORMALIZATION.out.spe_files, SMOOTH_PRECAST.out.coldata,
+        CREATE_COLOR_PALETTES.out.palettes
+    )
+
+    // MBv filtering is independent of protected-reference availability.
+    FILTER_MBV_GENES(
+        file("${rDir}/05_clustering/Seurat/01_pseudobulk-PRECAST_gene-filtering.R",checkIfExists:true),
+        r_image, NORMALIZATION.out.spe_files, COLLECT_PRECAST_ANNOTATIONS.out.coldata,
+        'precast_k9_n1663', COMPILE_SVGS.out.rowdata
+    )
+
+    if (use_synapse_reference) {
+        szbd_filtered_features = PROCESS_SZBD_H5AD.out.filtered_features
+        PROCESS_SZBD_CONTROL(
+            file("${rDir}/05_clustering/Seurat/03_SZBD-control_seurat-processing.R",checkIfExists:true),
+            seurat_r_image, PROCESS_SZBD_H5AD.out.control, FILTER_MBV_GENES.out.rowdata,
+            CREATE_COLOR_PALETTES.out.palettes
+        )
+        szbd_processed_control = PROCESS_SZBD_CONTROL.out.szbd_processed_control
+        szbd_control_umap = PROCESS_SZBD_CONTROL.out.szbd_control_umap
+        PROCESS_SZBD_BIPOLAR(
+            file("${rDir}/05_clustering/Seurat/04_SZBD-bipolar_seurat-processing.R",checkIfExists:true),
+            seurat_r_image, PROCESS_SZBD_H5AD.out.bipolar, FILTER_MBV_GENES.out.rowdata
+        )
+        szbd_processed_bipolar = PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar
+        TRANSFER_SZBD_BIPOLAR(
+            file("${rDir}/05_clustering/Seurat/05_SZBD-bipolar_label-transfer.R",checkIfExists:true),
+            seurat_r_image, PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar,
+            PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list,
+            file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true)
+        )
+        szbd_bipolar_azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
+        szbd_bipolar_low_res = TRANSFER_SZBD_BIPOLAR.out.low_res
+        VALIDATE_SZBD_BIPOLAR_TRANSFER(
+            file("${rDir}/05_clustering/Seurat/06_SZBD-bipolar_validate_label-transfer.R",checkIfExists:true),
+            seurat_r_image, TRANSFER_SZBD_BIPOLAR.out.azimuth, TRANSFER_SZBD_BIPOLAR.out.low_res,
+            PROCESS_SZBD_H5AD.out.metadata_csvs
+        )
+        szbd_bipolar_validation = VALIDATE_SZBD_BIPOLAR_TRANSFER.out.validation_pdf
+    }
+
+    publish:
+    // global tool
+    color_palettes = CREATE_COLOR_PALETTES.out.palettes
+    // QC
+    review_pdf = REVIEW_EDGES_OUTLIER_AREAS.out.review_pdf
+    qc_coldata = ACTUALIZE_QC_FILTERS.out.coldata
+    qc_summary_pdf = QC_PLOTS.out.summary_pdf
+    qc_comparison = ACTUALIZE_QC_FILTERS.out.comparison
+    qc_spe = ACTUALIZE_QC_FILTERS.out.spe_files
+    // normalization
+    normalized_spe = NORMALIZATION.out.spe_files
+    // feature selection
+    per_sample_spe = NNSVG_PREP.out.sample_spe
+    nnsvg_results = NNSVG_PER_SAMPLE.out.svg_results
+    nnsvg_completed_report = ASSEMBLE_NNSVG_REPORT.out.run_specifics
+    svg_gene_list = COMPILE_SVGS.out.gene_list
+    svg_plots = COMPILE_SVGS.out.plots
+    // clustering: PRECAST
+    precast_input = PREP_PRECAST.out.seurat_list
+    precast_integrated = RUN_PRECAST.out.integrated_seurat
+    precast_annotation_plots = ANNOT_PRECAST.out.plots
+    precast_annotation_scores = ANNOT_PRECAST.out.cluster_scores
+    precast_clusters = DOMAIN_SP_EXAMPLE.out.coldata
+    precast_example_plot = DOMAIN_SP_EXAMPLE.out.plot
+    // clustering: Seurat
+    gene_rowdata = FILTER_MBV_GENES.out.rowdata
+    seurat_reference_control = szbd_control
+    seurat_reference_bipolar = szbd_bipolar
+    seurat_reference_combined = szbd_combined
+    seurat_referenced_filtered_nuclei = szbd_metadata
+    seurat_reference_filtered_features = szbd_filtered_features
+    seurat_processed_control = szbd_processed_control
+    seurat_control_umap = szbd_control_umap
+    seurat_processed_bipolar = szbd_processed_bipolar
+    seurat_bipolar_azimuth = szbd_bipolar_azimuth
+    seurat_bipolar_low_res = szbd_bipolar_low_res
+    seurat_bipolar_validation = szbd_bipolar_validation
+
+    onComplete: // keep this as fail safe even though we now stop the reporter after assembling the nnSVG report
+    stopNnsvgRunReporter(live_nnsvg_report)
+}
+
+output {
+    color_palettes {
+        path 'plots'
+    }
+
+    // QC
+    review_pdf {
+        path { "plots/${params.stage_subdir}" }
+    }
+    qc_coldata {
+        path { "processed-data/${params.stage_subdir}" }
+    }
+    qc_summary_pdf {
+        path { "plots/${params.stage_subdir}" }
+    }
+    qc_comparison {
+        path { "processed-data/${params.stage_subdir}" }
+    }
+    qc_spe {
+        path { "processed-data/${params.stage_subdir}" }
+    }
+
+    // NORMALIZATION
+    normalized_spe {
+        path { "processed-data/${params.stage_subdir}" }
+    }
+
+    // FEATURE SELECTION
+    per_sample_spe {
+        path { "processed-data/${params.stage_subdir}/per-sample_spe" }
+    }
+    nnsvg_results {
+        path { "processed-data/${params.stage_subdir}/per-sample_svgs" }
+    }
+    nnsvg_completed_report {
+        path { "processed-data/${params.stage_subdir}" }
+    }
+    svg_gene_list {
+        path { "processed-data/${params.stage_subdir}" }
+    }
+    svg_plots {
+        path { "plots/${params.stage_subdir}" }
+    }
+
+    // CLUSTERING - PRECAST
+    precast_input {
+        path { "processed-data/${params.stage_subdir}/PRECAST" }
+    }
+    precast_integrated {
+        path { "processed-data/${params.stage_subdir}/PRECAST" }
+    }
+    precast_annotation_scores {
+        path { "processed-data/${params.stage_subdir}/PRECAST" }
+    }
+    precast_annotation_plots {
+        path { "plots/${params.stage_subdir}/PRECAST" }
+    }
+    precast_clusters {
+        path { "processed-data/${params.stage_subdir}" }
+    }
+    precast_example_plot {
+        path { "plots/${params.stage_subdir}/PRECAST" }
+    }
+
+    // CLUSTERING - SEURAT
+    gene_rowdata {
+        path { "processed-data/${params.stage_subdir}" }
+    }
+    seurat_reference_control {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_reference_bipolar {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_reference_combined {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_reference_filtered_features {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_referenced_filtered_nuclei {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_processed_control {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_control_umap {
+        path { "plots/${params.stage_subdir}/Seurat" }
+    }
+    seurat_processed_bipolar {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_bipolar_azimuth {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_bipolar_low_res {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_bipolar_validation {
+        path { "plots/${params.stage_subdir}/Seurat" }
+    }
+}

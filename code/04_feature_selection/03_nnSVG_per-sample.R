@@ -87,3 +87,6 @@ tryCatch({
     message("nnSVG failed for ", sample_id, ": ", conditionMessage(e))
     quit(save="no", status=1L)
 })
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

@@ -97,3 +97,6 @@ pdf(file="qc_summary_plots.pdf",width=6, height=9)
 grid.arrange(p1, p2, p3, p4, ncol=1)
 print(p5)
 dev.off()
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

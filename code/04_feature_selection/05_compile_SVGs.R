@@ -107,6 +107,8 @@ p3 <- p3 + geom_text(
     hjust=1.1, vjust=1.3, size=3
 )
 cat("Selected", length(include.genes), "SVG gene names.\n")
+
+## Keep this warning for the test profile.
 if (length(sample_ids) < 10L) {
     warning("Fewer than 10 samples were tested; the original 10-sample significance threshold selects no SVGs.", call.=FALSE)
 }
@@ -128,8 +130,11 @@ normalize_id <- function(x) sub("\\.[0-9]+$","",as.character(x))
 rdata$SVG <- normalize_id(rownames(rdata)) %in% normalize_id(names(geneList$qual_genes))
 write.csv(rdata, basename(args[[3L]]), row.names=TRUE)
 
-# Build the plot on a fileless device to avoid an empty Rplots.pdf.
+## Build the plot on a fileless device to avoid an empty Rplots.pdf.
 pdf(NULL)
 svg_plots <- arrangeGrob(p0, p1, p2, p3, ncol=2)
 dev.off()
 ggsave("nnSVG_plots.png", plot=svg_plots, height=6, width=6, bg="white")
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))
