@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
 if (length(args) != 2L) {
-    stop("Usage: Rscript 01_SZBDMultiseq_H5AD-processing.R <reference_h5ad> <cohort_metadata>")
+    stop("Usage: Rscript 02_SZBDMultiseq_H5AD-processing.R <reference_h5ad> <cohort_metadata>")
 }
 stopifnot(file.exists(args[[1L]]), file.exists(args[[2L]]))
 suppressPackageStartupMessages({

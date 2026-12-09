@@ -10,6 +10,7 @@ process NORMALIZATION {
     path qc_df
 
     output:
+    path 'rowData_*.csv', emit: rowdata
     tuple path("spe_n${n_samples}_postQC_norm_assays.h5"), path("spe_n${n_samples}_postQC_norm_se.rds"), emit: spe_files
 
     script:

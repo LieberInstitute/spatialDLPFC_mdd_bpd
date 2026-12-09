@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
 if (length(args) != 4L) {
-    stop("Usage: Rscript 02_pseudobulk-PRECAST_gene-filtering.R <assay_h5> <cluster_coldata> <cluster_column> <szbd_filtered_features>")
+    stop("Usage: Rscript 01_pseudobulk-PRECAST_gene-filtering.R <assay_h5> <cluster_coldata> <cluster_column> <rowdata_csv>")
 }
 h5_prefix <- sub("assays\\.h5$", "", basename(args[[1L]]))
 cluster_column <- args[[3L]]
@@ -73,18 +73,16 @@ print(with(as.data.frame(rowData(spe_pseudo)), table(high_expr_group_sample_id, 
 cat("Genes passing both edgeR filters:", sum(keep.genes), "\n")
 if (!any(keep.genes)) stop("No genes pass the pseudobulk expression filters.")
 
-# ADD THE MBV FILTER TO SZBD FEATURES, PRESERVING THEIR ROWS AND ORDER #
+# ADD THE MBV FILTER TO THE COMPREHENSIVE ROWDATA CSV #
 
-features <- read.csv(args[[4L]],check.names=FALSE)
-if (!"featureid" %in% colnames(features)) stop("SZBD features must contain Ensembl IDs in featureid.")
-feature_ids <- as.character(features$featureid)
-if (anyNA(feature_ids) || any(!nzchar(feature_ids))) stop("SZBD feature IDs contain missing or empty values.")
-## Match Ensembl IDs rather than potentially ambiguous gene symbols.
+#### Match Ensembl IDs rather than potentially ambiguous gene symbols.
 normalize_id <- function(x) sub("\\.[0-9]+$","",as.character(x))
 mbv_ids <- normalize_id(rownames(spe_pseudo))
-if (!any(normalize_id(feature_ids) %in% mbv_ids)) {
-    stop("No SZBD feature IDs overlap the SRT gene IDs; check identifier conventions.")
+
+## MBv rowData csv
+rdata <- read.csv(args[[4L]], row.names=1, check.names=FALSE)
+if (!all(mbv_ids %in% normalize_id(rownames(rdata)))) {
+    stop("The comprehensive rowData CSV is missing pseudobulk gene IDs.")
 }
-features$MBv.filtered_genes <- normalize_id(feature_ids) %in% mbv_ids[keep.genes]
-cat("SZBD features passing the MBv filter:",sum(features$MBv.filtered_genes),"of",nrow(features),"\n")
-write.csv(features,"SZBDMultiseq_control-BD_filtered_features.csv",row.names=FALSE)
+rdata$MBv.filtered_genes <- normalize_id(rownames(rdata)) %in% mbv_ids[keep.genes]
+write.csv(rdata, basename(args[[4L]]), row.names=TRUE)

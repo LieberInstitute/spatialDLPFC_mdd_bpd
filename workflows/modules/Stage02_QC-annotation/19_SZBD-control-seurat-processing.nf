@@ -9,7 +9,7 @@ process PROCESS_SZBD_CONTROL {
     path processing_script
     val r_image
     path control_rdata
-    path filtered_features
+    path rowdata_csv
     path color_palettes
 
     output:
@@ -19,6 +19,6 @@ process PROCESS_SZBD_CONTROL {
     script:
     """
     export TMPDIR=\$PWD
-    Rscript --vanilla "$processing_script" "$control_rdata" "$filtered_features" "$color_palettes"
+    Rscript --vanilla "$processing_script" "$control_rdata" "$rowdata_csv" "$color_palettes"
     """
 }

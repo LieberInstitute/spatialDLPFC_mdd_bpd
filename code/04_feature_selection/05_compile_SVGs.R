@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly = TRUE)
-if (length(args) != 2L) {
-    stop("Usage: Rscript 04_compile_SVGs.R <run_specifics_csv> <nnsvg_results_dir>")
+if (length(args) != 3L) {
+    stop("Usage: Rscript 05_compile_SVGs.R <run_specifics_csv> <nnsvg_results_dir> <rowdata_csv>")
 }
 run_specifics_file <- args[[1L]]
 results_dir <- args[[2L]]
@@ -121,6 +121,12 @@ geneList <- lapply(geneList, function(symbols) {
     setNames(as.character(selected$gene_name), selected$gene_id)
 })
 saveRDS(geneList, "nnSVG-eval_geneList.rds")
+
+## Annotate the comprehensive gene table without removing or reordering genes.
+rdata <- read.csv(args[[3L]], row.names=1, check.names=FALSE)
+normalize_id <- function(x) sub("\\.[0-9]+$","",as.character(x))
+rdata$SVG <- normalize_id(rownames(rdata)) %in% normalize_id(names(geneList$qual_genes))
+write.csv(rdata, basename(args[[3L]]), row.names=TRUE)
 
 # Build the plot on a fileless device to avoid an empty Rplots.pdf.
 pdf(NULL)

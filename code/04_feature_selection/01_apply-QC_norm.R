@@ -33,9 +33,20 @@ spe$remove_spots = qc.df$remove_spots
 spe = spe[,!spe$remove_spots]
 cat("\nDim spe (QC filtered):", dim(spe), "\n")
 
-# Stage 1 already excludes the extra V13F27-338_C1 sample from the n119 dataset.
+
 spots_more0 = rowSums(counts(spe)>0)
 rowData(spe)$n_spots = spots_more0
+## Save all genes before the expression filter below.
+assembl <- metadata(spe)$rowData_genome_assembly
+if (is.null(assembl) || !length(assembl)) assembl <- "unknown assembly"
+assembl <- unique(trimws(as.character(assembl)))
+if (length(assembl) != 1L) stop("Expected one rowData genome assembly for the rowData CSV.")
+if (is.na(assembl) || !nzchar(assembl) || tolower(assembl) == "unknown assembly") {
+    assembl <- "unknown-assembly"
+}
+assembl <- gsub("[^A-Za-z0-9._-]", "_", assembl)
+write.csv(as.data.frame(rowData(spe)), file=paste0("rowData_",assembl,".csv"), row.names=TRUE)
+
 spe = spe[spots_more0>5,]
 cat("\nDim spe (genes detected in <=5 spots removed):", dim(spe), "\n")
 

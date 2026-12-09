@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
 if (length(args) != 3L) {
-    stop("Usage: Rscript 03_SZBD-control_seurat-processing.R <control_rdata> <filtered_features> <color_palettes>")
+    stop("Usage: Rscript 03_SZBD-control_seurat-processing.R <control_rdata> <rowdata_csv> <color_palettes>")
 }
 suppressPackageStartupMessages({
 	library(Seurat)
@@ -20,18 +20,19 @@ dim(seu_con)
 
 # MATCH MBV GENE FILTERS BY ENSEMBL ID BEFORE SEURAT PROCESSING #
 
-features <- read.csv(args[[2L]],check.names=FALSE)
-stopifnot(all(c("featureid","MBv.filtered_genes") %in% colnames(features)),
-          is.logical(features$MBv.filtered_genes), !anyNA(features$MBv.filtered_genes))
+rdata <- read.csv(args[[2L]],row.names=1,check.names=FALSE)
+stopifnot("MBv.filtered_genes" %in% colnames(rdata),
+          is.logical(rdata$MBv.filtered_genes), !anyNA(rdata$MBv.filtered_genes))
 normalize_id <- function(x) sub("\\.[0-9]+$","",as.character(x))
-feature_ids <- normalize_id(features$featureid)
+mbv_ids <- normalize_id(rownames(rdata))
 rna_features <- seu_con[["RNA"]][[]]
 stopifnot("featureid" %in% colnames(rna_features),
           identical(rownames(rna_features),rownames(seu_con[["RNA"]])),
-          !anyNA(feature_ids), !anyDuplicated(feature_ids), all(nzchar(feature_ids)))
-feature_index <- match(normalize_id(rna_features$featureid),feature_ids)
-if (anyNA(feature_index)) stop("Control RNA features are missing from the filtered feature CSV.")
-keep.genes <- features$MBv.filtered_genes[feature_index]
+          !anyNA(mbv_ids), !anyDuplicated(mbv_ids), all(nzchar(mbv_ids)))
+feature_ids <- normalize_id(rna_features$featureid)
+if (anyNA(feature_ids) || any(!nzchar(feature_ids))) stop("RNA feature IDs contain missing or empty values.")
+## Reference-only genes are FALSE, matching the former SZBD feature CSV flags.
+keep.genes <- feature_ids %in% mbv_ids[rdata$MBv.filtered_genes]
 if (!any(keep.genes)) stop("No control genes pass MBv.filtered_genes.")
 cat("Keeping",sum(keep.genes),"of",length(keep.genes),"control genes using MBv.filtered_genes.\n")
 ## Subset in the Seurat object's existing order, regardless of CSV ordering.

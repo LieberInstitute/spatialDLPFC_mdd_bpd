@@ -16,7 +16,7 @@ include { ANNOT_PRECAST; COLLECT_PRECAST_ANNOTATIONS } from './modules/Stage02_Q
 include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/15_smooth-PRECAST.nf'
 include { DOMAIN_SP_EXAMPLE } from './modules/Stage02_QC-annotation/16_domain-sp-example.nf'
 include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/17_SZBDMultiseq_H5AD-processing.nf'
-include { FILTER_SZBD_MBV_GENES } from './modules/Stage02_QC-annotation/18_filter-SZBD-MBv-genes.nf'
+include { FILTER_MBV_GENES } from './modules/Stage02_QC-annotation/18_filter-MBv-genes.nf'
 include { PROCESS_SZBD_CONTROL } from './modules/Stage02_QC-annotation/19_SZBD-control-seurat-processing.nf'
 include { PROCESS_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/20_SZBD-bipolar-seurat-processing.nf'
 include { TRANSFER_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/21_SZBD-bipolar-label-transfer.nf'
@@ -123,7 +123,7 @@ workflow {
     szbd_bipolar_validation = channel.empty()
     if (use_synapse_reference) {
         PROCESS_SZBD_H5AD(
-            file("${rDir}/05_clustering/Seurat/01_SZBDMultiseq_H5AD-processing.R", checkIfExists: true),
+            file("${rDir}/05_clustering/Seurat/02_SZBDMultiseq_H5AD-processing.R", checkIfExists: true),
             r_image, reference_h5ad,
             file('https://brainscope.gersteinlab.org/data/sample_metadata/PEC2_sample_metadata.txt')
         )
@@ -206,7 +206,8 @@ workflow {
     COMPILE_SVGS(
         file("${rDir}/04_feature_selection/05_compile_SVGs.R", checkIfExists: true),
         r_image, completed_nnsvg_report,
-        NNSVG_PER_SAMPLE.out.svg_results.map { sample_id, result_file -> result_file }.toList()
+        NNSVG_PER_SAMPLE.out.svg_results.map { sample_id, result_file -> result_file }.toList(),
+        NORMALIZATION.out.rowdata
     )
 
     PREP_PRECAST(
@@ -256,24 +257,25 @@ workflow {
         CREATE_COLOR_PALETTES.out.palettes
     )
 
-    // Seurat reference gene filtering requires the annotated, original K9/n1663 clusters.
+    // MBv filtering is independent of protected-reference availability.
+    FILTER_MBV_GENES(
+        file("${rDir}/05_clustering/Seurat/01_pseudobulk-PRECAST_gene-filtering.R",checkIfExists:true),
+        r_image, NORMALIZATION.out.spe_files, COLLECT_PRECAST_ANNOTATIONS.out.coldata,
+        'precast_k9_n1663', COMPILE_SVGS.out.rowdata
+    )
+
     if (use_synapse_reference) {
-        FILTER_SZBD_MBV_GENES(
-            file("${rDir}/05_clustering/Seurat/02_pseudobulk-PRECAST_gene-filtering.R",checkIfExists:true),
-            r_image, NORMALIZATION.out.spe_files, COLLECT_PRECAST_ANNOTATIONS.out.coldata,
-            'precast_k9_n1663', PROCESS_SZBD_H5AD.out.filtered_features
-        )
-        szbd_filtered_features = FILTER_SZBD_MBV_GENES.out.features
+        szbd_filtered_features = PROCESS_SZBD_H5AD.out.filtered_features
         PROCESS_SZBD_CONTROL(
             file("${rDir}/05_clustering/Seurat/03_SZBD-control_seurat-processing.R",checkIfExists:true),
-            seurat_r_image, PROCESS_SZBD_H5AD.out.control, FILTER_SZBD_MBV_GENES.out.features,
+            seurat_r_image, PROCESS_SZBD_H5AD.out.control, FILTER_MBV_GENES.out.rowdata,
             CREATE_COLOR_PALETTES.out.palettes
         )
         szbd_processed_control = PROCESS_SZBD_CONTROL.out.szbd_processed_control
         szbd_control_umap = PROCESS_SZBD_CONTROL.out.szbd_control_umap
         PROCESS_SZBD_BIPOLAR(
             file("${rDir}/05_clustering/Seurat/04_SZBD-bipolar_seurat-processing.R",checkIfExists:true),
-            seurat_r_image, PROCESS_SZBD_H5AD.out.bipolar, FILTER_SZBD_MBV_GENES.out.features
+            seurat_r_image, PROCESS_SZBD_H5AD.out.bipolar, FILTER_MBV_GENES.out.rowdata
         )
         szbd_processed_bipolar = PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar
         TRANSFER_SZBD_BIPOLAR(
@@ -317,6 +319,7 @@ workflow {
     precast_clusters = DOMAIN_SP_EXAMPLE.out.coldata
     precast_example_plot = DOMAIN_SP_EXAMPLE.out.plot
     // clustering: Seurat
+    gene_rowdata = FILTER_MBV_GENES.out.rowdata
     seurat_reference_control = szbd_control
     seurat_reference_bipolar = szbd_bipolar
     seurat_reference_combined = szbd_combined
@@ -398,6 +401,9 @@ output {
     }
 
     // CLUSTERING - SEURAT
+    gene_rowdata {
+        path { "processed-data/${params.stage_subdir}" }
+    }
     seurat_reference_control {
         path { "processed-data/${params.stage_subdir}/Seurat" }
     }

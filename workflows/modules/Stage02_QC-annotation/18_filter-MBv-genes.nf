@@ -1,4 +1,4 @@
-process FILTER_SZBD_MBV_GENES {
+process FILTER_MBV_GENES {
     label 'mbv_r'
     container r_image
     cpus 1
@@ -11,14 +11,14 @@ process FILTER_SZBD_MBV_GENES {
     tuple path(assay_h5), path(se_rds)
     path cluster_coldata
     val cluster_column
-    path szbd_features, stageAs: 'input_SZBD_filtered_features.csv'
+    path rowdata_csv, stageAs: 'input_rowData/*'
 
     output:
-    path 'SZBDMultiseq_control-BD_filtered_features.csv', emit: features
+    path 'rowData_*.csv', emit: rowdata
 
     script:
     """
     export TMPDIR=\$PWD
-    Rscript --vanilla "$filtering_script" "$assay_h5" "$cluster_coldata" "$cluster_column" "$szbd_features"
+    Rscript --vanilla "$filtering_script" "$assay_h5" "$cluster_coldata" "$cluster_column" "$rowdata_csv"
     """
 }
