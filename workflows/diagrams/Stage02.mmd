@@ -1,0 +1,138 @@
+flowchart TB
+    subgraph " "
+    v0["qc_script"]
+    v1["edge_functions"]
+    v2["r_image"]
+    v3[" "]
+    v5["qc_script"]
+    v6["r_image"]
+    v7[" "]
+    v10["qc_script"]
+    v11["r_image"]
+    v12[" "]
+    v13["ignore_edge_samples"]
+    v15["palette_script"]
+    v16["r_image"]
+    v18["qc_script"]
+    v19["r_image"]
+    v22["qc_script"]
+    v23["r_image"]
+    v24["n_samples"]
+    v25[" "]
+    v26["keep_generated_qc"]
+    v29["norm_script"]
+    v30["r_image"]
+    v31["n_samples"]
+    v33["prep_script"]
+    v34["r_image"]
+    v41["svg_script"]
+    v42["r_image"]
+    v46["report_script"]
+    v47["r_image"]
+    v52["compile_script"]
+    v53["r_image"]
+    v58["prep_script"]
+    v59["r_image"]
+    v61["channel.fromList"]
+    v62["run_script"]
+    v63["r_image"]
+    v66["compile_script"]
+    v67["r_image"]
+    v68["k_clusters"]
+    end
+    v4(["MAD_OUTLIER_DETECTION"])
+    v8(["REVIEW_EDGES_OUTLIER_AREAS"])
+    subgraph " "
+    v9[" "]
+    v21[" "]
+    v28[" "]
+    v55[" "]
+    v70[" "]
+    end
+    v14(["SPOTSWEEPER"])
+    v17(["CREATE_COLOR_PALETTES"])
+    v20(["QC_PLOTS"])
+    v27(["ACTUALIZE_QC_FILTERS"])
+    v32(["NORMALIZATION"])
+    v35(["NNSVG_PREP"])
+    v43(["NNSVG_PER_SAMPLE"])
+    v48(["ASSEMBLE_NNSVG_REPORT"])
+    v54(["COMPILE_SVGS"])
+    v60(["PREP_PRECAST"])
+    v64(["RUN_PRECAST"])
+    v69(["COMPILE_PRECAST_CLUSTERS"])
+    v36(( ))
+    v44(( ))
+    v49(( ))
+    v50(( ))
+    v56(( ))
+    v65(( ))
+    v0 --> v4
+    v1 --> v4
+    v2 --> v4
+    v3 --> v4
+    v4 --> v8
+    v4 --> v14
+    v5 --> v8
+    v6 --> v8
+    v7 --> v8
+    v8 --> v9
+    v10 --> v14
+    v11 --> v14
+    v12 --> v14
+    v13 --> v14
+    v14 --> v20
+    v14 --> v27
+    v15 --> v17
+    v16 --> v17
+    v17 --> v20
+    v18 --> v20
+    v19 --> v20
+    v20 --> v21
+    v22 --> v27
+    v23 --> v27
+    v24 --> v27
+    v25 --> v27
+    v26 --> v27
+    v27 --> v32
+    v27 --> v28
+    v27 --> v69
+    v29 --> v32
+    v30 --> v32
+    v31 --> v32
+    v32 --> v35
+    v33 --> v35
+    v34 --> v35
+    v35 --> v48
+    v35 --> v36
+    v35 --> v56
+    v41 --> v43
+    v42 --> v43
+    v36 --> v43
+    v43 --> v44
+    v43 --> v50
+    v46 --> v48
+    v47 --> v48
+    v44 --> v48
+    v48 --> v49
+    v52 --> v54
+    v53 --> v54
+    v49 --> v54
+    v50 --> v54
+    v54 --> v60
+    v54 --> v55
+    v54 --> v64
+    v54 --> v69
+    v58 --> v60
+    v59 --> v60
+    v56 --> v60
+    v60 --> v64
+    v61 --> v64
+    v62 --> v64
+    v63 --> v64
+    v64 --> v65
+    v66 --> v69
+    v67 --> v69
+    v68 --> v69
+    v65 --> v69
+    v69 --> v70
