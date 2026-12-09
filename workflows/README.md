@@ -207,7 +207,7 @@ nextflow run workflows/Stage01_create-spe.nf -profile apptainer,test -params-fil
   -w "$MYSCRATCH/MBv-work" -resume
 ```
 
-- Successful Apptainer full run on JHPCE with container, GTF input variable, and curl GEO archive: `awesome_leibniz`
+- Successful Apptainer full run on JHPCE with updated R container for Seurat UMAP (12-9-2026): `trusting_shaw`
 ```bash
 srun --mem 4G --pty bash # previously had nextflow success but OOM runner with 1GB
 module load nextflow/26.10.6

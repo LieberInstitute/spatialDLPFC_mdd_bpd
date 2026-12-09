@@ -155,3 +155,6 @@ for (i in 1:sample_set) {
 
 # PRESERVE SAMPLE IDS #
 write.table(sids[1:sample_set], file.path("GEO_sample_ids.txt"), row.names=FALSE, col.names=FALSE, quote=FALSE)
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

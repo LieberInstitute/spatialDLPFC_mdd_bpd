@@ -76,3 +76,6 @@ saveHDF5SummarizedExperiment(spe, ".",#dir="02_build_spe",
 cat("\nTime elapsed (saveHDF5SummarizedExperiment):",
         round(difftime(Sys.time(), start.time2, units="mins"),2), "minutes\n")
 cat("\nFile prefix:", paste0("spe_n", length(sample_set), "_"), "\n")
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

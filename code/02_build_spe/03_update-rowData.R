@@ -172,3 +172,6 @@ metadata(spe)$rowData_source <- rowdata_source
 message("Count-matrix assembly: ",paste(counts_assembly,collapse=", "),
         "; rowData assembly: ",paste(rowdata_assembly,collapse=", "))
 quickResaveHDF5SummarizedExperiment(spe)
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

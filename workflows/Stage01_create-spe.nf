@@ -39,7 +39,8 @@ workflow {
         if (!params.r_apptainer_image.startsWith('/')) {
             error 'Set r_apptainer_image to an absolute SIF path in your Nextflow params .yaml file.'
         }
-        r_image = "file://${params.r_apptainer_image}"
+        //r_image = "file://${params.r_apptainer_image}"
+        r_image = "file://${params.r_apptainer_seurat_image}"
     } else {
         error 'Select the docker or apptainer profile.'
     }
