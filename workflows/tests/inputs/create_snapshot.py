@@ -11,10 +11,11 @@ import uuid
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('repo', type=Path, help='JHPCE revision checkout')
+parser.add_argument('--mbv-transfer', action='store_true', help='Snapshot the control reference and PRECAST integration for MBv transfer')
 args = parser.parse_args()
 repo = args.repo.resolve()
 parent = repo / 'workflows/tests/inputs'
-target = parent / 'publication-baseline-20261210'
+target = parent / ('mbv-transfer-baseline-20261210' if args.mbv_transfer else 'publication-baseline-20261210')
 if target.exists():
     raise SystemExit(f'Refusing to replace existing snapshot: {target}')
 source = repo / 'processed-data/Stage02_QC-annotation'
@@ -26,12 +27,19 @@ files = [
     ('Seurat/SZBDMultiseq_control-BD_filtered_features.csv', 'SZBDMultiseq_control-BD_filtered_features.csv'),
     ('nnSVG-eval_geneList.rds', 'nnSVG-eval_geneList.rds'),
 ]
-with (repo / 'workflows/tests/R_image_compatibility/samples.csv').open() as handle:
-    for row in csv.DictReader(handle):
-        sample = row['sample_id']
-        for folder, suffix in [('per-sample_spe', '.Rdata'), ('per-sample_svgs', '_nnSVG-results.csv')]:
-            rel = f'{folder}/{sample}{suffix}'
-            files.append((rel, rel))
+if args.mbv_transfer:
+    files = [
+        ('Seurat/seurat_SZBDMultiseq_qc-filtered-SCT-processed_control.Rdata',
+         'seurat_SZBDMultiseq_qc-filtered-SCT-processed_control.Rdata'),
+        ('PRECAST/srt_precast_k-9_n1663.Rdata', 'srt_precast_k-9_n1663.Rdata'),
+    ]
+else:
+    with (repo / 'workflows/tests/R_image_compatibility/samples.csv').open() as handle:
+        for row in csv.DictReader(handle):
+            sample = row['sample_id']
+            for folder, suffix in [('per-sample_spe', '.Rdata'), ('per-sample_svgs', '_nnSVG-results.csv')]:
+                rel = f'{folder}/{sample}{suffix}'
+                files.append((rel, rel))
 for rel, _ in files:
     if not (source / rel).is_file():
         raise SystemExit(f'Missing source input: {source / rel}')

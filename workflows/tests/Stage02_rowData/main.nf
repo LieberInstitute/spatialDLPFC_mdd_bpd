@@ -1,3 +1,4 @@
+include { TRANSFER_MBV } from '../../modules/Stage02_QC-annotation/25_MBv-label-transfer.nf'
 include { FILTER_MBV_GENES } from '../../modules/Stage02_QC-annotation/18_filter-MBv-genes.nf'
 include { PROCESS_MBV_SEURAT } from '../../modules/Stage02_QC-annotation/24_MBv-seurat-processing.nf'
 
@@ -11,6 +12,9 @@ params {
     precast_coldata: String = ''
     cluster_column: String = 'precast_k9_n1663'
     szbd_filtered_features: String = ''
+    processed_control: String = ''
+    svg_gene_list: String = ''
+    precast_rdata: String = ''
 }
 
 workflow {
@@ -34,12 +38,21 @@ workflow {
     PROCESS_MBV_SEURAT(file("${repo}/code/05_clustering/Seurat/08_MBv_seurat-processing.R",checkIfExists:true),
         seurat_r_image,normalized_spe,FILTER_MBV_GENES.out.rowdata,szbd_features)
 
+    TRANSFER_MBV(file("${repo}/code/05_clustering/Seurat/09_MBv_label-transfer.R",checkIfExists:true),
+        seurat_r_image,PROCESS_MBV_SEURAT.out.processed_mbv,
+        file(params.processed_control,checkIfExists:true,glob:false),
+        file(params.svg_gene_list,checkIfExists:true,glob:false),
+        file(params.precast_rdata,checkIfExists:true,glob:false),
+        file("${repo}/code/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true))
+
     publish:
+    mbv_transfer = TRANSFER_MBV.out.low_res
     gene_rowdata = FILTER_MBV_GENES.out.rowdata
     processed_mbv = PROCESS_MBV_SEURAT.out.processed_mbv
 }
 
 output {
+    mbv_transfer { path 'processed-data/Stage02_QC-annotation/Seurat' }
     gene_rowdata { path 'processed-data/Stage02_QC-annotation' }
     processed_mbv { path 'processed-data/Stage02_QC-annotation/Seurat' }
 }

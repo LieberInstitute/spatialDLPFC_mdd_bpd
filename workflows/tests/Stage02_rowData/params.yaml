@@ -11,3 +11,8 @@ szbd_filtered_features: 'workflows/tests/inputs/publication-baseline-20261210/SZ
 # Preserve the image split: base R for edgeR filtering, validated Seurat R for SCT/PCA.
 r_apptainer_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image_build_test/apptainer/20261201T185259Z/r-jhpce/mbv-r-jhpce.sif'
 r_apptainer_seurat_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image_build_test/apptainer/20261207T151001Z/r-jhpce/mbv-r-jhpce.sif'
+
+# Create this additional frozen snapshot on JHPCE before resuming; see README.
+processed_control: 'workflows/tests/inputs/mbv-transfer-baseline-20261210/seurat_SZBDMultiseq_qc-filtered-SCT-processed_control.Rdata'
+precast_rdata: 'workflows/tests/inputs/mbv-transfer-baseline-20261210/srt_precast_k-9_n1663.Rdata'
+svg_gene_list: 'workflows/tests/inputs/publication-baseline-20261210/nnSVG-eval_geneList.rds'

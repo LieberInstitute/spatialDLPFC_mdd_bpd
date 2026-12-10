@@ -45,3 +45,13 @@ Switching existing test inputs to these new paths causes a one-time cache miss.
 Afterward publication-file replacements, timestamps, and deletions do not affect
 the copied assay/table inputs. Do not delete the snapshot during sparse-checkout
 or work-cache cleanup. It is not a Nextflow work directory.
+
+## MBv transfer snapshot
+
+`create_snapshot.py <absolute-revision-checkout> --mbv-transfer` creates the
+separate `mbv-transfer-baseline-20261210/` snapshot from the production Seurat
+processed control object and PRECAST K9/n1663 integrated object. The same bounded
+copying, checksums, read-only files, and refusal to overwrite apply. This does
+not alter or recreate the existing 20-file publication snapshot. Stage02_rowData
+uses these additional copies for MBv label transfer; create them on JHPCE before
+launching the expanded test. These files have not been copied by the local edit.
