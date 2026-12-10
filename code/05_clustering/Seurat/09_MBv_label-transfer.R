@@ -1,0 +1,40 @@
+suppressPackageStartupMessages({
+        library(Seurat)
+	library(future)
+})
+set.seed(123)
+cat("\nIncrease max size of global variables to fix error...\n")
+options(future.globals.maxSize = 1000 * 1024^2) #1GB
+
+
+load("seurat_SZBDMultiseq_qc-filtered-SCT-processed_control.Rdata")
+load("seurat_MBv_processed-SCT.Rdata")
+geneList = readRDS("processed-data/04_feature_selection/nnSVG-eval_geneList.rds")
+
+anchors <- FindTransferAnchors(reference = seu_con, 
+	features=geneList$qual_genes,
+	query = seu_mbv, normalization.method = "SCT",
+	k.anchor=50, k.score=50, max.features=500, npcs=30, dims=1:30, mapping.score.k=T)
+save(anchors, file="anchors_SZBDMultiseq_ref-control_query-MBv.Rdata")
+
+## Load PRECAST embeddings for the query dataset to use as the weight reduction in label transfer.
+load("processed-data/05_clustering/PRECAST/srt_precast_k-9_n1663.Rdata")
+#precast colnames are different and reordered
+emb_mtx = seuInt[["PRECAST"]]@cell.embeddings
+seurat_key = paste(seu_mbv$sample_id, colnames(seu_mbv), sep="_")
+emb_mtx = emb_mtx[seurat_key,]
+rownames(emb_mtx) = colnames(seu_mbv)
+seu_mbv = PRECAST::Add_embed(emb_mtx, seu_mbv, embed_name="PRECAST", assay="SCT")
+
+## Use anchors to transfer labels.
+cat("\nTransfer labels (azimuth)...\n")
+print(format(Sys.time()))
+
+mbv_query <- TransferData(anchorset = anchors, refdata = seu_con$seurat_low.res,
+	weight.reduction = seu_mbv[["PRECAST"]], dims=1:15, k.weight=50)
+
+
+write.csv(mbv_query, "results_label-transfer_ref-control_query-MBv_low-res.csv", row.names=T)
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))
