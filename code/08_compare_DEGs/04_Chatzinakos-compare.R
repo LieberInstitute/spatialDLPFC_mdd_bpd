@@ -175,7 +175,8 @@ ggplot(most.df, aes(x=t_mbv, y=t_sn))+
 	labs(x="sex-specific MBv t stat", y="sex-pooled Chatz. t stat")+
 	theme_bw()
 
-filt.df = filter(most.df, gene_name %in% ftest$V1)
+#filt.df = filter(most.df, gene_name %in% ftest$V1)
+filt.df = most.df
 max(abs(filt.df$t_mbv))
 max(abs(filt.df$t_sn))
 p1 <- ggplot(filt.df, aes(x=t_mbv, y=t_sn))+
@@ -218,7 +219,8 @@ cor.df2 = do.call(rbind, lapply(levels(ex$cluster), function(x) {
         )
 }))
 
-p2 <- ggplot(filter(ex, gene_name %in% ftest$V1), aes(x=t_mbv, y=t_sn))+
+#p2 <- ggplot(filter(ex, gene_name %in% ftest$V1), aes(x=t_mbv, y=t_sn))+
+p2 <- ggplot(ex, aes(x=t_mbv, y=t_sn))+
 	geom_point(size=.1)+
         geom_smooth(method="lm", color="red3", se=F)+
         geom_text(data=filter(cor.df2, gene_set=="F-sig"), aes(x=-7, y=5, label=paste0("rho: ", round(rho, 3))), hjust=0, size=3, color="red3")+
