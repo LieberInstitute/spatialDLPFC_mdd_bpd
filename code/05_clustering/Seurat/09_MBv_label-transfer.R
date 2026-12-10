@@ -34,9 +34,7 @@ save(anchors, file="anchors_SZBDMultiseq_ref-control_query-MBv.Rdata")
 ## Load PRECAST embeddings for the query dataset to use as the weight reduction in label transfer.
 load(args[[4L]])
 emb_mtx = seuInt[["PRECAST"]]@cell.embeddings
-seurat_key = paste(seu_mbv$sample_id, colnames(seu_mbv), sep="_")
-emb_mtx = emb_mtx[seurat_key,]
-rownames(emb_mtx) = colnames(seu_mbv)
+emb_mtx = emb_mtx[colnames(seu_mbv),]
 seu_mbv = PRECAST::Add_embed(emb_mtx, seu_mbv, embed_name="PRECAST", assay="SCT")
 
 ## Use anchors to transfer labels.

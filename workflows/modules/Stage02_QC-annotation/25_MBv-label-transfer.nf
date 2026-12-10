@@ -2,7 +2,7 @@ process TRANSFER_MBV {
     label 'mbv_r'
     container r_image
     cpus 1
-    memory '550 GB'
+    memory '200 GB'
     time '24h'
 
     input:
