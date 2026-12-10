@@ -1,182 +1,121 @@
-# Isolated Stage02 rowData/Seurat validation
+# Isolated Stage02 MBv Seurat validation
 
-## MBv Seurat processing extension
+This temporary test now runs only two production processes:
 
-The test also imports `24_MBv-seurat-processing.nf` and runs
-`code/05_clustering/Seurat/08_MBv_seurat-processing.R` with the cached normalized
-SPE pair, completed rowData CSV, and `seurat_r_image`. It branches directly from
-`FILTER_MBV_GENES` and does not depend on bipolar transfer completing. Module
-defaults request one CPU, 450 GB, and 24 hours; no additional resource override
-is applied in the test config.
-
-The output is published at
-`test/Stage02_rowData/processed-data/Stage02_QC-annotation/Seurat/seurat_MBv_processed-SCT.Rdata`
-with the default output root. This extension produces the MBv SCT/PCA object;
-it does not yet add MBv label transfer or an automatic historical comparison.
-
-After committing/pulling the added R script, module, and test entry point, resume
-the successful **rowData test** session using the same parameter file and work
-directory. With unchanged existing scripts and input files, previously completed
-tasks remain eligible for cache reuse and the new MBv process can run on its own:
-
-```bash
-sbatch workflows/tests/test_launcher.sh <successful-rowData-test-run-name-or-session-id>
+```text
+Published rowData_GRCh38.csv + normalized SPE + existing PRECAST annotations
+                                  |
+                           FILTER_MBV_GENES
+                                  |
+                       completed test rowData
+                                  |
+                  PROCESS_MBV_SEURAT <-- SZBD filtered features
 ```
 
-Adding the process does not require rerunning normalization, nnSVG, PRECAST, or
-H5AD import. The 450 GB allocation may queue separately from the cached tasks.
+The published CSV from `nostalgic_murdock` contains `n_spots` and `SVG`, but lacks
+`MBv.filtered_genes` because that production run stopped after SVG compilation.
+The filter process adds the flag to a separate test copy while retaining all
+rows and existing columns. The production CSV is not overwritten.
 
-This temporary entry point tests the production rowData interfaces without
-running normalization, nnSVG, PRECAST fitting, or H5AD import. It imports the
-production MBv filtering, control/bipolar processing, transfer, and validation
-modules directly. No production analysis scripts or modules are copied.
-
-## Separate control plotting
-
-`PROCESS_SZBD_CONTROL` now receives only the unprocessed control Rdata and MBv
-rowData CSV. `PLOT_SZBD_CONTROL` runs downstream using the processed control Rdata
-and palettes, via `20_SZBD-control-seurat-plots.nf` and
-`04_SZBD-control_seurat-plots.R`. It requests one CPU, 50 GB, and two hours.
-The two existing 6-by-6-inch, 300-dpi rasterized PDFs each retain their two pages:
-without legends, then with legends. They publish to the same test plots directory.
-
-Palette changes now invalidate plotting rather than SCT/PCA/UMAP processing.
-Label transfer depends directly on the processed control object, not on plotting.
-The initial split changes the processing script and its inputs, so expect a
-one-time control rerun. Downstream script/module renumbering can also invalidate
-caches for this update; subsequent palette-only changes remain isolated.
+Control processing, control plotting, bipolar processing, BD transfer, and BD
+validation are no longer part of this entry point. Normalization, nnSVG, PRECAST
+fitting, and H5AD import also do not run. The old `scripts/create_rowData.R` helper
+is inactive. Production modules are imported directly; analysis code is not
+copied into the test.
 
 ## Inputs
 
-Launch from the repository root. Edit this directory's `params.yaml` before use;
-paths are starting points for the published n119 outputs, not verified JHPCE
-locations. Work-cache paths can be supplied instead. Each HDF5 directory must
-contain its matching assay H5 and serialized SPE RDS files.
+Run from the repository root and review `params.yaml` before submission:
 
-- `qc_spe_dir`: the output of `ACTUALIZE_QC_FILTERS`, before normalization. It must
-  retain all genes and all spots. Its prefix is `spe_n119_` for n119. Prefer the
-  matching QC-stage SPE; a rebuilt Stage01 SPE is suitable only if applying the
-  supplied QC CSV gives the same genes/spots and rowData as the production input.
-- `qc_csv`: the final `colData_QC.csv` associated with that SPE; it must have the
-  exact SPE spot order and logical, nonmissing `remove_spots` flags.
-- `normalized_spe_dir`: cached normalization output, prefix
-  `spe_n119_postQC_norm_`. The bootstrap checks the spot order, filtered gene order,
-  and existing `n_spots` values against the QC input. It does not compare all raw
-  counts, so these checks alone do not prove count-matrix identity.
-- `svg_gene_list`: saved `nnSVG-eval_geneList.rds` with gene-ID-named `qual_genes`.
-- `precast_coldata`: a CSV containing raw `precast_k9_n1663` and annotated
-  `precast_k9_n1663_f` columns. A final cluster CSV is fine if those columns retain
-  their original values. The existing production pseudobulk filter removes low
-  UMI spots using the annotated column.
-- `control_rdata` / `bipolar_rdata`: saved, QC-filtered **unprocessed** reference
-  objects containing `seu_con` and `seu_bd`, from the successful H5AD preparation.
-- `filtered_observations`: matching saved H5AD filtered observations for validation.
-- `color_palettes`: the saved production palettes.
-- Images: the base R image for bootstrap/filtering and the validated Seurat R image
-  for control/bipolar/transfer/validation. These are test-specific settings; editing
-  the root YAML does not update this test's YAML automatically.
+- `rowdata_csv`: `processed-data/Stage02_QC-annotation/rowData_GRCh38.csv`.
+- `normalized_spe_dir`: the matching normalized HDF5 assay/RDS pair, using prefix
+  `spe_n119_postQC_norm_` for n119.
+- `precast_coldata`: existing `colData_clusters.csv`, containing the original raw
+  `precast_k9_n1663` and annotated `precast_k9_n1663_f` columns. The filter excludes
+  low UMI spots based on the annotated column and pseudobulks by sample/raw cluster.
+- `szbd_filtered_features`: saved `PROCESS_SZBD_H5AD.out.filtered_features`, with
+  Ensembl IDs in `featureid`. MBv processing intersects all these IDs with the
+  MBv-filtered set; 11,472 genes are expected for n119 but are not hard-coded.
+- `r_apptainer_image`: base R image for pseudobulking/edgeR filtering.
+- `r_apptainer_seurat_image`: validated Seurat R image for MBv SCT/PCA.
 
-The intended validation is n119/K9/n1663. The production transfer helper requires
-the historical 1,663-gene set and restores its order. This test is not a generic
-seven-sample pipeline and does not relax that reproducibility check.
+Only this test's parameter file is loaded, not root `nextflow.yaml`. Use
+consistent existing PRECAST annotations for the supplied normalized SPE. Changes
+to input paths, contents, or modification times can invalidate dependent cache
+entries. Published production inputs may change when production reruns.
 
 ## Execution
 
-Infrastructure only has been prepared; no analysis run has been launched.
-Run Nextflow from a persistent JHPCE compute allocation or a submitted driver job,
-with the usual Nextflow module/JVM settings. From the repository root:
+Review the active test block in the shared launcher, then submit from the root:
 
 ```bash
-nextflow -C workflows/tests/Stage02_rowData/nextflow.config \
-  -log .nextflow/logs/Stage02-rowData-test.log \
-  run workflows/tests/Stage02_rowData/main.nf \
-  -params-file workflows/tests/Stage02_rowData/params.yaml \
-  -w "$MYSCRATCH/MBv-rowData-test-work" \
-  -with-report test/Stage02_rowData/report.html
-```
-
-For a persistent Slurm driver, use the test launcher from the repository root:
-
-```bash
-# Create the log directory BEFORE submission; Slurm opens its log before the script runs.
 mkdir -p .nextflow/logs
-sbatch workflows/tests/nextflow_launcher.sh
+sbatch workflows/tests/test_launcher.sh
 
-# Subsequent attempts: explicitly name a run from this test, not a production run.
-sbatch workflows/tests/nextflow_launcher.sh <test-run-name-or-session-id>
+# Resume by the successful TEST session UUID, not a run name or production UUID.
+sbatch workflows/tests/test_launcher.sh <test-session-UUID>
 ```
 
-The launcher requests one CPU/4 GB/24 hours for the Nextflow driver. Imported
-processes submit their own jobs with the resource settings above. It loads the
-Nextflow module, sets the JVM heap, and uses the isolated test config, params,
-output root, and `$MYSCRATCH/MBv-rowData-test-work`. The first launch starts a new
-session; an optional single argument resumes a named test session. Driver and
-Nextflow logs go to `.nextflow/logs/`, and the report goes inside the test output
-root. The test parameter file should be reviewed before submission.
+The launcher uses `-C` with this test config. Apptainer and Slurm are defaults;
+no profile is needed. It submits a one-CPU/4 GB/24-hour Nextflow driver. Imported
+module defaults request one CPU/10 GB/eight hours for filtering and one CPU/
+450 GB/24 hours for MBv processing. The config has no unrelated resource selectors.
 
-`-C` intentionally avoids the production root config and unrelated resource
-selectors. Apptainer and Slurm are the defaults for this JHPCE-only test; no
-`-profile` argument is needed. An empty `apptainer` profile is retained so the
-shared launcher's existing `-profile apptainer` remains compatible. The shared
-launcher itself has not been changed. Control/bipolar resources match production
-Apptainer overrides of 150 GB/eight hours.
-Bootstrap and MBv filtering each request 10 GB; transfer requests 125 GB, and
-validation requests 4 GB. Reference jobs each use one CPU.
+Work is under `$MYSCRATCH/Stage02_rowData-work`; output/report paths are under
+`test/Stage02_rowData/`; logs are under `.nextflow/logs/`. Preserve the test work
+cache for resume. Existing tasks with matching inputs remain eligible for reuse.
+The published CSV input and revised MBv intersection change task hashes, so do
+not assume the earlier test's filtering or MBv processing will be cached.
+No test is launched by this infrastructure change.
 
-For subsequent attempts, add `-resume <this_test_run_name>` and reuse this test's
-work directory. Do not use a production run name. Keep the work cache until the
-comparisons are complete. Outputs default to `test/Stage02_rowData/`; `-o` can set
-a different isolated directory (also adjust the report destination). Do not set
-`-o` to the production output root.
+## Outputs and acceptance
 
-## Flow and outputs
+Only these outputs are published under the test output root:
 
-```text
-QC SPE + final QC CSV + saved SVG list + cached normalized SPE (alignment check)
-                                  |
-                            CREATE_ROWDATA
-                                  |
-normalized SPE + existing PRECAST clusters --> FILTER_MBV_GENES
-                                  |
-                     +------------+------------+
-                     |                         |
-             PROCESS_SZBD_CONTROL     PROCESS_SZBD_BIPOLAR
-                     +------------+------------+
-                                  |
-                       TRANSFER_SZBD_BIPOLAR
-                                  |
-                    VALIDATE_SZBD_BIPOLAR_TRANSFER
-```
+- `processed-data/Stage02_QC-annotation/rowData_GRCh38.csv`, including the added
+  `MBv.filtered_genes` flag and all original rows/columns.
+- `processed-data/Stage02_QC-annotation/Seurat/seurat_MBv_processed-SCT.Rdata`.
 
-Bootstrap reproduces normalization's spot filtering and all-gene `n_spots`
-calculation, assembly-based naming (`rowData_unknown-assembly.csv` when unknown),
-and SVG membership from the saved gene list. MBv filtering adds its boolean flag
-without dropping rows or changing their order. Only the final rowData CSV is
-published. Initial CSVs remain in their task work directories.
+Old test outputs are left in place but are not inputs to this entry point.
+No plots or label-transfer outputs are generated now. Full-model reproducibility
+is not yet established: compare historical gene membership/order, spot order,
+RNA count totals, SCT variable features, and PCA. This test retains the normalized
+SPE's current gene and spot order; restoring historical order is a separate step.
 
-Published paths inside the test output root:
+## MBv reproducibility comparison (2026-12-09)
 
-- `processed-data/Stage02_QC-annotation/rowData_<assembly>.csv`
-- `processed-data/Stage02_QC-annotation/Seurat/`: processed control/bipolar Rdata
-  and the azimuth and low-resolution prediction CSVs.
-- `plots/Stage02_QC-annotation/Seurat/`: control UMAP PDFs and bipolar validation PDF.
+The original MBv Seurat processing log reportedly used 11,472 genes: the
+intersection of the MBv expression-filtered genes with the SZBD filtered feature
+CSV (`SZBDMultiseq_control-BD_filtered_features.csv`). The current MBv build uses
+12,476 MBv-filtered genes without that intersection.
 
-Anchors remain in the transfer task's work cache, without publication. Inputs are
-staged as read-only-in-practice sources: bootstrap does not resave the SPEs, and
-the production filtering module writes its CSV separately from its staged input.
+Completed comparison against the historical `seurat_MBv_processed-SCT.Rdata`
+in JHPCE job 37999694 (150 GB allocation, 18m31s, exit 0):
 
-## Acceptance criteria
+- Both objects contain the same 535,248 spot IDs, but spot order differs.
+- The new object contains all 11,472 historical genes plus 1,004 genes; shared
+  gene order also differs.
+- After alignment by gene and spot IDs, all 6,140,365,056 shared RNA count values
+  match exactly.
+- Both `nCount_RNA` vectors use doubles and match their own RNA count sums.
+  All spots differ between objects: the new counts are higher by 6 to 9,488 UMIs
+  per spot (median 611), totaling 406,360,710 additional UMIs. The extra genes
+  explain every difference exactly.
+- SCT variable-feature sets and PCA embeddings differ. Restoring the historical
+  gene set and gene/spot order before processing is the next reproducibility
+  check; no processing code was changed by this comparison.
 
-1. All pre-expression-filter genes remain in rowData in the same order; `n_spots`
-   agrees with the QC-filtered data, and `SVG` agrees with the saved gene list.
-2. `MBv.filtered_genes` gives the same retained IDs as the previous successful
-   filter output. Control/bipolar feature membership and order remain unchanged.
-3. Both prediction CSVs agree exactly with the successful BD transfer outputs.
-   The imported validation process produces summary Rand indices and heatmaps;
-   it does **not** automatically compare CSVs to the historical predictions.
-4. When the full production Stage02 is eventually rerun with matching inputs,
-   compare its rowData CSV to this test's CSV (including names, order, and values).
-   Construction equivalence is not a claim of already verified full-data identity.
+Reports: `/fastscratch/myscratch/jthompso/MBv-Seurat-count-comparison-20261209-7uuMZt/`
+(`summary.txt`, `gene_sets.tsv`, `nCount_RNA_comparison.tsv`, and saved command
+parameters). These scratch results should be preserved if needed long term.
 
-No historical prediction comparison process is added here. Keep successful
-reference results outside this test's output directory for the later comparison.
+## Frozen test inputs
+
+Data paths in `params.yaml` now use the shared snapshot under
+`workflows/tests/inputs/publication-baseline-20261210/` on JHPCE. It contains
+independent, checksum-verified copies rather than symlinks/hard links to live
+publication outputs. See `../inputs/README.md` for inventory and provenance.
+The path migration invalidates affected task caches once; subsequent publication
+output updates cannot modify these copies. Shared analysis-script or image
+changes can still invalidate test tasks intentionally. Do not refresh existing
+snapshot files; create a new explicitly named baseline for a future update.

@@ -1,18 +1,13 @@
-# Paths resolve from the repository root; replace with work-cache paths where needed.
-# Use a QC SPE from ACTUALIZE_QC_FILTERS (all genes and spots), not the normalized SPE.
+# Frozen input copies resolve from the repository root; see ../inputs/README.md.
 n_samples: 119
-qc_spe_dir: 'processed-data/Stage02_QC-annotation'
-normalized_spe_dir: 'processed-data/Stage02_QC-annotation'
-qc_csv: 'processed-data/Stage02_QC-annotation/colData_QC.csv'
-svg_gene_list: 'processed-data/Stage02_QC-annotation/nnSVG-eval_geneList.rds'
-precast_coldata: 'processed-data/Stage02_QC-annotation/colData_clusters.csv'
+# The frozen publication rowData contains n_spots and SVG; filtering adds MBv.filtered_genes.
+rowdata_csv: 'workflows/tests/inputs/publication-baseline-20261210/rowData_GRCh38.csv'
+normalized_spe_dir: 'workflows/tests/inputs/publication-baseline-20261210/normalized-spe'
+precast_coldata: 'workflows/tests/inputs/publication-baseline-20261210/colData_clusters.csv'
 cluster_column: 'precast_k9_n1663'
-control_rdata: 'processed-data/Stage02_QC-annotation/Seurat/seurat_SZBDMultiseq_qc-filtered_control.Rdata'
-bipolar_rdata: 'processed-data/Stage02_QC-annotation/Seurat/seurat_SZBDMultiseq_qc-filtered_bipolar.Rdata'
-filtered_observations: 'processed-data/Stage02_QC-annotation/Seurat/SZBDMultiseq_control-BD_filtered_observations.csv'
-color_palettes: 'plots/colorPalettes.rds'
+# Saved PROCESS_SZBD_H5AD.out.filtered_features; intersect all featureid values.
+szbd_filtered_features: 'workflows/tests/inputs/publication-baseline-20261210/SZBDMultiseq_control-BD_filtered_features.csv'
 
-# Preserve the same image split as the production Stage02 validation.
-r_docker_image: 'mbv-r:test'
+# Preserve the image split: base R for edgeR filtering, validated Seurat R for SCT/PCA.
 r_apptainer_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image_build_test/apptainer/20261201T185259Z/r-jhpce/mbv-r-jhpce.sif'
 r_apptainer_seurat_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image_build_test/apptainer/20261207T151001Z/r-jhpce/mbv-r-jhpce.sif'

@@ -197,3 +197,14 @@ IDs, work directories, requested resources, and measured peak RSS.
 Preparation tasks request 20 GB. Other tasks default to one CPU, 8 GB, and two
 hours. Concurrent submission does not guarantee simultaneous execution: Slurm
 schedules tasks according to available resources.
+
+## Frozen test inputs
+
+Data paths in `params.yaml` now use the shared snapshot under
+`workflows/tests/inputs/publication-baseline-20261210/` on JHPCE. It contains
+independent, checksum-verified copies rather than symlinks/hard links to live
+publication outputs. See `../inputs/README.md` for inventory and provenance.
+The path migration invalidates affected task caches once; subsequent publication
+output updates cannot modify these copies. Shared analysis-script or image
+changes can still invalidate test tasks intentionally. Do not refresh existing
+snapshot files; create a new explicitly named baseline for a future update.
