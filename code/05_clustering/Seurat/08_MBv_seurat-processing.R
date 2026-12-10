@@ -15,48 +15,52 @@ set.seed(123)
 setAutoBlockSize(1e9)
 
 
-# LOAD NORMALIZED SPE AND MATCH THE COMPREHENSIVE GENE TABLE #
+# LOAD NORMALIZED SPE AND SUBSET GENES #
 
 spe <- loadHDF5SummarizedExperiment(dir=".",prefix=h5_prefix)
+
+## Subset genes by MBv filtered intersection with SZBD features
+#### Load MBv filtered genes
 rdata <- read.csv(args[[2L]],row.names=1,check.names=FALSE)
-stopifnot("MBv.filtered_genes" %in% colnames(rdata),
-          is.logical(rdata$MBv.filtered_genes), !anyNA(rdata$MBv.filtered_genes))
+
+#### Get gene_ids to subset SPE
 normalize_id <- function(x) sub("\\.[0-9]+$","",as.character(x))
 gene_ids <- normalize_id(rownames(rdata))
-stopifnot(!anyNA(gene_ids), !anyDuplicated(gene_ids), all(nzchar(gene_ids)))
-gene_index <- match(normalize_id(rownames(spe)),gene_ids)
-if (anyNA(gene_index)) stop("Normalized SPE genes are missing from the rowData CSV.")
-keep.genes <- rdata$MBv.filtered_genes[gene_index]
+keep.genes <- gene_ids[rdata$MBv.filtered_genes]
+mbv_gene_count <- length(keep.genes)
+
+#### Load SZBD filtered features
 szbd_features <- read.csv(args[[3L]],check.names=FALSE)
-stopifnot("featureid" %in% colnames(szbd_features))
 szbd_ids <- normalize_id(szbd_features$featureid)
-stopifnot(!anyNA(szbd_ids),all(nzchar(szbd_ids)))
-mbv_gene_count <- sum(keep.genes)
-keep.genes <- keep.genes & normalize_id(rownames(spe)) %in% szbd_ids
-if (!any(keep.genes)) stop("No MBv-filtered genes overlap the SZBD filtered features.")
-cat("Keeping",sum(keep.genes),"of",mbv_gene_count,
+
+keep.genes <- intersect(szbd_ids, keep.genes)
+cat("Keeping", length(keep.genes), "of", mbv_gene_count,
     "MBv-filtered genes after intersecting with SZBD filtered features.\n")
 
-## Preserve SPE feature and spot order; rowData also contains excluded genes.
-spe <- spe[keep.genes,]
-rdata <- rdata[gene_index[keep.genes],,drop=FALSE]
+## Match feature order to original run
+spe <- spe[match(keep.genes, normalize_id(rownames(spe))),]
+rdata <- rdata[
+    match(keep.genes, normalize_id(rownames(rdata))),,
+    drop=FALSE
+]
+
+## Match spot order to original run
+fix.order = order(paste(spe$batch, spe$sample_id, spe$array_col, spe$array_row))
+spe <- spe[,fix.order]
 print(dim(spe))
 
 
 # USE GENE SYMBOLS AS SEURAT FEATURE NAMES AND RETAIN GENE IDS #
 
-symbol_column <- if ("gene_name" %in% colnames(rdata)) "gene_name" else "symbol"
-if (!symbol_column %in% colnames(rdata)) stop("rowData must contain gene_name or symbol.")
-gene_symbols <- as.character(rdata[[symbol_column]])
-if (anyNA(gene_symbols) || any(!nzchar(trimws(gene_symbols)))) {
-    stop("Selected MBv genes have missing or empty gene symbols.")
+feature_names <- as.character(
+    szbd_features$featurekey[match(keep.genes, szbd_ids)]
+)
+if (anyNA(feature_names) || any(!nzchar(trimws(feature_names)))) {
+    stop("Selected MBv genes have missing or empty feature names.")
 }
-## Apply Seurat's feature-name substitutions before making duplicate symbols unique.
-## Keep distinct gene IDs as separate rows rather than combining their counts.
-feature_names <- make.unique(gsub("[_|]","-",gene_symbols))
-cat("Disambiguated",sum(duplicated(gsub("[_|]","-",gene_symbols))),"repeated feature names.\n")
+
 rdata$featureid <- rownames(spe)
-rdata$gene_symbol <- gene_symbols
+rdata$gene_symbol <- feature_names
 rownames(rdata) <- feature_names
 
 
