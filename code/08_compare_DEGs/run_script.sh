@@ -1,6 +1,6 @@
 #!/bin/bash
-#SBATCH --mem=5G
-#SBATCH --job-name=sn_plot-DE_fixed-raw_all-genes
+#SBATCH --mem=3G
+#SBATCH --job-name=chatz_plot-DE_all-genes
 #SBATCH --output=/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/code/08_compare_DEGs/logs/%x_%j.log
 
 echo "**** Job starts ****"
@@ -19,7 +19,7 @@ module list
 
 #Rscript /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/code/08_compare_DEGs/01_bulk_RNAseq.R
 #Rscript /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/code/08_compare_DEGs/02_snRNAseq_QC-abundance.R
-Rscript /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/code/08_compare_DEGs/03_snRNAseq_DE.R
-
+#Rscript /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/code/08_compare_DEGs/03_snRNAseq_DE.R
+Rscript /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/code/08_compare_DEGs/04_Chatzinakos-compare.R
 echo "**** Job ends ****"
 date

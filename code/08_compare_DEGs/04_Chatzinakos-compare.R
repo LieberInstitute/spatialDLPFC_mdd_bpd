@@ -18,7 +18,8 @@ resList <- lapply(c("smoothed-k9-1663","seurat-pc30"), function(results) {
 		by="gene_name", suffix=c("_mbv","_bulk")) %>%
 		mutate("MBv_coef"= "F_NTC.MDD", "MBv_annot"=results, bulk_source="Chatzinakos 2023") 
 
-	tmp = filter(mdd_f, gene_name %in% ftest$V1)
+	#tmp = filter(mdd_f, gene_name %in% ftest$V1)
+	tmp = mdd_f
 	corList = list("corr_all" = list("ch23_f"=cor(mdd_f $logFC_mbv, mdd_f $logFC_bulk)),
 		"corr_Ftest" = list("ch23_f"= cor(tmp$logFC_mbv, tmp$logFC_bulk))
 		)
@@ -30,8 +31,9 @@ resList <- lapply(c("smoothed-k9-1663","seurat-pc30"), function(results) {
 		mutate("MBv_coef"= "M_NTC.MDD",	"MBv_annot"=results, bulk_source="Chatzinakos 2023")
         corList[["corr_all"]][["ch23_m"]] <- cor(mdd_m $logFC_mbv, mdd_m $logFC_bulk)
                                           
-        tmp = filter(mdd_m, gene_name %in% ftest$V1)
-        corList[["corr_Ftest"]][["ch23_m"]] <- cor(tmp$logFC_mbv, tmp$logFC_bulk)
+        #tmp = filter(mdd_m, gene_name %in% ftest$V1)
+        tmp = mdd_m
+		corList[["corr_Ftest"]][["ch23_m"]] <- cor(tmp$logFC_mbv, tmp$logFC_bulk)
 
         # putting it all together
         tmp = bind_rows(mdd_f, mdd_m)
@@ -63,7 +65,8 @@ p <- ggplot(plot.df, aes(x=logFC_mbv, y=logFC_bulk))+
         labs(title="Whole-tissue model DE compared to similar sn MDD model", subtitle="(snRNA-seq is sex-pooled with covariate)",
 		y="logFC_sn")+
         theme_bw()+theme(panel.grid.minor=element_blank(), text=element_text(size=10))
-ggsave("plots/08_compare_DEGs/sn-Chatz_whole-tissue-model_F-sig-genes.png",
+#ggsave("plots/08_compare_DEGs/sn-Chatz_whole-tissue-model_F-sig-genes.png",
+ggsave("plots/08_compare_DEGs/sn-Chatz_whole-tissue-model_all-genes.png",
 	p, width=7, height=3, bg="white")
 
 # layer restricted comparison
@@ -151,8 +154,10 @@ most.df = bind_rows(mutate(ast, cluster_match="Ast"), mutate(inb, cluster_match=
 cor.df = do.call(rbind, lapply(levels(most.df$cluster_match), function(x) {
 	f1 = filter(most.df, cluster_match==x, sex=="F")
 	m1 = filter(most.df, cluster_match==x, sex=="M")
-	f2 = filter(f1, gene_name %in% ftest$V1)
-	m2 = filter(m1, gene_name %in% ftest$V1)
+	#f2 = filter(f1, gene_name %in% ftest$V1)
+	f2 = f1
+	#m2 = filter(m1, gene_name %in% ftest$V1)
+	m2 = m1
 	data.frame("cluster_match"=rep(x,4),
 		sex=rep(c("F","M"),2),
 		stat=rep("t",4),
@@ -183,7 +188,8 @@ p1 <- ggplot(filt.df, aes(x=t_mbv, y=t_sn))+
 		title="Domain-CT restricted model DE vs pub",
 		subtitle="Chatzinakos 2023: sex-pooled MDD (facets)\n1 domain-CT to 1 or multi cell type(s)")+
 	theme_bw()+theme(plot.title.position="plot")
-ggsave("plots/08_compare_DEGs/sn-Chatz_domain-restricted-model_part1_domain-ct-F-sig-genes.png",
+#ggsave("plots/08_compare_DEGs/sn-Chatz_domain-restricted-model_part1_domain-ct-F-sig-genes.png",
+ggsave("plots/08_compare_DEGs/sn-Chatz_domain-restricted-model_part1_all-genes.png",
 	p1, height= 10, width=4, bg="white")
 
 # ex
@@ -199,8 +205,10 @@ ex$cluster = droplevels(ex$cluster)
 cor.df2 = do.call(rbind, lapply(levels(ex$cluster), function(x) {
         f1 = filter(ex, cluster==x, sex=="F")
         m1 = filter(ex, cluster==x, sex=="M")
-        f2 = filter(f1, gene_name %in% ftest$V1)
-        m2 = filter(m1, gene_name %in% ftest$V1)
+        #f2 = filter(f1, gene_name %in% ftest$V1)
+        f2 = f1
+		#m2 = filter(m1, gene_name %in% ftest$V1)
+		m2 = m1
         data.frame("cluster"=rep(x,4),
                 sex=rep(c("F","M"),2),
                 stat=rep("t",4),
@@ -220,5 +228,6 @@ p2 <- ggplot(filter(ex, gene_name %in% ftest$V1), aes(x=t_mbv, y=t_sn))+
 		title="Domain-CT restricted model DE vs published results",
 		subtitle="Chatzinakos 2023: sex-pooled MDD\nSingle ExcN cell type (y-axis) vs my ExcN domains-CT")+
 	theme_bw()
-ggsave("plots/08_compare_DEGs/sn-Chatz_domain-restricted-model_part2_domain-ct-F-sig-genes.png",
+#ggsave("plots/08_compare_DEGs/sn-Chatz_domain-restricted-model_part2_domain-ct-F-sig-genes.png",
+ggsave("plots/08_compare_DEGs/sn-Chatz_domain-restricted-model_part2_all-genes.png",
         p2, height= 4,	width=8, bg="white")
