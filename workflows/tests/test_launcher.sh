@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=rowData
+#SBATCH --job-name=MBv-seurat
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=4G
 #SBATCH --time=24:00:00
