@@ -20,10 +20,8 @@ setAutoBlockSize(1e9)
 spe <- loadHDF5SummarizedExperiment(dir=".",prefix=h5_prefix)
 
 ## Subset genes by MBv filtered intersection with SZBD features
-#### Load MBv filtered genes
 rdata <- read.csv(args[[2L]],row.names=1,check.names=FALSE)
 
-#### Get gene_ids to subset SPE
 normalize_id <- function(x) sub("\\.[0-9]+$","",as.character(x))
 gene_ids <- normalize_id(rownames(rdata))
 keep.genes <- gene_ids[rdata$MBv.filtered_genes]

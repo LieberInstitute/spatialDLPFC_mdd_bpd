@@ -1,9 +1,6 @@
 process TRANSFER_SZBD_BIPOLAR {
     label 'mbv_r'
     container r_image
-    cpus 1
-    memory '125 GB'
-    time '8h'
 
     input:
     path transfer_script

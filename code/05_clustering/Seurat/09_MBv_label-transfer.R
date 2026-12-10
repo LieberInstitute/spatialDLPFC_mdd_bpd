@@ -44,7 +44,6 @@ print(format(Sys.time()))
 mbv_query <- TransferData(anchorset = anchors, refdata = seu_con$seurat_low.res,
 	weight.reduction = seu_mbv[["PRECAST"]], dims=1:15, k.weight=50)
 
-
 write.csv(mbv_query, "results_label-transfer_ref-control_query-MBv_low-res.csv", row.names=T)
 
 cat("\nReproducibility information:\n\n")

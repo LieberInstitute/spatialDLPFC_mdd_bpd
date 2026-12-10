@@ -1,9 +1,6 @@
 process TRANSFER_MBV {
     label 'mbv_r'
     container r_image
-    cpus 1
-    memory '200 GB'
-    time '24h'
 
     input:
     path transfer_script

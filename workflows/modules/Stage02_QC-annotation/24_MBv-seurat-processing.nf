@@ -1,9 +1,6 @@
 process PROCESS_MBV_SEURAT {
     label 'mbv_r'
     container r_image
-    cpus 1
-    memory '450 GB'
-    time '24h'
 
     input:
     path processing_script

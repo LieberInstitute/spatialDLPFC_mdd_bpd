@@ -15,6 +15,15 @@ include { COMPILE_PRECAST_CLUSTERS } from './modules/Stage02_QC-annotation/13_co
 include { ANNOT_PRECAST; COLLECT_PRECAST_ANNOTATIONS } from './modules/Stage02_QC-annotation/14_annot-PRECAST.nf'
 include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/15_smooth-PRECAST.nf'
 include { DOMAIN_SP_EXAMPLE } from './modules/Stage02_QC-annotation/16_domain-sp-example.nf'
+include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/17_SZBDMultiseq_H5AD-processing.nf'
+include { FILTER_MBV_GENES } from './modules/Stage02_QC-annotation/18_filter-MBv-genes.nf'
+include { PROCESS_SZBD_CONTROL } from './modules/Stage02_QC-annotation/19_SZBD-control-seurat-processing.nf'
+include { PLOT_SZBD_CONTROL } from './modules/Stage02_QC-annotation/20_SZBD-control-seurat-plots.nf'
+include { PROCESS_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/21_SZBD-bipolar-seurat-processing.nf'
+include { TRANSFER_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/22_SZBD-bipolar-label-transfer.nf'
+include { VALIDATE_SZBD_BIPOLAR_TRANSFER } from './modules/Stage02_QC-annotation/23_SZBD-bipolar-validate-label-transfer.nf'
+include { PROCESS_MBV_SEURAT } from './modules/Stage02_QC-annotation/24_MBv-seurat-processing.nf'
+include { TRANSFER_MBV } from './modules/Stage02_QC-annotation/25_MBv-label-transfer.nf'
 include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_QC-annotation/nnSVG-live-report.nf'
 
 
@@ -42,7 +51,7 @@ params {
 workflow {
     main:
     live_nnsvg_report = null
-    // The validated R image requires an AVX-capable x86_64 Apptainer runtime.
+
     if (params.container_runtime != 'apptainer') {
         error 'Select the apptainer profile.'
     }
@@ -55,6 +64,24 @@ workflow {
         params.k_clusters.unique(false).size() != params.k_clusters.size()) {
         error 'Set k_clusters in YAML to a nonempty list of distinct integers >= 2 (e.g. [5, 7, 9]).'
     }
+
+    // Resolve protected Ruzicka et al SZBD availability before launching any analysis tasks.
+    if (!(params.domain_ct_source in ['auto', 'reference', 'published'])) {
+        error 'Set domain_ct_source in YAML to auto, reference, or published.'
+    }
+    reference_h5ad = params.synapse_reference_file
+        ? file(params.synapse_reference_file, glob: false) : null
+    reference_exists = reference_h5ad != null && reference_h5ad.exists()
+    use_synapse_reference = params.domain_ct_source != 'published' && reference_exists
+    if (params.domain_ct_source == 'reference' && !reference_exists) {
+        error 'domain_ct_source=reference requires an existing synapse_reference_file.'
+    }
+    if (use_synapse_reference && (!reference_h5ad.isFile() || !reference_h5ad.canRead())) {
+        error 'The supplied Synapse reference must be a readable file.'
+    }
+    log.info(use_synapse_reference
+        ? 'Domain-CT source: downloaded Synapse reference; preparing SZBDMulti-Seq.'
+        : 'Domain-CT source: published GEO labels selected; Seurat reference processing skipped. The GEO import step is not implemented yet.')
 
     live_nnsvg_report = workflow.preview ? null : startNnsvgRunReporter(
         "${workflow.outputDir}/processed-data/${params.stage_subdir}/nnSVG_run_specifics.csv",
@@ -69,6 +96,33 @@ workflow {
     spe_files = [file("${spe_dir}/spe_n${params.n_samples}_assays.h5", checkIfExists: true),
                  file("${spe_dir}/spe_n${params.n_samples}_se.rds", checkIfExists: true)]
 
+
+    // Ruzicka SZBD-derived outputs remain empty when protected data are unavailable.
+    szbd_control = channel.empty()
+    szbd_bipolar = channel.empty()
+    szbd_combined = channel.empty()
+    szbd_metadata = channel.empty()
+    szbd_filtered_features = channel.empty()
+    szbd_processed_control = channel.empty()
+    szbd_control_umap = channel.empty()
+    szbd_processed_bipolar = channel.empty()
+    szbd_bipolar_azimuth = channel.empty()
+    szbd_bipolar_low_res = channel.empty()
+    szbd_bipolar_validation = channel.empty()
+    mbv_processed = channel.empty()
+    mbv_low_res = channel.empty()
+    if (use_synapse_reference) {
+        PROCESS_SZBD_H5AD(
+            file("${rDir}/05_clustering/Seurat/02_SZBDMultiseq_H5AD-processing.R",checkIfExists:true),
+            r_image, reference_h5ad,
+            file('https://brainscope.gersteinlab.org/data/sample_metadata/PEC2_sample_metadata.txt')
+        )
+        szbd_control = PROCESS_SZBD_H5AD.out.control
+        szbd_bipolar = PROCESS_SZBD_H5AD.out.bipolar
+        szbd_combined = PROCESS_SZBD_H5AD.out.combined
+        szbd_metadata = PROCESS_SZBD_H5AD.out.metadata_csvs
+        szbd_filtered_features = PROCESS_SZBD_H5AD.out.filtered_features
+    }
 
     // run QC and annotation modules
     MAD_OUTLIER_DETECTION(
@@ -105,6 +159,7 @@ workflow {
         SPOTSWEEPER.out.coldata, params.keep_generated_qc
     )
 
+    // Spot-level count normalization required for nnSVG
     NORMALIZATION(
         file("${rDir}/04_feature_selection/01_apply-QC_norm.R", checkIfExists: true),
         r_image, params.n_samples,
@@ -147,6 +202,7 @@ workflow {
         NORMALIZATION.out.rowdata
     )
 
+    // PRECAST clustering for domain-SP
     PREP_PRECAST(
         file("${rDir}/05_clustering/PRECAST/01_prep_PRECAST.R", checkIfExists: true),
         r_image, COMPILE_SVGS.out.gene_list, NNSVG_PREP.out.sample_spe.flatten().toList()
@@ -194,6 +250,65 @@ workflow {
         CREATE_COLOR_PALETTES.out.palettes
     )
 
+    // Document MBv gene-filter membership to the comprehensive rowData table (even if Ruzicka SZBD not available)
+    FILTER_MBV_GENES(
+        file("${rDir}/05_clustering/Seurat/01_pseudobulk-PRECAST_gene-filtering.R",checkIfExists:true),
+        r_image, NORMALIZATION.out.spe_files, COLLECT_PRECAST_ANNOTATIONS.out.coldata,
+        'precast_k9_n1663', COMPILE_SVGS.out.rowdata
+    )
+
+    // If Ruzicka SZBD reference available, run Seurat label transfer
+    if (use_synapse_reference) {
+        PROCESS_SZBD_CONTROL(
+            file("${rDir}/05_clustering/Seurat/03_SZBD-control_seurat-processing.R",checkIfExists:true),
+            r_image, PROCESS_SZBD_H5AD.out.control, FILTER_MBV_GENES.out.rowdata
+        )
+        szbd_processed_control = PROCESS_SZBD_CONTROL.out.szbd_processed_control
+        PLOT_SZBD_CONTROL(
+            file("${rDir}/05_clustering/Seurat/04_SZBD-control_seurat-plots.R",checkIfExists:true),
+            r_image, PROCESS_SZBD_CONTROL.out.szbd_processed_control, CREATE_COLOR_PALETTES.out.palettes
+        )
+        szbd_control_umap = PLOT_SZBD_CONTROL.out.szbd_control_umap
+        PROCESS_SZBD_BIPOLAR(
+            file("${rDir}/05_clustering/Seurat/05_SZBD-bipolar_seurat-processing.R",checkIfExists:true),
+            r_image, PROCESS_SZBD_H5AD.out.bipolar, FILTER_MBV_GENES.out.rowdata
+        )
+        szbd_processed_bipolar = PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar
+        TRANSFER_SZBD_BIPOLAR(
+            file("${rDir}/05_clustering/Seurat/06_SZBD-bipolar_label-transfer.R",checkIfExists:true),
+            r_image, PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar,
+            PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list,
+            file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true)
+        )
+        szbd_bipolar_azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
+        szbd_bipolar_low_res = TRANSFER_SZBD_BIPOLAR.out.low_res
+        VALIDATE_SZBD_BIPOLAR_TRANSFER(
+            file("${rDir}/05_clustering/Seurat/07_SZBD-bipolar_evaluate_label-transfer.R",checkIfExists:true),
+            r_image, TRANSFER_SZBD_BIPOLAR.out.azimuth, TRANSFER_SZBD_BIPOLAR.out.low_res,
+            PROCESS_SZBD_H5AD.out.metadata_csvs
+        )
+        szbd_bipolar_validation = VALIDATE_SZBD_BIPOLAR_TRANSFER.out.validation_pdf
+
+        PROCESS_MBV_SEURAT(
+            file("${rDir}/05_clustering/Seurat/08_MBv_seurat-processing.R",checkIfExists:true),
+            r_image, NORMALIZATION.out.spe_files, FILTER_MBV_GENES.out.rowdata,
+            PROCESS_SZBD_H5AD.out.filtered_features
+        )
+        mbv_processed = PROCESS_MBV_SEURAT.out.processed_mbv
+        // Select one matching PRECAST model even when multiple K values were run.
+        mbv_precast = RUN_PRECAST.out.integrated_seurat
+            .filter { model -> model.name == 'srt_precast_k-9_n1663.Rdata' }
+            .ifEmpty { error 'MBv label transfer requires the PRECAST K=9, n1663 model.' }
+        TRANSFER_MBV(
+            file("${rDir}/05_clustering/Seurat/09_MBv_label-transfer.R",checkIfExists:true),
+            r_image, PROCESS_MBV_SEURAT.out.processed_mbv,
+            PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list,
+            mbv_precast,
+            file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true)
+        )
+        mbv_low_res = TRANSFER_MBV.out.low_res
+    }
+
     publish:
     // global tool
     color_palettes = CREATE_COLOR_PALETTES.out.palettes
@@ -218,7 +333,21 @@ workflow {
     precast_annotation_scores = ANNOT_PRECAST.out.cluster_scores
     precast_clusters = DOMAIN_SP_EXAMPLE.out.coldata
     precast_example_plot = DOMAIN_SP_EXAMPLE.out.plot
-    gene_rowdata = COMPILE_SVGS.out.rowdata
+    // clustering: Seurat
+    gene_rowdata = FILTER_MBV_GENES.out.rowdata
+    seurat_reference_control = szbd_control
+    seurat_reference_bipolar = szbd_bipolar
+    seurat_reference_combined = szbd_combined
+    seurat_referenced_filtered_nuclei = szbd_metadata
+    seurat_reference_filtered_features = szbd_filtered_features
+    seurat_processed_control = szbd_processed_control
+    seurat_control_umap = szbd_control_umap
+    seurat_processed_bipolar = szbd_processed_bipolar
+    seurat_bipolar_azimuth = szbd_bipolar_azimuth
+    seurat_bipolar_low_res = szbd_bipolar_low_res
+    seurat_bipolar_validation = szbd_bipolar_validation
+    seurat_processed_mbv = mbv_processed
+    seurat_mbv_low_res = mbv_low_res
 
     onComplete: // keep this as fail safe even though we now stop the reporter after assembling the nnSVG report
     stopNnsvgRunReporter(live_nnsvg_report)
@@ -288,7 +417,49 @@ output {
         path { "plots/${params.stage_subdir}/PRECAST" }
     }
 
+    // COMPREHENSIVE ROWDATA REFERENCE
     gene_rowdata {
         path { "processed-data/${params.stage_subdir}" }
+    }
+
+    // SEURAT LABEL TRANSFER
+    seurat_reference_control {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_reference_bipolar {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_reference_combined {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_referenced_filtered_nuclei {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_reference_filtered_features {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_processed_control {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_control_umap {
+        path { "plots/${params.stage_subdir}/Seurat" }
+    }
+    seurat_processed_bipolar {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_bipolar_azimuth {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_bipolar_low_res {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_bipolar_validation {
+        path { "plots/${params.stage_subdir}/Seurat" }
+    }
+    seurat_processed_mbv {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_mbv_low_res {
+        path { "processed-data/${params.stage_subdir}/Seurat" }
     }
 }

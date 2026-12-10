@@ -50,5 +50,6 @@ bd_query <- TransferData(anchorset = anchors, refdata = seu_con$seurat_low.res,
         dims = 1:30, k.weight=50)
 
 write.csv(bd_query, "results_label-transfer_ref-control_query-bipolar_low-res.csv", row.names=T)
-cat("Saved both label-transfer CSVs; anchors remain in the task work cache.\n")
-print(sessioninfo::session_info())
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

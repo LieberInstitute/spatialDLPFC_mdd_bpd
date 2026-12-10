@@ -1,9 +1,6 @@
 process PLOT_SZBD_CONTROL {
     label 'mbv_r'
     container r_image
-    cpus 1
-    memory '50 GB'
-    time '2h'
 
     input:
     path plotting_script

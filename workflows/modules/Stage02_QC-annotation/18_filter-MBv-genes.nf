@@ -1,9 +1,6 @@
 process FILTER_MBV_GENES {
     label 'mbv_r'
     container r_image
-    cpus 1
-    memory '10 GB'
-    time '8h'
 
     input:
     path filtering_script

@@ -1,9 +1,6 @@
 process PROCESS_SZBD_CONTROL {
     label 'mbv_r'
     container r_image
-    cpus 1
-    memory '150 GB'
-    time '24h'
 
     input:
     path processing_script

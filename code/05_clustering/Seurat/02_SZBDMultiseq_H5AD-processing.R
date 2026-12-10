@@ -199,3 +199,6 @@ save(seu_con, file="seurat_SZBDMultiseq_qc-filtered_control.Rdata")
 seu_bd = seu[,seu$Disorder=="Bipolar Disorder"]
 dim(seu_bd) # 29887 131600
 save(seu_bd, file="seurat_SZBDMultiseq_qc-filtered_bipolar.Rdata")
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

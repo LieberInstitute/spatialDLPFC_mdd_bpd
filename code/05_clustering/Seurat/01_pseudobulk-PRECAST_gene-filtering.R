@@ -86,3 +86,6 @@ if (!all(mbv_ids %in% normalize_id(rownames(rdata)))) {
 }
 rdata$MBv.filtered_genes <- normalize_id(rownames(rdata)) %in% mbv_ids[keep.genes]
 write.csv(rdata, basename(args[[4L]]), row.names=TRUE)
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

@@ -34,4 +34,6 @@ print(rasterize(p2+NoLegend(), layers="Point", dpi=300))
 print(rasterize(p2, layers="Point", dpi=300))
 invisible(dev.off())
 invisible(dev.off())
-cat("Saved control UMAP plots.\n")
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

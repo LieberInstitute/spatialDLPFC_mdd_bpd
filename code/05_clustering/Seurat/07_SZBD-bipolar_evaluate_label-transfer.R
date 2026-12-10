@@ -88,4 +88,5 @@ grid::grid.newpage()
 grid::grid.draw(phm2$gtable)
 dev.off()
 
-print(sessioninfo::session_info())
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))
