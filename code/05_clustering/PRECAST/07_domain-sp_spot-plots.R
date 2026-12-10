@@ -131,3 +131,6 @@ pdf(file="precast_k9_n1663_original-smoothed-domain-sp_spot-plot.pdf", width=6, 
 grid.arrange(rasterize(p1, dpi=300), rasterize(p2, dpi=300), rasterize(p3, dpi=300), ncol=3)
 dev.off()
 dev.off()
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

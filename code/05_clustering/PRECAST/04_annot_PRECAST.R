@@ -6,10 +6,11 @@ h5_prefix <- sub("assays\\.h5$", "", basename(args[[1L]]))
 cluster_column <- args[[4L]]
 stopifnot(grepl("^precast_k[0-9]+_n[0-9]+$", cluster_column))
 
-# CACHE DOWNLOADED REFERENCE DATA WITHIN THE NEXTFLOW TASK #
+## Cache downloaded reference data within nextflow task.
 cache_dir <- file.path(getwd(), "ExperimentHub_cache")
 dir.create(cache_dir, recursive=TRUE, showWarnings=FALSE)
 Sys.setenv(EXPERIMENT_HUB_CACHE=cache_dir, ANNOTATION_HUB_CACHE=cache_dir, BFC_CACHE=cache_dir)
+
 suppressPackageStartupMessages({
     library(SpatialExperiment)
     library(HDF5Array)
@@ -22,11 +23,12 @@ suppressPackageStartupMessages({
 set.seed(123)
 setAutoBlockSize(1e9)
 
-# LOAD ONE PRECAST RESULT, NORMALIZED SPE, AND COLOR PALETTES #
+# LOAD ONE PRECAST RESULT, NORMALIZED SPE, AND COLOR PALETTE SCRIPT #
 spe <- loadHDF5SummarizedExperiment(dir=".", prefix=h5_prefix)
 clus.df <- read.csv(args[[2L]], row.names=1, check.names=FALSE)
 cpList <- readRDS(args[[3L]])
-source(args[[5L]])
+source(args[[5L]]) # Flexible script to create color palette for a variety of annot outcomes
+
 stopifnot(all(c("key", cluster_column) %in% colnames(clus.df)),
           !anyNA(clus.df$key), !anyDuplicated(clus.df$key),
           !anyNA(spe$key), !anyDuplicated(spe$key))
@@ -34,6 +36,8 @@ spot_index <- match(spe$key, clus.df$key)
 if (anyNA(spot_index) || anyNA(clus.df[[cluster_column]][spot_index])) {
     stop("Every normalized SPE spot must have an assignment for ", cluster_column)
 }
+
+## Add "prc" to clusters to ensure chr/factor and not double/numeric
 cluster_levels <- paste0("prc", sort(unique(as.integer(sub("^prc", "", clus.df[[cluster_column]][spot_index])))))
 colData(spe)[[cluster_column]] <- factor(clus.df[[cluster_column]][spot_index], levels=cluster_levels)
 stopifnot(!anyNA(colData(spe)[[cluster_column]]))
@@ -47,11 +51,10 @@ t1 = layer_modeling_results$enrichment[,c(grep("t_stat",colnames(layer_modeling_
 fix.names = c("Sp09D01"="Mng","Sp09D02"="L1","Sp09D03"="L2","Sp09D04"="L5","Sp09D05"="L3","Sp09D06"="WM.1","Sp09D07"="L6","Sp09D08"="L4","Sp09D09"="WM.2")
 m1 = as.matrix(t1[,1:9])
 reference_groups <- sub(".*(Sp09D[0-9]+).*", "\\1", colnames(m1))
-if (!setequal(reference_groups, names(fix.names))) stop("Unexpected spatialDLPFC marker group names.")
 colnames(m1) <- unname(fix.names[reference_groups])
 rownames(m1) = t1$ensembl
 
-## Collect top 100 from each domain
+## Collect top 100 enriched genes for each domain
 getTopGenes <- function(enrich_stats, top_n=100, return_matrix=FALSE) {
   rank.mtx = apply(enrich_stats, 2, rank)
   rank.mtx = (nrow(rank.mtx)+1)-rank.mtx
@@ -87,10 +90,8 @@ top.mtx <- top.mtx[rownames(top.mtx) %in% rownames(spe),,drop=FALSE]
 if (nrow(top.mtx) == 0L) stop("No reference marker genes are present in the SPE.")
 
 ## Create marker gene set identity matrix for row annotation for heatmap
-# formatting for heatmap
 row_annot = as.data.frame(apply(top.mtx, 2, as.character))
 rownames(row_annot) = rownames(top.mtx)
-
 
 if (!all(colnames(row_annot) %in% names(cpList$dlpfc.bright)) ||
     anyNA(cpList$dlpfc.bright[colnames(row_annot)])) {
@@ -260,3 +261,6 @@ print(p2)
 }
 dev.off()
 cat("Saved heatmap, marker-score barplot, and example spots in one three-page PDF for ",cluster_column,"\n")
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

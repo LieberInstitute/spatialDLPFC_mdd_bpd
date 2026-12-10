@@ -30,7 +30,7 @@ if (anyNA(spot_index)) stop("Normalized SPE spots are missing from cluster metad
 
 # DEFINE SMOOTHING SENSITIVITIES FOR FIRST AND SECOND PASS # 
 
-#### Adaptive smoothing sensitivity was implemented to prioritize speckled domains and low UMI spots
+## Adaptive smoothing sensitivity was implemented to prioritize speckled domains and low UMI spots
 props_first <- c("GABA"=.05, "L1"=.8, "L2"=.8, "L3.4"=.8, "L5"=.8,
                  "L6"=.8, "low UMI"=.05, "Mng"=.8, "WM"=.4)
 props_second <- c("GABA"=.05, "L1"=.4, "L2"=.5, "L3.4"=.5, "L5"=.5,
@@ -65,4 +65,6 @@ for (sample_id in unique(spe$sample_id)) {
 
 print(table(clus.df[[smoothed_column]], useNA="ifany"))
 write.csv(clus.df, "colData_clusters.csv", row.names=TRUE)
-cat("Saved updated colData to: colData_clusters.csv\n")
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

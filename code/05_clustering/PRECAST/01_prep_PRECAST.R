@@ -7,13 +7,10 @@ sample_spe_dir <- args[[2L]]
 
 suppressPackageStartupMessages({
     library(SpatialExperiment)
-    #library(HDF5Array)
-    #library(DelayedArray)
     library(Matrix)
     library(Seurat)
 })
 set.seed(123)
-#setAutoBlockSize(1e9)
 
 
 # LOAD SVG GENE LIST AND IDENTIFY PER-SAMPLE SPE OBJECTS #
@@ -41,19 +38,15 @@ for (sample_id in names(sampleList)) {
 
     ## Subset to SVGs
     tmp <- tmp[gene_ids,]
-    ## Realize counts matrix in memory
-    sparse_counts <- as(counts(tmp), "dgCMatrix")
 
     ## Prep colData/metadata
     cdata <- as.data.frame(colData(tmp))
-    rownames(cdata) <- cdata$key
-    colnames(sparse_counts) <- cdata$key
     #### Required naming by PRECAST
     cdata$col <- cdata$array_col
     cdata$row <- cdata$array_row
 
     ## Set as part of Seurat object list 
-    srt.sets[[sample_id]] <- CreateSeuratObject(counts=sparse_counts, assay="RNA",
+    srt.sets[[sample_id]] <- CreateSeuratObject(counts=counts(tmp), assay="RNA",
                                               meta.data=cdata, min.features=0, min.cells=0)
 }
 
@@ -63,3 +56,6 @@ for (sample_id in names(sampleList)) {
 output_file <- paste0("srt-list_spe_n", length(geneList$qual_genes), "_counts.Rdata")
 save(srt.sets, file=output_file)
 cat("Saved", length(srt.sets), "sample objects to", output_file, "\n")
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

@@ -33,4 +33,3 @@ for (cluster_column in cluster_columns) {
     clus.df[[annotation_column]] <- factor(labels,levels=unique(result$annotation))
 }
 write.csv(clus.df,"colData_clusters.csv",row.names=TRUE)
-cat("Collected annotations for",length(cluster_columns),"PRECAST results.\n")

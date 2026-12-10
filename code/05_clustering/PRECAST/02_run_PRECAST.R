@@ -44,3 +44,6 @@ PRECASTObj <- SelectModel(PRECASTObj, criteria="MBIC")
 seuInt <- IntegrateSpaData(PRECASTObj, species = "Human")
 
 save(seuInt, file=paste0("srt_precast_k-", k_clusters, "_n", length(gene_ids), ".Rdata"))
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))

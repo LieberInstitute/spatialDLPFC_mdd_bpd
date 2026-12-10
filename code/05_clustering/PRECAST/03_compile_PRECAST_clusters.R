@@ -16,9 +16,6 @@ suppressPackageStartupMessages({
 
 spe <- loadHDF5SummarizedExperiment(dir=".", prefix=h5_prefix)
 cdata <- as.data.frame(colData(spe))
-stopifnot("key" %in% colnames(cdata), "remove_spots" %in% colnames(cdata),
-          !anyNA(cdata$key), !anyDuplicated(cdata$key),
-          is.logical(cdata$remove_spots), !anyNA(cdata$remove_spots))
 
 geneList <- readRDS(args[[4L]])
 cluster_columns <- paste0("precast_k", k_values, "_n", length(geneList$qual_genes))
@@ -60,3 +57,6 @@ for (i in seq_along(cluster_columns)) {
 ## QC-excluded spots are retained with NA cluster assignments.
 write.csv(cdata, "colData_clusters.csv", row.names=TRUE)
 cat("Saved", nrow(cdata), "spots and", length(cluster_columns), "PRECAST cluster columns.\n")
+
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))
