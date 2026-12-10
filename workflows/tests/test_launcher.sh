@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=MBv-seurat
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=4G
+#SBATCH --mem=16G
 #SBATCH --time=24:00:00
 #SBATCH --output=.nextflow/logs/test_%x-%j.log
 
