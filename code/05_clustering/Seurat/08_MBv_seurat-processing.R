@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args) != 2L) {
-    stop("Usage: Rscript 08_MBv_seurat-processing.R <assay_h5> <rowdata_csv>")
+if (length(args) != 3L) {
+    stop("Usage: Rscript 08_MBv_seurat-processing.R <assay_h5> <rowdata_csv> <szbd_filtered_features>")
 }
 h5_prefix <- sub("assays\\.h5$","",basename(args[[1L]]))
 
@@ -27,7 +27,15 @@ stopifnot(!anyNA(gene_ids), !anyDuplicated(gene_ids), all(nzchar(gene_ids)))
 gene_index <- match(normalize_id(rownames(spe)),gene_ids)
 if (anyNA(gene_index)) stop("Normalized SPE genes are missing from the rowData CSV.")
 keep.genes <- rdata$MBv.filtered_genes[gene_index]
-if (!any(keep.genes)) stop("No MBv genes pass MBv.filtered_genes.")
+szbd_features <- read.csv(args[[3L]],check.names=FALSE)
+stopifnot("featureid" %in% colnames(szbd_features))
+szbd_ids <- normalize_id(szbd_features$featureid)
+stopifnot(!anyNA(szbd_ids),all(nzchar(szbd_ids)))
+mbv_gene_count <- sum(keep.genes)
+keep.genes <- keep.genes & normalize_id(rownames(spe)) %in% szbd_ids
+if (!any(keep.genes)) stop("No MBv-filtered genes overlap the SZBD filtered features.")
+cat("Keeping",sum(keep.genes),"of",mbv_gene_count,
+    "MBv-filtered genes after intersecting with SZBD filtered features.\n")
 
 ## Preserve SPE feature and spot order; rowData also contains excluded genes.
 spe <- spe[keep.genes,]

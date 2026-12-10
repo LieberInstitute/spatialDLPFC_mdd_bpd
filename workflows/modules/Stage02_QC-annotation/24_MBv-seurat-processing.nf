@@ -10,6 +10,7 @@ process PROCESS_MBV_SEURAT {
     val r_image
     tuple path(assay_h5), path(se_rds)
     path rowdata_csv
+    path szbd_filtered_features
 
     output:
     path 'seurat_MBv_processed-SCT.Rdata', emit: processed_mbv
@@ -17,6 +18,6 @@ process PROCESS_MBV_SEURAT {
     script:
     """
     export TMPDIR=\$PWD
-    Rscript --vanilla "$processing_script" "$assay_h5" "$rowdata_csv"
+    Rscript --vanilla "$processing_script" "$assay_h5" "$rowdata_csv" "$szbd_filtered_features"
     """
 }
