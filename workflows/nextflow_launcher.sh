@@ -26,5 +26,5 @@ nextflow run workflows/Stage02_QC-annotation.nf \
     -profile apptainer \
     -params-file nextflow.yaml \
     --spe_dir processed-data/Stage01_create-spe \
-    -with-report workflows/reports/Stage02_apptainer-full-report.html
-#    -resume
+    -with-report workflows/reports/Stage02_apptainer-full-report.html \
+    -resume 4345d6da-443c-4d2a-9721-2627bcc7c2ef
