@@ -24,6 +24,8 @@ include { TRANSFER_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/22_SZBD-
 include { VALIDATE_SZBD_BIPOLAR_TRANSFER } from './modules/Stage02_QC-annotation/23_SZBD-bipolar-validate-label-transfer.nf'
 include { PROCESS_MBV_SEURAT } from './modules/Stage02_QC-annotation/24_MBv-seurat-processing.nf'
 include { TRANSFER_MBV } from './modules/Stage02_QC-annotation/25_MBv-label-transfer.nf'
+include { EVALUATE_MBV_TRANSFER } from './modules/Stage02_QC-annotation/26_MBv-evaluate-label-transfer.nf'
+include { DOMAIN_CT_PLOTS } from './modules/Stage02_QC-annotation/27_MBv-label-transfer-plots.nf'
 include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_QC-annotation/nnSVG-live-report.nf'
 
 
@@ -111,6 +113,7 @@ workflow {
     szbd_bipolar_validation = channel.empty()
     mbv_processed = channel.empty()
     mbv_low_res = channel.empty()
+    mbv_transfer_plots = channel.empty()
     if (use_synapse_reference) {
         PROCESS_SZBD_H5AD(
             file("${rDir}/05_clustering/Seurat/02_SZBDMultiseq_H5AD-processing.R",checkIfExists:true),
@@ -250,6 +253,8 @@ workflow {
         CREATE_COLOR_PALETTES.out.palettes
     )
 
+    final_clusters = DOMAIN_SP_EXAMPLE.out.coldata
+
     // Document MBv gene-filter membership to the comprehensive rowData table (even if Ruzicka SZBD not available)
     FILTER_MBV_GENES(
         file("${rDir}/05_clustering/Seurat/01_pseudobulk-PRECAST_gene-filtering.R",checkIfExists:true),
@@ -307,6 +312,18 @@ workflow {
             file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true)
         )
         mbv_low_res = TRANSFER_MBV.out.low_res
+        EVALUATE_MBV_TRANSFER(
+            file("${rDir}/05_clustering/Seurat/10_MBv_evaluate_label-transfer.R",checkIfExists:true),
+            r_image, DOMAIN_SP_EXAMPLE.out.coldata, TRANSFER_MBV.out.low_res
+        )
+        final_clusters = EVALUATE_MBV_TRANSFER.out.coldata
+        DOMAIN_CT_PLOTS(
+            file("${rDir}/05_clustering/Seurat/11_domain-ct_plots.R",checkIfExists:true),
+            r_image, EVALUATE_MBV_TRANSFER.out.coldata, TRANSFER_MBV.out.low_res,
+            CREATE_COLOR_PALETTES.out.palettes, NORMALIZATION.out.spe_files
+        )
+        mbv_transfer_plots = DOMAIN_CT_PLOTS.out.example_plot
+            .mix(DOMAIN_CT_PLOTS.out.low_umi_plot, DOMAIN_CT_PLOTS.out.prediction_plot)
     }
 
     publish:
@@ -331,7 +348,7 @@ workflow {
     precast_integrated = RUN_PRECAST.out.integrated_seurat
     precast_annotation_plots = ANNOT_PRECAST.out.plots
     precast_annotation_scores = ANNOT_PRECAST.out.cluster_scores
-    precast_clusters = DOMAIN_SP_EXAMPLE.out.coldata
+    precast_clusters = final_clusters
     precast_example_plot = DOMAIN_SP_EXAMPLE.out.plot
     // clustering: Seurat
     gene_rowdata = FILTER_MBV_GENES.out.rowdata
@@ -348,6 +365,7 @@ workflow {
     seurat_bipolar_validation = szbd_bipolar_validation
     seurat_processed_mbv = mbv_processed
     seurat_mbv_low_res = mbv_low_res
+    seurat_domain_ct_plots = mbv_transfer_plots
 
     onComplete: // keep this as fail safe even though we now stop the reporter after assembling the nnSVG report
     stopNnsvgRunReporter(live_nnsvg_report)
@@ -461,5 +479,8 @@ output {
     }
     seurat_mbv_low_res {
         path { "processed-data/${params.stage_subdir}/Seurat" }
+    }
+    seurat_domain_ct_plots {
+        path { "plots/${params.stage_subdir}/Seurat" }
     }
 }
