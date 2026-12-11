@@ -13,7 +13,6 @@ process DOMAIN_CT_PLOTS {
     output:
     path 'MBv-label-transfer_original-merged-domain-ct_spot-plot.pdf', optional: true, emit: example_plot
     path 'MBv-label-transfer_low-UMI-proportion.pdf', emit: low_umi_plot
-    path 'domain-SP-CT_compare_count-prediction-score_dotplot.pdf', emit: prediction_plot
 
     script:
     """

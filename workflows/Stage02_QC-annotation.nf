@@ -25,7 +25,13 @@ include { VALIDATE_SZBD_BIPOLAR_TRANSFER } from './modules/Stage02_QC-annotation
 include { PROCESS_MBV_SEURAT } from './modules/Stage02_QC-annotation/24_MBv-seurat-processing.nf'
 include { TRANSFER_MBV } from './modules/Stage02_QC-annotation/25_MBv-label-transfer.nf'
 include { EVALUATE_MBV_TRANSFER } from './modules/Stage02_QC-annotation/26_MBv-evaluate-label-transfer.nf'
-include { DOMAIN_CT_PLOTS } from './modules/Stage02_QC-annotation/27_MBv-label-transfer-plots.nf'
+include { DOMAIN_CT_PLOTS } from './modules/Stage02_QC-annotation/27_domain-ct_spot-plots.nf'
+include { UPDATE_DOMAIN_LABELS } from './modules/Stage02_QC-annotation/28_update-domain-labels.nf'
+include { PLOT_SAMUI_SPOTS } from './modules/Stage02_QC-annotation/plot_samui_spot-plots.nf'
+include { PLOT_DOMAIN_SPOTS } from './modules/Stage02_QC-annotation/plot_small_spot-plots.nf'
+include { PLOT_DOMAIN_OUTLINE_FILL } from './modules/Stage02_QC-annotation/plot_domain-comparison_outline-fill_spot-plots.nf'
+include { COMPARE_DOMAIN_SP_CT } from './modules/Stage02_QC-annotation/29_domain-sp-ct-comparisons.nf'
+include { PLOT_DOMAIN_MARKER_DOTPLOT } from './modules/Stage02_QC-annotation/plot_dlpfc-genes_dotplot.nf'
 include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_QC-annotation/nnSVG-live-report.nf'
 
 
@@ -83,7 +89,7 @@ workflow {
     }
     log.info(use_synapse_reference
         ? 'Domain-CT source: downloaded Synapse reference; preparing SZBDMulti-Seq.'
-        : 'Domain-CT source: published GEO labels selected; Seurat reference processing skipped. The GEO import step is not implemented yet.')
+        : 'Domain-CT source: published GEO labels selected; Seurat reference processing skipped; published Domain-CT labels will be loaded into the normalized SPE.')
 
     live_nnsvg_report = workflow.preview ? null : startNnsvgRunReporter(
         "${workflow.outputDir}/processed-data/${params.stage_subdir}/nnSVG_run_specifics.csv",
@@ -114,6 +120,7 @@ workflow {
     mbv_processed = channel.empty()
     mbv_low_res = channel.empty()
     mbv_transfer_plots = channel.empty()
+    mbv_comparison_plots = channel.empty()
     if (use_synapse_reference) {
         PROCESS_SZBD_H5AD(
             file("${rDir}/05_clustering/Seurat/02_SZBDMultiseq_H5AD-processing.R",checkIfExists:true),
@@ -318,13 +325,45 @@ workflow {
         )
         final_clusters = EVALUATE_MBV_TRANSFER.out.coldata
         DOMAIN_CT_PLOTS(
-            file("${rDir}/05_clustering/Seurat/11_domain-ct_plots.R",checkIfExists:true),
+            file("${rDir}/05_clustering/Seurat/11_domain-ct_spot-plots.R",checkIfExists:true),
             r_image, EVALUATE_MBV_TRANSFER.out.coldata, TRANSFER_MBV.out.low_res,
             CREATE_COLOR_PALETTES.out.palettes, NORMALIZATION.out.spe_files
         )
         mbv_transfer_plots = DOMAIN_CT_PLOTS.out.example_plot
-            .mix(DOMAIN_CT_PLOTS.out.low_umi_plot, DOMAIN_CT_PLOTS.out.prediction_plot)
+            .mix(DOMAIN_CT_PLOTS.out.low_umi_plot)
+        COMPARE_DOMAIN_SP_CT(
+            file("${rDir}/05_clustering/Seurat/12_domain-sp-ct_comparisons.R",checkIfExists:true),
+            r_image, EVALUATE_MBV_TRANSFER.out.coldata, TRANSFER_MBV.out.low_res,
+            CREATE_COLOR_PALETTES.out.palettes
+        )
+        mbv_comparison_plots = COMPARE_DOMAIN_SP_CT.out.sankey
+            .mix(COMPARE_DOMAIN_SP_CT.out.prediction_plot)
     }
+
+    // Both reference paths converge here; PRECAST labels always come from the cluster CSV.
+    UPDATE_DOMAIN_LABELS(
+        file("${rDir}/05_clustering/01_update-domain-labels.R",checkIfExists:true),
+        r_image, params.n_samples, NORMALIZATION.out.spe_files, final_clusters,
+        use_synapse_reference ? 'reference' : 'published'
+    )
+
+    // Independent publication plots use the final SPE in either reference mode.
+    PLOT_SAMUI_SPOTS(
+        file("${rDir}/05_clustering/plot_samui_spot-plots.R",checkIfExists:true),
+        r_image, UPDATE_DOMAIN_LABELS.out.spe_files, CREATE_COLOR_PALETTES.out.palettes
+    )
+    PLOT_DOMAIN_SPOTS(
+        file("${rDir}/05_clustering/plot_small_spot-plots.R",checkIfExists:true),
+        r_image, UPDATE_DOMAIN_LABELS.out.spe_files, CREATE_COLOR_PALETTES.out.palettes
+    )
+    PLOT_DOMAIN_OUTLINE_FILL(
+        file("${rDir}/05_clustering/plot_domain-comparison_outline-fill_spot-plots.R",checkIfExists:true),
+        r_image, UPDATE_DOMAIN_LABELS.out.spe_files, CREATE_COLOR_PALETTES.out.palettes
+    )
+    PLOT_DOMAIN_MARKER_DOTPLOT(
+        file("${rDir}/05_clustering/plot_dlpfc-genes_dotplot.R",checkIfExists:true),
+        r_image, UPDATE_DOMAIN_LABELS.out.spe_files, CREATE_COLOR_PALETTES.out.palettes
+    )
 
     publish:
     // global tool
@@ -336,7 +375,7 @@ workflow {
     qc_comparison = ACTUALIZE_QC_FILTERS.out.comparison
     qc_spe = ACTUALIZE_QC_FILTERS.out.spe_files
     // normalization
-    normalized_spe = NORMALIZATION.out.spe_files
+    normalized_spe = UPDATE_DOMAIN_LABELS.out.spe_files
     // feature selection
     per_sample_spe = NNSVG_PREP.out.sample_spe
     nnsvg_results = NNSVG_PER_SAMPLE.out.svg_results
@@ -366,6 +405,13 @@ workflow {
     seurat_processed_mbv = mbv_processed
     seurat_mbv_low_res = mbv_low_res
     seurat_domain_ct_plots = mbv_transfer_plots
+    seurat_domain_comparison_plots = mbv_comparison_plots
+
+    // Final domain-annotation plots
+    domain_samui_plots = PLOT_SAMUI_SPOTS.out.domain_sp.mix(PLOT_SAMUI_SPOTS.out.domain_ct)
+    domain_spot_plots = PLOT_DOMAIN_SPOTS.out.plot
+    domain_outline_fill = PLOT_DOMAIN_OUTLINE_FILL.out.plot
+    domain_marker_dotplot = PLOT_DOMAIN_MARKER_DOTPLOT.out.plot
 
     onComplete: // keep this as fail safe even though we now stop the reporter after assembling the nnSVG report
     stopNnsvgRunReporter(live_nnsvg_report)
@@ -483,4 +529,21 @@ output {
     seurat_domain_ct_plots {
         path { "plots/${params.stage_subdir}/Seurat" }
     }
+    seurat_domain_comparison_plots {
+        path { "plots/${params.stage_subdir}" }
+    }
+    // FINAL DOMAIN ANNOTATIONS
+    domain_samui_plots {
+        path { "plots/${params.stage_subdir}" }
+    }
+    domain_spot_plots {
+        path { "plots/${params.stage_subdir}" }
+    }
+    domain_outline_fill {
+        path { "plots/${params.stage_subdir}" }
+    }
+    domain_marker_dotplot {
+        path { "plots/${params.stage_subdir}" }
+    }
+
 }

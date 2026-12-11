@@ -1,6 +1,10 @@
+# These plots belong inside the Seurat/Synapse conditional workflow.
+# The spot plots require unmerged MBv label-transfer results.
+# These inputs are not available from the public GSE333974 supplementary observations.
+
 args <- commandArgs(trailingOnly=TRUE)
 if (length(args) != 4L) {
-    stop("Usage: Rscript 11_domain-ct_plots.R <cluster_coldata> <transfer_results> <color_palettes> <assay_h5>")
+    stop("Usage: Rscript 11_domain-ct_spot-plots.R <cluster_coldata> <transfer_results> <color_palettes> <assay_h5>")
 }
 h5_prefix <- sub("assays\\.h5$", "", basename(args[[4L]]))
 
@@ -17,14 +21,13 @@ suppressPackageStartupMessages({
 set.seed(123)
 
 
-# LOAD UPDATED CLUSTER ANNOTATIONS, PREDICTION SCORES, AND PALETTES #
+# LOAD UPDATED CLUSTER ANNOTATIONS, UNMERGED TRANSFER RESULTS, AND PALETTES #
 
 clus.df <- read.csv(args[[1L]],row.names=1,check.names=FALSE)
 mbv.results <- read.csv(args[[2L]],row.names=1,check.names=FALSE)
 cpList <- readRDS(args[[3L]])
 stopifnot(all(c("key","domain_sp","domain_ct","seurat_low.res","precast_k9_n1663_f") %in% colnames(clus.df)),
-          setequal(rownames(mbv.results),clus.df$key[!clus.df$remove_spots]),
-          is.numeric(mbv.results$prediction.score.max))
+          setequal(rownames(mbv.results),clus.df$key[!clus.df$remove_spots]))
 ## CSV loading drops factor levels; restore the biological plotting order.
 clus.df$domain_ct <- factor(clus.df$domain_ct,
     levels=c("M.V","Ast","L2.3","L4","Inb","L5","L6","Olg"))
@@ -33,8 +36,6 @@ clus.df$domain_ct <- factor(clus.df$domain_ct,
 # PREPARE QC-RETAINED SPOTS FOR PLOTTING #
 
 plot.df <- clus.df[!clus.df$remove_spots,,drop=FALSE]
-plot.df$prediction.score.max <- mbv.results$prediction.score.max[
-    match(plot.df$key,rownames(mbv.results))]
 if (anyNA(plot.df$domain_ct)) stop("Unexpected transferred label in QC-retained spots.")
 
 spe <- loadHDF5SummarizedExperiment(dir=dirname(args[[4L]]), prefix=h5_prefix)
@@ -85,35 +86,6 @@ p <- ggplot(filter(plot.df,precast_k9_n1663_f=="low UMI"),
 print(p)
 dev.off()
 
-
-# DOMAIN-SP AND DOMAIN-CT AGREEMENT AND PREDICTION SCORES #
-
-## Combine the dropped PRECAST categories, matching the Figure 1H reference.
-plot.df$domain_sp_plot <- factor(as.character(plot.df$domain_sp),
-    levels=c("L1","L2","L3.4","L5","L6","WM",
-             "dropped.Mng","dropped.GABA","dropped.lowUMI"),
-    labels=c("L1","L2","L3.4","L5","L6","WM","dropped","dropped","dropped"))
-if (anyNA(plot.df$domain_sp_plot)) stop("Unexpected Domain-SP label in QC-retained spots.")
-spots.df <- group_by(plot.df,domain_sp_plot,domain_ct) %>%
-    summarise(n=n(),avg.score=mean(prediction.score.max),.groups="drop") %>%
-    mutate(domain_sp_plot=factor(domain_sp_plot,levels=rev(levels(plot.df$domain_sp_plot))))
-pdf(file="domain-SP-CT_compare_count-prediction-score_dotplot.pdf",
-    width=3.4, height=3)
-p <- ggplot(spots.df,aes(x=domain_ct,y=domain_sp_plot,size=n,color=avg.score)) +
-    geom_point() +
-    scale_color_gradientn("Avg. Seurat\nprediction\nscore",
-        colors=c("white",RColorBrewer::brewer.pal(n=5,"Greys")), limits=c(0,1)) +
-    scale_size("# spots",range=c(0,6),breaks=c(10,30,50)*1000,
-        labels=function(x) paste0(x/1000,"k")) +
-    scale_y_discrete("Domain-SP") +
-    labs(title="Spot-level annotation",x="Domain-CT") +
-    theme_minimal() + theme(panel.grid=element_blank(),aspect.ratio=1,
-        legend.key.size=grid::unit(10,"pt"),legend.title=element_text(size=8),
-        legend.text=element_text(size=7),plot.title=element_text(size=10),
-        plot.subtitle=element_text(size=8),
-        axis.text.x=element_text(angle=90,hjust=1,vjust=.5))
-print(p)
-dev.off()
 
 cat("\nReproducibility information:\n\n")
 print(sessioninfo::session_info(info = c("platform", "packages", "external")))
