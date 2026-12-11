@@ -252,13 +252,11 @@ monitoring artifact, rather than a process output to use as downstream input.
 
 **Stage02_QC-annotation**
 - make QC specific readme: explain ignore_edge_samples and n=120 vs n=119 differences?
-- QC pdf edge check and 2 sample handling
 - make sure different seed is well enough explained (nnSVG)
 - Once nextflow update is complete and the MBv_n119_observations.csv.gz is updated for the last time (Vasc -> Mng), 
 remove soft name matching in `code/05_clustering/PRECAST/06_domain-spe_spot-plots.R`
 - after executing seurat steps, check actual memory usage and adjust slurm memory requests if needed
 - **parameterize features used for anchors to address reviewer question about SVGs**
-- go back and separate PRECAST updates to colData from plots (separate scripts). This will require a re-run of all seurat steps (due to re-compilation of colData_clusters.csv input, but it will be worth it in the end I think)
 - update README to be clear about synapse reference options
 
 **Stage04_dx-sex-DE**
