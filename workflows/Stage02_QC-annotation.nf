@@ -18,6 +18,7 @@ include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/15_SZBDMulti
 include { FILTER_MBV_GENES } from './modules/Stage02_QC-annotation/16_filter-MBv-genes.nf'
 include { PROCESS_SZBD_CONTROL } from './modules/Stage02_QC-annotation/17_SZBD-control-seurat-processing.nf'
 include { PROCESS_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/18_SZBD-bipolar-seurat-processing.nf'
+include { FIND_SZBD_BIPOLAR_ANCHORS } from './modules/Stage02_QC-annotation/19_SZBD-bipolar-transfer-anchors.nf'
 include { TRANSFER_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/19_SZBD-bipolar-label-transfer.nf'
 include { PROCESS_MBV_SEURAT } from './modules/Stage02_QC-annotation/20_MBv-seurat-processing.nf'
 include { TRANSFER_MBV } from './modules/Stage02_QC-annotation/21_MBv-label-transfer.nf'
@@ -57,6 +58,7 @@ params {
     stage_subdir: String = 'Stage02_QC-annotation'
     ignore_edge_samples: List // pull from YAML
     keep_generated_qc: Boolean // pull from YAML
+    anchor_genes: String = 'svg' // svg or seurat_default for SZBD bipolar anchors
     annotation_mode: String = 'rebuild' // rebuild or published; pull from YAML
     k_clusters: List // pull from YAML
     domain_ct_source: String // auto, reference, or published; pull from YAML
@@ -85,6 +87,9 @@ workflow {
         error 'Set annotation_mode to rebuild or published.'
     }
     rebuild_annotations = params.annotation_mode == 'rebuild'
+    if (!(params.anchor_genes in ['svg', 'seurat_default'])) {
+        error 'Set anchor_genes to svg or seurat_default.'
+    }
 
     if (rebuild_annotations && (!params.k_clusters || params.k_clusters.any { k -> !(k instanceof Number) || k < 2 || k != Math.floor(k.doubleValue()) } ||
         params.k_clusters.unique(false).size() != params.k_clusters.size())) {
@@ -333,11 +338,19 @@ workflow {
                 r_image, PROCESS_SZBD_H5AD.out.bipolar, FILTER_MBV_GENES.out.rowdata
             )
             szbd_processed_bipolar = PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar
-            TRANSFER_SZBD_BIPOLAR(
-                file("${rDir}/05_clustering/Seurat/05_SZBD-bipolar_label-transfer.R",checkIfExists:true),
+            FIND_SZBD_BIPOLAR_ANCHORS(
+                file("${rDir}/05_clustering/Seurat/05_SZBD-bipolar_transfer-anchors.R",checkIfExists:true),
                 r_image, PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar,
-                PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list,
-                file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true),
+                PROCESS_SZBD_CONTROL.out.szbd_processed_control,
+                params.anchor_genes == 'svg' ? COMPILE_SVGS.out.gene_list : channel.value([]),
+                params.anchor_genes == 'svg'
+                    ? file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true) : [],
+                params.anchor_genes
+            )
+            TRANSFER_SZBD_BIPOLAR(
+                file("${rDir}/05_clustering/Seurat/06_SZBD-bipolar_label-transfer.R",checkIfExists:true),
+                r_image, PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar,
+                PROCESS_SZBD_CONTROL.out.szbd_processed_control, FIND_SZBD_BIPOLAR_ANCHORS.out.anchors,
                 PROCESS_SZBD_H5AD.out.metadata_csvs
             )
             szbd_bipolar_azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
