@@ -1,9 +1,10 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args) != 3L) {
-    stop("Usage: Rscript 01_update-domain-labels.R <assay_h5> <cluster_coldata> <domain_ct_source>")
+if (length(args) != 4L) {
+    stop("Usage: Rscript 01_update-domain-labels.R <assay_h5> <cluster_coldata> <domain_ct_source> <annotation_mode>")
 }
 h5_prefix <- sub("assays\\.h5$", "", basename(args[[1L]]))
 domain_ct_source <- args[[3L]]
+annotation_mode <- args[[4L]]
 
 suppressPackageStartupMessages({
     library(SpatialExperiment)
@@ -29,9 +30,11 @@ spe$domain_sp <- factor(domain_sp,levels=c("L1","L2","L3.4","L5","L6","WM"))
 
 # ADD DOMAIN-CT LABELS FROM THE RESOLVED SOURCE #
 
-if (domain_ct_source == "reference") {
+if (annotation_mode == "published" || domain_ct_source == "reference") {
     spe$domain_ct <- clus.df$domain_ct
-    domain_ct_reference <- "Ruzicka SZBDMulti-Seq label transfer; colData_clusters.csv"
+    domain_ct_reference <- if (annotation_mode=="published") {
+        "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE333nnn/GSE333974/suppl/GSE333974_MBv_n119_observations.csv.gz"
+    } else "Ruzicka SZBDMulti-Seq label transfer; colData_clusters.csv"
 } else if (domain_ct_source == "published") {
     tmp_dir <- tempfile("geodom",tmpdir=tempdir())
     dir.create(tmp_dir,showWarnings=FALSE)
@@ -56,6 +59,9 @@ if (domain_ct_source == "reference") {
 spe$domain_ct <- factor(spe$domain_ct,
     levels=c("M.V","Ast","L2.3","L4","Inb","L5","L6","Olg"))
 stopifnot(!anyNA(spe$domain_ct))
+metadata(spe)$annotation_mode <- annotation_mode
+metadata(spe)$domain_sp_source <- if (annotation_mode=="published") "published" else "rebuild"
+metadata(spe)$domain_sp_reference <- if (annotation_mode=="published") domain_ct_reference else "PRECAST; colData_clusters.csv"
 metadata(spe)$domain_ct_source <- domain_ct_source
 metadata(spe)$domain_ct_reference <- domain_ct_reference
 

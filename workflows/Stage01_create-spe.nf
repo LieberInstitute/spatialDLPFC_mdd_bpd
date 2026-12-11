@@ -17,6 +17,7 @@ params {
     geo_archive_resolve_ip: String = '' // provide manually if needed
     reference_gtf: String = '' // pull from YAML
     // downstream module-specific parameters declated in shared YAML
+    annotation_mode: String = 'rebuild' // declared in shared YAML for Stage02
     k_clusters: List // declared in shared YAML for Stage02
     domain_ct_source: String // declared in shared YAML for Stage02
     synapse_reference_file: String // declared in shared YAML for Stage02

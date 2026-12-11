@@ -32,6 +32,7 @@ include { PLOT_DOMAIN_SPOTS } from './modules/Stage02_QC-annotation/plot_small_s
 include { PLOT_DOMAIN_OUTLINE_FILL } from './modules/Stage02_QC-annotation/plot_domain-comparison_outline-fill_spot-plots.nf'
 include { COMPARE_DOMAIN_SP_CT } from './modules/Stage02_QC-annotation/29_domain-sp-ct-comparisons.nf'
 include { PLOT_DOMAIN_MARKER_DOTPLOT } from './modules/Stage02_QC-annotation/plot_dlpfc-genes_dotplot.nf'
+include { IMPORT_PUBLISHED_ANNOTATIONS } from './modules/Stage02_QC-annotation/published_annotations.nf'
 include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_QC-annotation/nnSVG-live-report.nf'
 
 
@@ -48,6 +49,7 @@ params {
     stage_subdir: String = 'Stage02_QC-annotation'
     ignore_edge_samples: List // pull from YAML
     keep_generated_qc: Boolean // pull from YAML
+    annotation_mode: String = 'rebuild' // rebuild or published; pull from YAML
     k_clusters: List // pull from YAML
     domain_ct_source: String // auto, reference, or published; pull from YAML
     synapse_reference_file: String // optional downloaded reference; pull from YAML
@@ -68,8 +70,13 @@ workflow {
     }
     r_image = "file://${params.r_apptainer_image}"
 
-    if (!params.k_clusters || params.k_clusters.any { k -> !(k instanceof Number) || k < 2 || k != Math.floor(k.doubleValue()) } ||
-        params.k_clusters.unique(false).size() != params.k_clusters.size()) {
+    if (!(params.annotation_mode in ['rebuild', 'published'])) {
+        error 'Set annotation_mode to rebuild or published.'
+    }
+    rebuild_annotations = params.annotation_mode == 'rebuild'
+
+    if (rebuild_annotations && (!params.k_clusters || params.k_clusters.any { k -> !(k instanceof Number) || k < 2 || k != Math.floor(k.doubleValue()) } ||
+        params.k_clusters.unique(false).size() != params.k_clusters.size())) {
         error 'Set k_clusters in YAML to a nonempty list of distinct integers >= 2 (e.g. [5, 7, 9]).'
     }
 
@@ -80,18 +87,20 @@ workflow {
     reference_h5ad = params.synapse_reference_file
         ? file(params.synapse_reference_file, glob: false) : null
     reference_exists = reference_h5ad != null && reference_h5ad.exists()
-    use_synapse_reference = params.domain_ct_source != 'published' && reference_exists
-    if (params.domain_ct_source == 'reference' && !reference_exists) {
+    use_synapse_reference = rebuild_annotations && params.domain_ct_source != 'published' && reference_exists
+    if (rebuild_annotations && params.domain_ct_source == 'reference' && !reference_exists) {
         error 'domain_ct_source=reference requires an existing synapse_reference_file.'
     }
     if (use_synapse_reference && (!reference_h5ad.isFile() || !reference_h5ad.canRead())) {
         error 'The supplied Synapse reference must be a readable file.'
     }
-    log.info(use_synapse_reference
+    log.info(!rebuild_annotations
+        ? 'Annotation mode: published; importing Domain-SP, Domain-CT, and SVG membership from GEO.'
+        : use_synapse_reference
         ? 'Domain-CT source: downloaded Synapse reference; preparing SZBDMulti-Seq.'
         : 'Domain-CT source: published GEO labels selected; Seurat reference processing skipped; published Domain-CT labels will be loaded into the normalized SPE.')
 
-    live_nnsvg_report = workflow.preview ? null : startNnsvgRunReporter(
+    live_nnsvg_report = (workflow.preview || !rebuild_annotations) ? null : startNnsvgRunReporter(
         "${workflow.outputDir}/processed-data/${params.stage_subdir}/nnSVG_run_specifics.csv",
         params.task_trace_file, params.container_runtime == 'apptainer'
     )
@@ -176,175 +185,210 @@ workflow {
         ACTUALIZE_QC_FILTERS.out.spe_files, ACTUALIZE_QC_FILTERS.out.coldata
     )
 
-    NNSVG_PREP(
-        file("${rDir}/04_feature_selection/02_nnSVG-prep.R", checkIfExists: true),
-        r_image, NORMALIZATION.out.spe_files
-    )
+    // Rebuild-only outputs stay empty when published annotations are selected.
+    per_sample_spe_out = channel.empty()
+    nnsvg_results_out = channel.empty()
+    nnsvg_report_out = channel.empty()
+    svg_gene_list_out = channel.empty()
+    svg_plots_out = channel.empty()
+    precast_input_out = channel.empty()
+    precast_integrated_out = channel.empty()
+    precast_plots_out = channel.empty()
+    precast_scores_out = channel.empty()
+    precast_example_out = channel.empty()
+    rowdata_provenance = channel.empty()
 
-    // Flatten the prepared directories into one independently scheduled task per sample.
-    sample_spe = NNSVG_PREP.out.sample_spe.flatten().map { sample_file ->
-        tuple(sample_file.baseName, sample_file)
-    }
-    sample_seeds = NNSVG_PREP.out.run_specifics.splitCsv(header: true, quote: '"').map { row ->
-        tuple(row.sample_id, row.nnSVG_seed.toInteger())
-    }
-    sample_inputs = sample_spe.join(sample_seeds, failOnDuplicate: true, failOnMismatch: true)
-    NNSVG_PER_SAMPLE(
-        file("${rDir}/04_feature_selection/03_nnSVG_per-sample.R", checkIfExists: true),
-        r_image, sample_inputs
-    )
+    if (rebuild_annotations) {
+        NNSVG_PREP(
+            file("${rDir}/04_feature_selection/02_nnSVG-prep.R", checkIfExists: true),
+            r_image, NORMALIZATION.out.spe_files
+        )
 
-    ASSEMBLE_NNSVG_REPORT(
-        file("${rDir}/04_feature_selection/04_assemble_nnSVG_report.R", checkIfExists: true),
-        r_image, NNSVG_PREP.out.run_specifics,
-        NNSVG_PER_SAMPLE.out.run_specifics.map { sample_id, metrics_file -> metrics_file }.toList()
-    )
-
-    completed_nnsvg_report = ASSEMBLE_NNSVG_REPORT.out.run_specifics.map { report ->
-        stopNnsvgRunReporter(live_nnsvg_report, report)
-        report
-    }
-
-    COMPILE_SVGS(
-        file("${rDir}/04_feature_selection/05_compile_SVGs.R", checkIfExists: true),
-        r_image, completed_nnsvg_report,
-        NNSVG_PER_SAMPLE.out.svg_results.map { sample_id, result_file -> result_file }.toList(),
-        NORMALIZATION.out.rowdata
-    )
-
-    // PRECAST clustering for domain-SP
-    PREP_PRECAST(
-        file("${rDir}/05_clustering/PRECAST/01_prep_PRECAST.R", checkIfExists: true),
-        r_image, COMPILE_SVGS.out.gene_list, NNSVG_PREP.out.sample_spe.flatten().toList()
-    )
-
-    RUN_PRECAST(
-        file("${rDir}/05_clustering/PRECAST/02_run_PRECAST.R", checkIfExists: true),
-        r_image, PREP_PRECAST.out.seurat_list, COMPILE_SVGS.out.gene_list,
-        channel.fromList(params.k_clusters)
-    )
-
-    COMPILE_PRECAST_CLUSTERS(
-        file("${rDir}/05_clustering/PRECAST/03_compile_PRECAST_clusters.R", checkIfExists: true),
-        r_image, ACTUALIZE_QC_FILTERS.out.spe_files,
-        RUN_PRECAST.out.integrated_seurat.toList(), params.k_clusters, COMPILE_SVGS.out.gene_list
-    )
-
-    // Fan out annotation over K values after collecting the initial cluster labels.
-    annotation_inputs = COMPILE_PRECAST_CLUSTERS.out.coldata
-        .flatMap { csv ->
-            def columns = csv.withReader { reader -> reader.readLine() }
-                .split(',').collect { it.replace('"', '') }
-            columns.findAll { it ==~ /precast_k[0-9]+_n[0-9]+/ }
+        // Flatten the prepared directories into one independently scheduled task per sample.
+        sample_spe = NNSVG_PREP.out.sample_spe.flatten().map { sample_file ->
+            tuple(sample_file.baseName, sample_file)
         }
-    ANNOT_PRECAST(
-        file("${rDir}/05_clustering/PRECAST/04_annot_PRECAST.R", checkIfExists: true),
-        file("${rDir}/05_clustering/PRECAST/palette_functions.R", checkIfExists: true),
-        r_image, NORMALIZATION.out.spe_files, COMPILE_PRECAST_CLUSTERS.out.coldata,
-        CREATE_COLOR_PALETTES.out.palettes, annotation_inputs
-    )
-    COLLECT_PRECAST_ANNOTATIONS(
-        file("${rDir}/05_clustering/PRECAST/05_collect_PRECAST_annotations.R", checkIfExists: true),
-        r_image, COMPILE_PRECAST_CLUSTERS.out.coldata,
-        ANNOT_PRECAST.out.annotations.map { cluster_column, csv -> csv }.toList()
-    )
+        sample_seeds = NNSVG_PREP.out.run_specifics.splitCsv(header: true, quote: '"').map { row ->
+            tuple(row.sample_id, row.nnSVG_seed.toInteger())
+        }
+        sample_inputs = sample_spe.join(sample_seeds, failOnDuplicate: true, failOnMismatch: true)
+        NNSVG_PER_SAMPLE(
+            file("${rDir}/04_feature_selection/03_nnSVG_per-sample.R", checkIfExists: true),
+            r_image, sample_inputs
+        )
 
-    SMOOTH_PRECAST(
-        file("${rDir}/05_clustering/PRECAST/06_smooth_PRECAST.R", checkIfExists: true),
-        file("${rDir}/05_clustering/PRECAST/smoother_functions.R", checkIfExists: true),
-        r_image, NORMALIZATION.out.spe_files, COLLECT_PRECAST_ANNOTATIONS.out.coldata
-    )
-    DOMAIN_SP_EXAMPLE(
-        file("${rDir}/05_clustering/PRECAST/07_domain-sp_spot-plots.R", checkIfExists: true),
-        r_image, NORMALIZATION.out.spe_files, SMOOTH_PRECAST.out.coldata,
-        CREATE_COLOR_PALETTES.out.palettes
-    )
+        ASSEMBLE_NNSVG_REPORT(
+            file("${rDir}/04_feature_selection/04_assemble_nnSVG_report.R", checkIfExists: true),
+            r_image, NNSVG_PREP.out.run_specifics,
+            NNSVG_PER_SAMPLE.out.run_specifics.map { sample_id, metrics_file -> metrics_file }.toList()
+        )
 
-    final_clusters = DOMAIN_SP_EXAMPLE.out.coldata
+        completed_nnsvg_report = ASSEMBLE_NNSVG_REPORT.out.run_specifics.map { report ->
+            stopNnsvgRunReporter(live_nnsvg_report, report)
+            report
+        }
 
-    // Document MBv gene-filter membership to the comprehensive rowData table (even if Ruzicka SZBD not available)
-    FILTER_MBV_GENES(
-        file("${rDir}/05_clustering/Seurat/01_pseudobulk-PRECAST_gene-filtering.R",checkIfExists:true),
-        r_image, NORMALIZATION.out.spe_files, COLLECT_PRECAST_ANNOTATIONS.out.coldata,
-        'precast_k9_n1663', COMPILE_SVGS.out.rowdata
-    )
+        COMPILE_SVGS(
+            file("${rDir}/04_feature_selection/05_compile_SVGs.R", checkIfExists: true),
+            r_image, completed_nnsvg_report,
+            NNSVG_PER_SAMPLE.out.svg_results.map { sample_id, result_file -> result_file }.toList(),
+            NORMALIZATION.out.rowdata
+        )
 
-    // If Ruzicka SZBD reference available, run Seurat label transfer
-    if (use_synapse_reference) {
-        PROCESS_SZBD_CONTROL(
-            file("${rDir}/05_clustering/Seurat/03_SZBD-control_seurat-processing.R",checkIfExists:true),
-            r_image, PROCESS_SZBD_H5AD.out.control, FILTER_MBV_GENES.out.rowdata
+        // PRECAST clustering for domain-SP
+        PREP_PRECAST(
+            file("${rDir}/05_clustering/PRECAST/01_prep_PRECAST.R", checkIfExists: true),
+            r_image, COMPILE_SVGS.out.gene_list, NNSVG_PREP.out.sample_spe.flatten().toList()
         )
-        szbd_processed_control = PROCESS_SZBD_CONTROL.out.szbd_processed_control
-        PLOT_SZBD_CONTROL(
-            file("${rDir}/05_clustering/Seurat/04_SZBD-control_seurat-plots.R",checkIfExists:true),
-            r_image, PROCESS_SZBD_CONTROL.out.szbd_processed_control, CREATE_COLOR_PALETTES.out.palettes
-        )
-        szbd_control_umap = PLOT_SZBD_CONTROL.out.szbd_control_umap
-        PROCESS_SZBD_BIPOLAR(
-            file("${rDir}/05_clustering/Seurat/05_SZBD-bipolar_seurat-processing.R",checkIfExists:true),
-            r_image, PROCESS_SZBD_H5AD.out.bipolar, FILTER_MBV_GENES.out.rowdata
-        )
-        szbd_processed_bipolar = PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar
-        TRANSFER_SZBD_BIPOLAR(
-            file("${rDir}/05_clustering/Seurat/06_SZBD-bipolar_label-transfer.R",checkIfExists:true),
-            r_image, PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar,
-            PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list,
-            file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true)
-        )
-        szbd_bipolar_azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
-        szbd_bipolar_low_res = TRANSFER_SZBD_BIPOLAR.out.low_res
-        VALIDATE_SZBD_BIPOLAR_TRANSFER(
-            file("${rDir}/05_clustering/Seurat/07_SZBD-bipolar_evaluate_label-transfer.R",checkIfExists:true),
-            r_image, TRANSFER_SZBD_BIPOLAR.out.azimuth, TRANSFER_SZBD_BIPOLAR.out.low_res,
-            PROCESS_SZBD_H5AD.out.metadata_csvs
-        )
-        szbd_bipolar_validation = VALIDATE_SZBD_BIPOLAR_TRANSFER.out.validation_pdf
 
-        PROCESS_MBV_SEURAT(
-            file("${rDir}/05_clustering/Seurat/08_MBv_seurat-processing.R",checkIfExists:true),
-            r_image, NORMALIZATION.out.spe_files, FILTER_MBV_GENES.out.rowdata,
-            PROCESS_SZBD_H5AD.out.filtered_features
+        RUN_PRECAST(
+            file("${rDir}/05_clustering/PRECAST/02_run_PRECAST.R", checkIfExists: true),
+            r_image, PREP_PRECAST.out.seurat_list, COMPILE_SVGS.out.gene_list,
+            channel.fromList(params.k_clusters)
         )
-        mbv_processed = PROCESS_MBV_SEURAT.out.processed_mbv
-        // Select one matching PRECAST model even when multiple K values were run.
-        mbv_precast = RUN_PRECAST.out.integrated_seurat
-            .filter { model -> model.name == 'srt_precast_k-9_n1663.Rdata' }
-            .ifEmpty { error 'MBv label transfer requires the PRECAST K=9, n1663 model.' }
-        TRANSFER_MBV(
-            file("${rDir}/05_clustering/Seurat/09_MBv_label-transfer.R",checkIfExists:true),
-            r_image, PROCESS_MBV_SEURAT.out.processed_mbv,
-            PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list,
-            mbv_precast,
-            file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true)
+
+        COMPILE_PRECAST_CLUSTERS(
+            file("${rDir}/05_clustering/PRECAST/03_compile_PRECAST_clusters.R", checkIfExists: true),
+            r_image, ACTUALIZE_QC_FILTERS.out.spe_files,
+            RUN_PRECAST.out.integrated_seurat.toList(), params.k_clusters, COMPILE_SVGS.out.gene_list
         )
-        mbv_low_res = TRANSFER_MBV.out.low_res
-        EVALUATE_MBV_TRANSFER(
-            file("${rDir}/05_clustering/Seurat/10_MBv_evaluate_label-transfer.R",checkIfExists:true),
-            r_image, DOMAIN_SP_EXAMPLE.out.coldata, TRANSFER_MBV.out.low_res
+
+        // Fan out annotation over K values after collecting the initial cluster labels.
+        annotation_inputs = COMPILE_PRECAST_CLUSTERS.out.coldata
+            .flatMap { csv ->
+                def columns = csv.withReader { reader -> reader.readLine() }
+                    .split(',').collect { it.replace('"', '') }
+                columns.findAll { it ==~ /precast_k[0-9]+_n[0-9]+/ }
+            }
+        ANNOT_PRECAST(
+            file("${rDir}/05_clustering/PRECAST/04_annot_PRECAST.R", checkIfExists: true),
+            file("${rDir}/05_clustering/PRECAST/palette_functions.R", checkIfExists: true),
+            r_image, NORMALIZATION.out.spe_files, COMPILE_PRECAST_CLUSTERS.out.coldata,
+            CREATE_COLOR_PALETTES.out.palettes, annotation_inputs
         )
-        final_clusters = EVALUATE_MBV_TRANSFER.out.coldata
-        DOMAIN_CT_PLOTS(
-            file("${rDir}/05_clustering/Seurat/11_domain-ct_spot-plots.R",checkIfExists:true),
-            r_image, EVALUATE_MBV_TRANSFER.out.coldata, TRANSFER_MBV.out.low_res,
-            CREATE_COLOR_PALETTES.out.palettes, NORMALIZATION.out.spe_files
+        COLLECT_PRECAST_ANNOTATIONS(
+            file("${rDir}/05_clustering/PRECAST/05_collect_PRECAST_annotations.R", checkIfExists: true),
+            r_image, COMPILE_PRECAST_CLUSTERS.out.coldata,
+            ANNOT_PRECAST.out.annotations.map { cluster_column, csv -> csv }.toList()
         )
-        mbv_transfer_plots = DOMAIN_CT_PLOTS.out.example_plot
-            .mix(DOMAIN_CT_PLOTS.out.low_umi_plot)
-        COMPARE_DOMAIN_SP_CT(
-            file("${rDir}/05_clustering/Seurat/12_domain-sp-ct_comparisons.R",checkIfExists:true),
-            r_image, EVALUATE_MBV_TRANSFER.out.coldata, TRANSFER_MBV.out.low_res,
+
+        SMOOTH_PRECAST(
+            file("${rDir}/05_clustering/PRECAST/06_smooth_PRECAST.R", checkIfExists: true),
+            file("${rDir}/05_clustering/PRECAST/smoother_functions.R", checkIfExists: true),
+            r_image, NORMALIZATION.out.spe_files, COLLECT_PRECAST_ANNOTATIONS.out.coldata
+        )
+        DOMAIN_SP_EXAMPLE(
+            file("${rDir}/05_clustering/PRECAST/07_domain-sp_spot-plots.R", checkIfExists: true),
+            r_image, NORMALIZATION.out.spe_files, SMOOTH_PRECAST.out.coldata,
             CREATE_COLOR_PALETTES.out.palettes
         )
-        mbv_comparison_plots = COMPARE_DOMAIN_SP_CT.out.sankey
-            .mix(COMPARE_DOMAIN_SP_CT.out.prediction_plot)
+
+        final_clusters = DOMAIN_SP_EXAMPLE.out.coldata
+
+        // Document MBv gene-filter membership to the comprehensive rowData table (even if Ruzicka SZBD not available)
+        FILTER_MBV_GENES(
+            file("${rDir}/05_clustering/Seurat/01_pseudobulk-PRECAST_gene-filtering.R",checkIfExists:true),
+            r_image, NORMALIZATION.out.spe_files, COLLECT_PRECAST_ANNOTATIONS.out.coldata,
+            'precast_k9_n1663', COMPILE_SVGS.out.rowdata
+        )
+
+        // If Ruzicka SZBD reference available, run Seurat label transfer
+        if (use_synapse_reference) {
+            PROCESS_SZBD_CONTROL(
+                file("${rDir}/05_clustering/Seurat/03_SZBD-control_seurat-processing.R",checkIfExists:true),
+                r_image, PROCESS_SZBD_H5AD.out.control, FILTER_MBV_GENES.out.rowdata
+            )
+            szbd_processed_control = PROCESS_SZBD_CONTROL.out.szbd_processed_control
+            PLOT_SZBD_CONTROL(
+                file("${rDir}/05_clustering/Seurat/04_SZBD-control_seurat-plots.R",checkIfExists:true),
+                r_image, PROCESS_SZBD_CONTROL.out.szbd_processed_control, CREATE_COLOR_PALETTES.out.palettes
+            )
+            szbd_control_umap = PLOT_SZBD_CONTROL.out.szbd_control_umap
+            PROCESS_SZBD_BIPOLAR(
+                file("${rDir}/05_clustering/Seurat/05_SZBD-bipolar_seurat-processing.R",checkIfExists:true),
+                r_image, PROCESS_SZBD_H5AD.out.bipolar, FILTER_MBV_GENES.out.rowdata
+            )
+            szbd_processed_bipolar = PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar
+            TRANSFER_SZBD_BIPOLAR(
+                file("${rDir}/05_clustering/Seurat/06_SZBD-bipolar_label-transfer.R",checkIfExists:true),
+                r_image, PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar,
+                PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list,
+                file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true)
+            )
+            szbd_bipolar_azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
+            szbd_bipolar_low_res = TRANSFER_SZBD_BIPOLAR.out.low_res
+            VALIDATE_SZBD_BIPOLAR_TRANSFER(
+                file("${rDir}/05_clustering/Seurat/07_SZBD-bipolar_evaluate_label-transfer.R",checkIfExists:true),
+                r_image, TRANSFER_SZBD_BIPOLAR.out.azimuth, TRANSFER_SZBD_BIPOLAR.out.low_res,
+                PROCESS_SZBD_H5AD.out.metadata_csvs
+            )
+            szbd_bipolar_validation = VALIDATE_SZBD_BIPOLAR_TRANSFER.out.validation_pdf
+
+            PROCESS_MBV_SEURAT(
+                file("${rDir}/05_clustering/Seurat/08_MBv_seurat-processing.R",checkIfExists:true),
+                r_image, NORMALIZATION.out.spe_files, FILTER_MBV_GENES.out.rowdata,
+                PROCESS_SZBD_H5AD.out.filtered_features
+            )
+            mbv_processed = PROCESS_MBV_SEURAT.out.processed_mbv
+            // Select one matching PRECAST model even when multiple K values were run.
+            mbv_precast = RUN_PRECAST.out.integrated_seurat
+                .filter { model -> model.name == 'srt_precast_k-9_n1663.Rdata' }
+                .ifEmpty { error 'MBv label transfer requires the PRECAST K=9, n1663 model.' }
+            TRANSFER_MBV(
+                file("${rDir}/05_clustering/Seurat/09_MBv_label-transfer.R",checkIfExists:true),
+                r_image, PROCESS_MBV_SEURAT.out.processed_mbv,
+                PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list,
+                mbv_precast,
+                file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true)
+            )
+            mbv_low_res = TRANSFER_MBV.out.low_res
+            EVALUATE_MBV_TRANSFER(
+                file("${rDir}/05_clustering/Seurat/10_MBv_evaluate_label-transfer.R",checkIfExists:true),
+                r_image, DOMAIN_SP_EXAMPLE.out.coldata, TRANSFER_MBV.out.low_res
+            )
+            final_clusters = EVALUATE_MBV_TRANSFER.out.coldata
+            DOMAIN_CT_PLOTS(
+                file("${rDir}/05_clustering/Seurat/11_domain-ct_spot-plots.R",checkIfExists:true),
+                r_image, EVALUATE_MBV_TRANSFER.out.coldata, TRANSFER_MBV.out.low_res,
+                CREATE_COLOR_PALETTES.out.palettes, NORMALIZATION.out.spe_files
+            )
+            mbv_transfer_plots = DOMAIN_CT_PLOTS.out.example_plot
+                .mix(DOMAIN_CT_PLOTS.out.low_umi_plot)
+            COMPARE_DOMAIN_SP_CT(
+                file("${rDir}/05_clustering/Seurat/12_domain-sp-ct_comparisons.R",checkIfExists:true),
+                r_image, EVALUATE_MBV_TRANSFER.out.coldata, TRANSFER_MBV.out.low_res,
+                CREATE_COLOR_PALETTES.out.palettes
+            )
+            mbv_comparison_plots = COMPARE_DOMAIN_SP_CT.out.sankey
+                .mix(COMPARE_DOMAIN_SP_CT.out.prediction_plot)
+        }
+
+        per_sample_spe_out = NNSVG_PREP.out.sample_spe
+        nnsvg_results_out = NNSVG_PER_SAMPLE.out.svg_results
+        nnsvg_report_out = ASSEMBLE_NNSVG_REPORT.out.run_specifics
+        svg_gene_list_out = COMPILE_SVGS.out.gene_list
+        svg_plots_out = COMPILE_SVGS.out.plots
+        precast_input_out = PREP_PRECAST.out.seurat_list
+        precast_integrated_out = RUN_PRECAST.out.integrated_seurat
+        precast_plots_out = ANNOT_PRECAST.out.plots
+        precast_scores_out = ANNOT_PRECAST.out.cluster_scores
+        precast_example_out = DOMAIN_SP_EXAMPLE.out.plot
+        final_rowdata = FILTER_MBV_GENES.out.rowdata
+    } else {
+        IMPORT_PUBLISHED_ANNOTATIONS(
+            file("${rDir}/05_clustering/import_published-annotations.R",checkIfExists:true),
+            r_image, ACTUALIZE_QC_FILTERS.out.coldata, NORMALIZATION.out.rowdata
+        )
+        final_clusters = IMPORT_PUBLISHED_ANNOTATIONS.out.coldata
+        final_rowdata = IMPORT_PUBLISHED_ANNOTATIONS.out.rowdata
+        rowdata_provenance = IMPORT_PUBLISHED_ANNOTATIONS.out.provenance
     }
 
-    // Both reference paths converge here; PRECAST labels always come from the cluster CSV.
+    // Both annotation modes converge on the same normalized SPE and final domain columns.
     UPDATE_DOMAIN_LABELS(
         file("${rDir}/05_clustering/01_update-domain-labels.R",checkIfExists:true),
         r_image, params.n_samples, NORMALIZATION.out.spe_files, final_clusters,
-        use_synapse_reference ? 'reference' : 'published'
+        use_synapse_reference ? 'reference' : 'published', params.annotation_mode
     )
 
     // Independent publication plots use the final SPE in either reference mode.
@@ -377,20 +421,21 @@ workflow {
     // normalization
     normalized_spe = UPDATE_DOMAIN_LABELS.out.spe_files
     // feature selection
-    per_sample_spe = NNSVG_PREP.out.sample_spe
-    nnsvg_results = NNSVG_PER_SAMPLE.out.svg_results
-    nnsvg_completed_report = ASSEMBLE_NNSVG_REPORT.out.run_specifics
-    svg_gene_list = COMPILE_SVGS.out.gene_list
-    svg_plots = COMPILE_SVGS.out.plots
+    per_sample_spe = per_sample_spe_out
+    nnsvg_results = nnsvg_results_out
+    nnsvg_completed_report = nnsvg_report_out
+    svg_gene_list = svg_gene_list_out
+    svg_plots = svg_plots_out
     // clustering: PRECAST
-    precast_input = PREP_PRECAST.out.seurat_list
-    precast_integrated = RUN_PRECAST.out.integrated_seurat
-    precast_annotation_plots = ANNOT_PRECAST.out.plots
-    precast_annotation_scores = ANNOT_PRECAST.out.cluster_scores
+    precast_input = precast_input_out
+    precast_integrated = precast_integrated_out
+    precast_annotation_plots = precast_plots_out
+    precast_annotation_scores = precast_scores_out
     precast_clusters = final_clusters
-    precast_example_plot = DOMAIN_SP_EXAMPLE.out.plot
+    precast_example_plot = precast_example_out
     // clustering: Seurat
-    gene_rowdata = FILTER_MBV_GENES.out.rowdata
+    gene_rowdata = final_rowdata
+    gene_rowdata_provenance = rowdata_provenance
     seurat_reference_control = szbd_control
     seurat_reference_bipolar = szbd_bipolar
     seurat_reference_combined = szbd_combined
@@ -482,6 +527,9 @@ output {
     }
 
     // COMPREHENSIVE ROWDATA REFERENCE
+    gene_rowdata_provenance {
+        path { "processed-data/${params.stage_subdir}" }
+    }
     gene_rowdata {
         path { "processed-data/${params.stage_subdir}" }
     }
