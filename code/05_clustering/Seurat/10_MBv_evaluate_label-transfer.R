@@ -79,6 +79,11 @@ if (!identical(as.character(clus.df$sample_id), as.character(pub.domain$sample_i
 
 generated_labels <- as.character(clus.df$domain_ct)
 published_labels <- as.character(pub.domain$domain_ct)
+
+## Translate legacy published names to current annotation names.
+published_labels[published_labels %in% "L2/3"] <- "L2.3"
+published_labels[published_labels %in% "M/V"] <- "M.V"
+
 same <- (is.na(generated_labels) & is.na(published_labels)) |
     (!is.na(generated_labels) & !is.na(published_labels) & generated_labels == published_labels)
 different <- !same
