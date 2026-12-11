@@ -202,7 +202,7 @@ nextflow run workflows/Stage01_create-spe.nf -profile apptainer -params-file nex
 
 **02_QC-annotation**
 
-- Apptainer full run on JHPCE  on JHPCE with updated R container for Seurat UMAP (12-10-2026): `exotic_hawking`
+- Apptainer full run on JHPCE  on JHPCE with updated R container for Seurat UMAP (12-11-2026): `thirsty_ardinghelli`
 The true run used workflows/nextflow_launcher.sh 
 ```bash
 srun --mem 4G --pty bash # previously had nextflow success but OOM runner with 1GB
@@ -244,9 +244,8 @@ monitoring artifact, rather than a process output to use as downstream input.
 
 # TO-DO
 
-- container distribution
+- container distribution: replace globus image and test usage
 - load stage-specific resource configurations only for their corresponding entry points to avoid the config warnings
-- add print(sessioninfo::session_info()) to every R script
 
 **Stage01_create-spe**
 - nothing outstanding
@@ -260,6 +259,7 @@ remove soft name matching in `code/05_clustering/PRECAST/06_domain-spe_spot-plot
 - after executing seurat steps, check actual memory usage and adjust slurm memory requests if needed
 - **parameterize features used for anchors to address reviewer question about SVGs**
 - go back and separate PRECAST updates to colData from plots (separate scripts). This will require a re-run of all seurat steps (due to re-compilation of colData_clusters.csv input, but it will be worth it in the end I think)
+- update README to be clear about synapse reference options
 
 
 ## Planned Stage02 Seurat / Domain-CT branch
