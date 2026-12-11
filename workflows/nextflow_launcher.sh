@@ -18,12 +18,12 @@ export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
 
 ## Stage01 launcher
 #nextflow run workflows/Stage01_create-spe.nf \
-#    -profile apptainer -params-file nextflow.yaml \
+#    -profile apptainer,stage01 -params-file nextflow.yaml \
 #    -with-report workflows/reports/Stage01_apptainer-full-report.html
 
 ## Stage02 launcher
 #nextflow run workflows/Stage02_QC-annotation.nf \
-#    -profile apptainer \
+#    -profile apptainer,stage02 \
 #    -params-file nextflow.yaml \
 #    --spe_dir processed-data/Stage01_create-spe \
 #    -with-report workflows/reports/Stage02_apptainer-full-report.html \

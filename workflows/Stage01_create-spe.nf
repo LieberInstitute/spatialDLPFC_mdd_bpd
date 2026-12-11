@@ -7,6 +7,7 @@ include { GENE_REF } from './modules/Stage01_create-spe/03_spe_update-rowData.nf
 params {
     task_trace_file: String = '' // internal execution trace used for run reporting
     // global workflow parameters
+    resource_stage: String = '' // selected by the corresponding stage resource profile
     container_runtime: String = ''
     r_apptainer_image: String = ''
     // full sample set (over-written if test profile used)
@@ -29,6 +30,9 @@ params {
 workflow {
     main:
     // The validated R image requires an AVX-capable x86_64 Apptainer runtime.
+    if (params.resource_stage != 'stage01') {
+        error 'Add the stage01 resource profile (e.g. -profile apptainer,stage01).'
+    }
     if (params.container_runtime != 'apptainer') {
         error 'Select the apptainer profile.'
     }
