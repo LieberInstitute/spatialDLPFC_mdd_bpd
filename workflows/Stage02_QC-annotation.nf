@@ -150,7 +150,6 @@ workflow {
         szbd_control = PROCESS_SZBD_H5AD.out.control
         szbd_bipolar = PROCESS_SZBD_H5AD.out.bipolar
         szbd_combined = PROCESS_SZBD_H5AD.out.combined
-        szbd_metadata = PROCESS_SZBD_H5AD.out.metadata_csvs
         szbd_filtered_features = PROCESS_SZBD_H5AD.out.filtered_features
     }
 
@@ -338,10 +337,12 @@ workflow {
                 file("${rDir}/05_clustering/Seurat/05_SZBD-bipolar_label-transfer.R",checkIfExists:true),
                 r_image, PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar,
                 PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list,
-                file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true)
+                file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true),
+                PROCESS_SZBD_H5AD.out.metadata_csvs
             )
             szbd_bipolar_azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
             szbd_bipolar_low_res = TRANSFER_SZBD_BIPOLAR.out.low_res
+            szbd_metadata = TRANSFER_SZBD_BIPOLAR.out.metadata_csvs
             VALIDATE_SZBD_BIPOLAR_TRANSFER(
                 file("${rDir}/05_clustering/Seurat/plot_SZBD-bipolar_evaluate_label-transfer.R",checkIfExists:true),
                 r_image, TRANSFER_SZBD_BIPOLAR.out.azimuth, TRANSFER_SZBD_BIPOLAR.out.low_res,

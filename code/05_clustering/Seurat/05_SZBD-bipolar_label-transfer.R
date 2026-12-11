@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args) != 4L) {
-    stop("Usage: Rscript 05_SZBD-bipolar_label-transfer.R <processed_bipolar_rdata> <processed_control_rdata> <svg_gene_list> <qual_gene_order_helper>")
+if (length(args) != 5L) {
+    stop("Usage: Rscript 05_SZBD-bipolar_label-transfer.R <processed_bipolar_rdata> <processed_control_rdata> <svg_gene_list> <qual_gene_order_helper> <filtered_observations>")
 }
 suppressPackageStartupMessages({
     library(Seurat)
@@ -50,6 +50,21 @@ bd_query <- TransferData(anchorset = anchors, refdata = seu_con$seurat_low.res,
         dims = 1:30, k.weight=50)
 
 write.csv(bd_query, "results_label-transfer_ref-control_query-bipolar_low-res.csv", row.names=T)
+
+# ADD CONTROL CLUSTER LABELS AND BIPOLAR TRANSFER LABELS TO NUCLEUS METADATA #
+
+mdata <- read.csv(args[[5L]],check.names=FALSE)
+control_labels <- setNames(as.character(seu_con$seurat_low.res),colnames(seu_con))
+bipolar_labels <- setNames(as.character(bd_query$predicted.id),rownames(bd_query))
+labels <- c(control_labels,bipolar_labels)
+stopifnot("key" %in% colnames(mdata), !anyDuplicated(mdata$key),
+          !anyDuplicated(names(labels)), setequal(mdata$key,names(labels)), !anyNA(labels))
+
+## Match nucleus keys; do not depend on cohort or result row ordering.
+mdata$seurat_low.res <- unname(labels[match(mdata$key,names(labels))])
+mdata$seurat_low.res_source <- ifelse(mdata$key %in% names(control_labels),
+    "louvain_clustering","control_to_bipolar_transfer")
+write.csv(mdata,"SZBDMultiseq_control-BD_filtered_observations.csv",row.names=FALSE)
 
 cat("\nReproducibility information:\n\n")
 print(sessioninfo::session_info(info = c("platform", "packages", "external")))

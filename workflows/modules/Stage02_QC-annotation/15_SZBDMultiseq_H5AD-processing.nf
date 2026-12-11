@@ -14,6 +14,7 @@ process PROCESS_SZBD_H5AD {
     path 'seurat_SZBDMultiseq_qc-filtered.rda', emit: combined
     path 'SZBDMultiseq_control-BD_filtered_features.csv', emit: filtered_features
     // Unfiltered CSVs remain in the task work directory, without publication.
+    // This original table stays cached; only the transfer-enriched version is published.
     path 'SZBDMultiseq_control-BD_filtered_observations.csv', emit: metadata_csvs
 
     script:
