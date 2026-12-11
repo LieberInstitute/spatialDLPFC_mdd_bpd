@@ -172,7 +172,7 @@ sort(table(seu$individualID))
 seu <- seu[, !seu$individualID %in% c("CON14","CON24","BPD24","BD3")]
 dim(seu) # 34291 301136
 
-## Filter to only genes with >100 nuclei according to initial metadata
+## Filter to only genes with >100 nuclei according to initial metadata (match historical processing)
 seu = seu[seu[["RNA"]]@meta.data$n_cells>100,]
 dim(seu) # 29887 301136
 
@@ -180,6 +180,7 @@ dim(seu) # 29887 301136
 rna_counts <- GetAssayData(seu, assay="RNA", layer="counts")
 seu$nCount_RNA <- Matrix::colSums(rna_counts)
 seu$nFeature_RNA <- Matrix::colSums(rna_counts > 0)
+seu[["RNA"]]@meta.data$n_cells_filtered <- Matrix::rowSums(rna_counts > 0)
 rm(rna_counts)
 
 ## Save nuclei and gene filters
