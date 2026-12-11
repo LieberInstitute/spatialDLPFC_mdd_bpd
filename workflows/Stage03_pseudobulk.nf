@@ -1,0 +1,108 @@
+include { CREATE_PSEUDOBULK } from './modules/Stage03_pseudobulk/01_create-pseudobulk.nf'
+
+include { CREATE_SZBD_CONTROL_PSEUDOBULK } from './modules/Stage03_pseudobulk/02_create-SZBD-control-pseudobulk.nf'
+
+// Temporary shared parameter file: -params-file tmp_nextflow.yaml
+// pipeline parameters
+params {
+    task_trace_file: String = ''
+    container_runtime: String = ''
+    r_apptainer_image: String = ''
+    n_samples: Integer // default (119) and test override (7) are set in nextflow.config
+    stage_subdir: String = 'Stage03_pseudobulk'
+    pseudobulk_spe_dir: String = '' // optional Stage02 input directory; pull from YAML
+    pseudobulk_annotations: List // one sample-by-annotation pseudobulk per entry; pull from YAML
+    szbd_pseudobulk_annotations: List // available annotations in the Stage02 QC-filtered control object
+    // upstream parameters declared in the shared YAML/config
+    reference_gtf: String = ''
+    ignore_edge_samples: List = []
+    keep_generated_qc: Boolean = false
+    k_clusters: List = []
+    domain_ct_source: String = ''
+    synapse_reference_file: String = ''
+    spe_dir: String = '' // Stage02 input setting from the shared test profile; unused here
+}
+
+workflow {
+    main:
+    if (params.container_runtime != 'apptainer') {
+        error 'Select the apptainer profile.'
+    }
+    if (!params.r_apptainer_image.startsWith('/')) {
+        error 'Set r_apptainer_image to an absolute SIF path in your Nextflow params .yaml file.'
+    }
+    if (!params.pseudobulk_annotations ||
+        params.pseudobulk_annotations.any { annotation -> !(annotation instanceof String) || !(annotation ==~ /[A-Za-z][A-Za-z0-9_.-]*/) } ||
+        params.pseudobulk_annotations.contains('sample_id') ||
+        params.pseudobulk_annotations.unique(false).size() != params.pseudobulk_annotations.size()) {
+        error 'Set pseudobulk_annotations to distinct annotation column names (e.g. [domain_sp, domain_ct]); sample_id is always included.'
+    }
+    r_image = "file://${params.r_apptainer_image}"
+    rDir = file("${launchDir}/code/")
+
+    // Input paths are independent of -o; the test profile reads Stage02 test outputs.
+    test_run = (workflow.profile ?: '').tokenize(',').contains('test')
+    default_spe_dir = "${launchDir}/${test_run ? 'test/' : ''}processed-data/Stage02_QC-annotation"
+    input_dir = file(params.pseudobulk_spe_dir ?: default_spe_dir,checkIfExists:true,glob:false)
+    spe_files = [file("${input_dir}/spe_n${params.n_samples}_postQC_norm_assays.h5",checkIfExists:true),
+                 file("${input_dir}/spe_n${params.n_samples}_postQC_norm_se.rds",checkIfExists:true)]
+
+    // Inherit Stage02's protected-reference policy; no separate availability/path parameters.
+    if (!(params.domain_ct_source in ['auto', 'reference', 'published'])) {
+        error 'Set domain_ct_source to auto, reference, or published.'
+    }
+    reference_h5ad = params.synapse_reference_file ? file(params.synapse_reference_file,glob:false) : null
+    reference_exists = reference_h5ad != null && reference_h5ad.exists()
+    use_szbd_control = params.domain_ct_source != 'published' && reference_exists
+    if (params.domain_ct_source == 'reference' && !reference_exists) {
+        error 'domain_ct_source=reference requires an existing synapse_reference_file, as in Stage02.'
+    }
+    if (use_szbd_control && (!reference_h5ad.isFile() || !reference_h5ad.canRead())) {
+        error 'The supplied Synapse reference must be a readable file.'
+    }
+    szbd_pseudobulk = channel.empty()
+    if (use_szbd_control) {
+        if (!params.szbd_pseudobulk_annotations ||
+            params.szbd_pseudobulk_annotations.any { annotation -> !(annotation instanceof String) || !(annotation ==~ /[A-Za-z][A-Za-z0-9_.-]*/) } ||
+            params.szbd_pseudobulk_annotations.any { it in ['sample_id','individualID','dx','sex','age','batch','Cohort'] } ||
+            params.szbd_pseudobulk_annotations.unique(false).size() != params.szbd_pseudobulk_annotations.size()) {
+            error 'Set szbd_pseudobulk_annotations to distinct annotation columns (e.g. [azimuth_broad, azimuth_super.broad]).'
+        }
+        control_rdata = file("${input_dir}/Seurat/seurat_SZBDMultiseq_qc-filtered_control.Rdata",glob:false)
+        if (!control_rdata.isFile() || !control_rdata.canRead()) {
+            error "Complete Stage02 reference processing first; missing/unreadable control object: ${control_rdata}"
+        }
+        CREATE_SZBD_CONTROL_PSEUDOBULK(
+            file("${rDir}/06_pseudobulk/01_create_SZBD-control_pseudobulk.R",checkIfExists:true),
+            r_image, control_rdata, channel.fromList(params.szbd_pseudobulk_annotations)
+        )
+        szbd_pseudobulk = CREATE_SZBD_CONTROL_PSEUDOBULK.out.pseudobulk.map { annotation, object ->
+            tuple([id: "SZBD_control_${annotation}", source: 'SZBD_control', annotation: annotation, unit: 'nucleus'],object)
+        }
+        log.info 'SZBD control pseudobulking enabled using the Stage02 QC-filtered control object.'
+    } else {
+        log.info 'SZBD control pseudobulking skipped according to the Stage02 reference policy.'
+    }
+
+    // Fan out independent sample-by-domain aggregations from the same annotated SPE.
+    annotations = channel.fromList(params.pseudobulk_annotations)
+    CREATE_PSEUDOBULK(
+        file("${rDir}/06_pseudobulk/01_create_pseudobulk.R",checkIfExists:true),
+        r_image, params.n_samples, spe_files, annotations
+    )
+
+    // All downstream processing fans out over the same metadata/file contract.
+    mbv_pseudobulk = CREATE_PSEUDOBULK.out.pseudobulk.map { annotation, object ->
+        tuple([id: "MBv_${annotation}", source: 'MBv', annotation: annotation, unit: 'spot'],object)
+    }
+    all_pseudobulk = mbv_pseudobulk.mix(szbd_pseudobulk)
+
+    publish:
+    pseudobulk_objects = all_pseudobulk.map { meta, object -> object }
+}
+
+output {
+    pseudobulk_objects {
+        path { "processed-data/${params.stage_subdir}" }
+    }
+}

@@ -1,0 +1,23 @@
+# R container image (Apptainer; AVX-capable x86_64 runtime required)
+r_apptainer_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image_build_test/apptainer/20261207T151001Z/r-jhpce/mbv-r-jhpce.sif'
+
+# stage 1: build spe from GSE
+reference_gtf: '/dcs04/lieber/lcolladotor/annotationFiles_LIBD001/10x/refdata-gex-GRCh38-2020-A/genes/genes.gtf'
+
+# stage 2: QC and spot annotation
+ignore_edge_samples: # samples chosen using review_edges-outlier-areas.pdf where MAD area picked up non-canonical edge artifact we don't want to exclude
+  - V13B23-302_A1
+  - V13B23-302_C1
+keep_generated_qc: # specify behavior for handling departure from published QC due to n=120 vs n=119 (affects slide V13F27-338 only)
+  false # false: acknowledges departure but uses published filters from GSE333974 to maintain exact reproducibility downstream
+
+k_clusters: [9] # number of PRECAST spatial clusters
+
+domain_ct_source: 'auto' # auto: use an existing reference, otherwise GEO; reference: require it; published: use GEO.
+synapse_reference_file: '/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/PsychEncode_backup/SZBDMulti-Seq_annotated.h5ad'
+
+# stage 3: sample-by-domain pseudobulk processing
+pseudobulk_spe_dir: '' # default: processed-data/Stage02_QC-annotation (under test/ for the test profile)
+pseudobulk_annotations: [domain_sp, domain_ct] # sample_id is always included in the grouping
+
+szbd_pseudobulk_annotations: [azimuth_broad, azimuth_super.broad] # all labeled control nuclei; individualID is always included
