@@ -1,38 +1,45 @@
+// Data-producing processes, in Stage02 analysis order.
 include { CREATE_COLOR_PALETTES } from './modules/Stage02_QC-annotation/00_create-color-palettes.nf'
 include { MAD_OUTLIER_DETECTION } from './modules/Stage02_QC-annotation/01_MAD-outlier-detection.nf'
-include { REVIEW_EDGES_OUTLIER_AREAS } from './modules/Stage02_QC-annotation/02_review-edges-outlier-areas.nf'
-include { SPOTSWEEPER } from './modules/Stage02_QC-annotation/03_spotsweeper.nf'
-include { QC_PLOTS } from './modules/Stage02_QC-annotation/04_QC-plots.nf'
-include { ACTUALIZE_QC_FILTERS } from './modules/Stage02_QC-annotation/05_actualize-QC-filters.nf'
-include { NORMALIZATION } from './modules/Stage02_QC-annotation/06_normalization.nf'
-include { NNSVG_PREP } from './modules/Stage02_QC-annotation/07_nnSVG-prep.nf'
-include { NNSVG_PER_SAMPLE } from './modules/Stage02_QC-annotation/08_nnSVG-per-sample.nf'
-include { ASSEMBLE_NNSVG_REPORT } from './modules/Stage02_QC-annotation/09_assemble-nnSVG-report.nf'
-include { COMPILE_SVGS } from './modules/Stage02_QC-annotation/10_compile-SVGs.nf'
-include { PREP_PRECAST } from './modules/Stage02_QC-annotation/11_prep-PRECAST.nf'
-include { RUN_PRECAST } from './modules/Stage02_QC-annotation/12_run-PRECAST.nf'
-include { COMPILE_PRECAST_CLUSTERS } from './modules/Stage02_QC-annotation/13_compile-PRECAST-clusters.nf'
-include { ANNOT_PRECAST; COLLECT_PRECAST_ANNOTATIONS } from './modules/Stage02_QC-annotation/14_annot-PRECAST.nf'
-include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/15_smooth-PRECAST.nf'
-include { DOMAIN_SP_EXAMPLE } from './modules/Stage02_QC-annotation/16_domain-sp-example.nf'
-include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/17_SZBDMultiseq_H5AD-processing.nf'
-include { FILTER_MBV_GENES } from './modules/Stage02_QC-annotation/18_filter-MBv-genes.nf'
-include { PROCESS_SZBD_CONTROL } from './modules/Stage02_QC-annotation/19_SZBD-control-seurat-processing.nf'
-include { PLOT_SZBD_CONTROL } from './modules/Stage02_QC-annotation/20_SZBD-control-seurat-plots.nf'
-include { PROCESS_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/21_SZBD-bipolar-seurat-processing.nf'
-include { TRANSFER_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/22_SZBD-bipolar-label-transfer.nf'
-include { VALIDATE_SZBD_BIPOLAR_TRANSFER } from './modules/Stage02_QC-annotation/23_SZBD-bipolar-validate-label-transfer.nf'
-include { PROCESS_MBV_SEURAT } from './modules/Stage02_QC-annotation/24_MBv-seurat-processing.nf'
-include { TRANSFER_MBV } from './modules/Stage02_QC-annotation/25_MBv-label-transfer.nf'
-include { EVALUATE_MBV_TRANSFER } from './modules/Stage02_QC-annotation/26_MBv-evaluate-label-transfer.nf'
-include { DOMAIN_CT_PLOTS } from './modules/Stage02_QC-annotation/27_domain-ct_spot-plots.nf'
-include { UPDATE_DOMAIN_LABELS } from './modules/Stage02_QC-annotation/28_update-domain-labels.nf'
+include { SPOTSWEEPER } from './modules/Stage02_QC-annotation/02_spotsweeper.nf'
+include { ACTUALIZE_QC_FILTERS } from './modules/Stage02_QC-annotation/03_actualize-QC-filters.nf'
+include { NORMALIZATION } from './modules/Stage02_QC-annotation/04_normalization.nf'
+include { NNSVG_PREP } from './modules/Stage02_QC-annotation/05_nnSVG-prep.nf'
+include { NNSVG_PER_SAMPLE } from './modules/Stage02_QC-annotation/06_nnSVG-per-sample.nf'
+include { ASSEMBLE_NNSVG_REPORT } from './modules/Stage02_QC-annotation/07_assemble-nnSVG-report.nf'
+include { COMPILE_SVGS } from './modules/Stage02_QC-annotation/08_compile-SVGs.nf'
+include { PREP_PRECAST } from './modules/Stage02_QC-annotation/09_prep-PRECAST.nf'
+include { RUN_PRECAST } from './modules/Stage02_QC-annotation/10_run-PRECAST.nf'
+include { COMPILE_PRECAST_CLUSTERS } from './modules/Stage02_QC-annotation/11_compile-PRECAST-clusters.nf'
+include { ANNOT_PRECAST; COLLECT_PRECAST_ANNOTATIONS } from './modules/Stage02_QC-annotation/12_annot-PRECAST.nf'
+include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/13_smooth-PRECAST.nf'
+include { UPDATE_DOMAIN_SP } from './modules/Stage02_QC-annotation/14_update-domain-sp.nf'
+include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/15_SZBDMultiseq_H5AD-processing.nf'
+include { FILTER_MBV_GENES } from './modules/Stage02_QC-annotation/16_filter-MBv-genes.nf'
+include { PROCESS_SZBD_CONTROL } from './modules/Stage02_QC-annotation/17_SZBD-control-seurat-processing.nf'
+include { PROCESS_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/18_SZBD-bipolar-seurat-processing.nf'
+include { TRANSFER_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/19_SZBD-bipolar-label-transfer.nf'
+include { PROCESS_MBV_SEURAT } from './modules/Stage02_QC-annotation/20_MBv-seurat-processing.nf'
+include { TRANSFER_MBV } from './modules/Stage02_QC-annotation/21_MBv-label-transfer.nf'
+include { EVALUATE_MBV_TRANSFER } from './modules/Stage02_QC-annotation/22_MBv-evaluate-label-transfer.nf'
+include { IMPORT_PUBLISHED_ANNOTATIONS } from './modules/Stage02_QC-annotation/23_import-published-annotations.nf'
+include { UPDATE_DOMAIN_LABELS } from './modules/Stage02_QC-annotation/24_update-domain-labels.nf'
+
+// Independent plot-only processes.
+include { PLOT_PRECAST_ANNOTATION } from './modules/Stage02_QC-annotation/plot_PRECAST_annotation.nf'
+include { QC_PLOTS } from './modules/Stage02_QC-annotation/plot_QC.nf'
+include { VALIDATE_SZBD_BIPOLAR_TRANSFER } from './modules/Stage02_QC-annotation/plot_SZBD-bipolar_evaluate-label-transfer.nf'
+include { PLOT_SZBD_CONTROL } from './modules/Stage02_QC-annotation/plot_SZBD-control-seurat.nf'
+include { PLOT_DOMAIN_MARKER_DOTPLOT } from './modules/Stage02_QC-annotation/plot_dlpfc-genes_dotplot.nf'
+include { PLOT_DOMAIN_OUTLINE_FILL } from './modules/Stage02_QC-annotation/plot_domain-comparison_outline-fill_spot-plots.nf'
+include { DOMAIN_CT_PLOTS } from './modules/Stage02_QC-annotation/plot_domain-ct_spot-plots.nf'
+include { COMPARE_DOMAIN_SP_CT } from './modules/Stage02_QC-annotation/plot_domain-sp-ct_comparisons.nf'
+include { DOMAIN_SP_EXAMPLE } from './modules/Stage02_QC-annotation/plot_domain-sp_spot-plots.nf'
+include { PLOT_NNSVG_SELECTION } from './modules/Stage02_QC-annotation/plot_nnSVG_selection.nf'
+include { REVIEW_EDGES_OUTLIER_AREAS } from './modules/Stage02_QC-annotation/plot_review-edges-outlier-areas.nf'
 include { PLOT_SAMUI_SPOTS } from './modules/Stage02_QC-annotation/plot_samui_spot-plots.nf'
 include { PLOT_DOMAIN_SPOTS } from './modules/Stage02_QC-annotation/plot_small_spot-plots.nf'
-include { PLOT_DOMAIN_OUTLINE_FILL } from './modules/Stage02_QC-annotation/plot_domain-comparison_outline-fill_spot-plots.nf'
-include { COMPARE_DOMAIN_SP_CT } from './modules/Stage02_QC-annotation/29_domain-sp-ct-comparisons.nf'
-include { PLOT_DOMAIN_MARKER_DOTPLOT } from './modules/Stage02_QC-annotation/plot_dlpfc-genes_dotplot.nf'
-include { IMPORT_PUBLISHED_ANNOTATIONS } from './modules/Stage02_QC-annotation/published_annotations.nf'
+
 include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_QC-annotation/nnSVG-live-report.nf'
 
 
@@ -40,6 +47,7 @@ include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_
 params {
     task_trace_file: String = '' // internal execution trace used for run reporting
     // global workflow parameters
+    resource_stage: String = '' // selected by the corresponding stage resource profile
     container_runtime: String = ''
     r_apptainer_image: String = ''
     // HDF5 spe
@@ -62,6 +70,9 @@ workflow {
     main:
     live_nnsvg_report = null
 
+    if (params.resource_stage != 'stage02') {
+        error 'Add the stage02 resource profile (e.g. -profile apptainer,stage02).'
+    }
     if (params.container_runtime != 'apptainer') {
         error 'Select the apptainer profile.'
     }
@@ -151,12 +162,12 @@ workflow {
     )
 
     REVIEW_EDGES_OUTLIER_AREAS(
-        file("${rDir}/03_QC/02_review_edges-outlier-areas.R", checkIfExists: true),
+        file("${rDir}/03_QC/plot_review_edges-outlier-areas.R", checkIfExists: true),
         r_image, spe_files, MAD_OUTLIER_DETECTION.out.coldata
     )
 
     SPOTSWEEPER(
-        file("${rDir}/03_QC/03_spotsweeper.R", checkIfExists: true),
+        file("${rDir}/03_QC/02_spotsweeper.R", checkIfExists: true),
         r_image, spe_files, MAD_OUTLIER_DETECTION.out.coldata,
         params.ignore_edge_samples.join(',')
     )
@@ -167,12 +178,12 @@ workflow {
     )
 
     QC_PLOTS(
-        file("${rDir}/03_QC/04_QC-plots.R", checkIfExists: true),
+        file("${rDir}/03_QC/plot_QC.R", checkIfExists: true),
         r_image, SPOTSWEEPER.out.coldata, CREATE_COLOR_PALETTES.out.palettes
     )
 
     ACTUALIZE_QC_FILTERS(
-        file("${rDir}/03_QC/05_actualize-QC-filters.R", checkIfExists: true),
+        file("${rDir}/03_QC/03_actualize-QC-filters.R", checkIfExists: true),
         r_image, params.n_samples,
         spe_files,
         SPOTSWEEPER.out.coldata, params.keep_generated_qc
@@ -235,6 +246,11 @@ workflow {
             NORMALIZATION.out.rowdata
         )
 
+        PLOT_NNSVG_SELECTION(
+            file("${rDir}/04_feature_selection/plot_nnSVG_selection.R",checkIfExists:true),
+            r_image, COMPILE_SVGS.out.plot_data
+        )
+
         // PRECAST clustering for domain-SP
         PREP_PRECAST(
             file("${rDir}/05_clustering/PRECAST/01_prep_PRECAST.R", checkIfExists: true),
@@ -266,6 +282,11 @@ workflow {
             r_image, NORMALIZATION.out.spe_files, COMPILE_PRECAST_CLUSTERS.out.coldata,
             CREATE_COLOR_PALETTES.out.palettes, annotation_inputs
         )
+        PLOT_PRECAST_ANNOTATION(
+            file("${rDir}/05_clustering/PRECAST/plot_PRECAST_annotation.R",checkIfExists:true),
+            r_image, NORMALIZATION.out.spe_files, CREATE_COLOR_PALETTES.out.palettes,
+            ANNOT_PRECAST.out.plot_data
+        )
         COLLECT_PRECAST_ANNOTATIONS(
             file("${rDir}/05_clustering/PRECAST/05_collect_PRECAST_annotations.R", checkIfExists: true),
             r_image, COMPILE_PRECAST_CLUSTERS.out.coldata,
@@ -277,13 +298,17 @@ workflow {
             file("${rDir}/05_clustering/PRECAST/smoother_functions.R", checkIfExists: true),
             r_image, NORMALIZATION.out.spe_files, COLLECT_PRECAST_ANNOTATIONS.out.coldata
         )
+        UPDATE_DOMAIN_SP(
+            file("${rDir}/05_clustering/PRECAST/07_update-domain-sp.R",checkIfExists:true),
+            r_image, SMOOTH_PRECAST.out.coldata
+        )
         DOMAIN_SP_EXAMPLE(
-            file("${rDir}/05_clustering/PRECAST/07_domain-sp_spot-plots.R", checkIfExists: true),
-            r_image, NORMALIZATION.out.spe_files, SMOOTH_PRECAST.out.coldata,
+            file("${rDir}/05_clustering/PRECAST/plot_domain-sp_spot-plots.R", checkIfExists: true),
+            r_image, NORMALIZATION.out.spe_files, UPDATE_DOMAIN_SP.out.coldata,
             CREATE_COLOR_PALETTES.out.palettes
         )
 
-        final_clusters = DOMAIN_SP_EXAMPLE.out.coldata
+        final_clusters = UPDATE_DOMAIN_SP.out.coldata
 
         // Document MBv gene-filter membership to the comprehensive rowData table (even if Ruzicka SZBD not available)
         FILTER_MBV_GENES(
@@ -300,17 +325,17 @@ workflow {
             )
             szbd_processed_control = PROCESS_SZBD_CONTROL.out.szbd_processed_control
             PLOT_SZBD_CONTROL(
-                file("${rDir}/05_clustering/Seurat/04_SZBD-control_seurat-plots.R",checkIfExists:true),
+                file("${rDir}/05_clustering/Seurat/plot_SZBD-control_seurat.R",checkIfExists:true),
                 r_image, PROCESS_SZBD_CONTROL.out.szbd_processed_control, CREATE_COLOR_PALETTES.out.palettes
             )
             szbd_control_umap = PLOT_SZBD_CONTROL.out.szbd_control_umap
             PROCESS_SZBD_BIPOLAR(
-                file("${rDir}/05_clustering/Seurat/05_SZBD-bipolar_seurat-processing.R",checkIfExists:true),
+                file("${rDir}/05_clustering/Seurat/04_SZBD-bipolar_seurat-processing.R",checkIfExists:true),
                 r_image, PROCESS_SZBD_H5AD.out.bipolar, FILTER_MBV_GENES.out.rowdata
             )
             szbd_processed_bipolar = PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar
             TRANSFER_SZBD_BIPOLAR(
-                file("${rDir}/05_clustering/Seurat/06_SZBD-bipolar_label-transfer.R",checkIfExists:true),
+                file("${rDir}/05_clustering/Seurat/05_SZBD-bipolar_label-transfer.R",checkIfExists:true),
                 r_image, PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar,
                 PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list,
                 file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true)
@@ -318,14 +343,14 @@ workflow {
             szbd_bipolar_azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
             szbd_bipolar_low_res = TRANSFER_SZBD_BIPOLAR.out.low_res
             VALIDATE_SZBD_BIPOLAR_TRANSFER(
-                file("${rDir}/05_clustering/Seurat/07_SZBD-bipolar_evaluate_label-transfer.R",checkIfExists:true),
+                file("${rDir}/05_clustering/Seurat/plot_SZBD-bipolar_evaluate_label-transfer.R",checkIfExists:true),
                 r_image, TRANSFER_SZBD_BIPOLAR.out.azimuth, TRANSFER_SZBD_BIPOLAR.out.low_res,
                 PROCESS_SZBD_H5AD.out.metadata_csvs
             )
             szbd_bipolar_validation = VALIDATE_SZBD_BIPOLAR_TRANSFER.out.validation_pdf
 
             PROCESS_MBV_SEURAT(
-                file("${rDir}/05_clustering/Seurat/08_MBv_seurat-processing.R",checkIfExists:true),
+                file("${rDir}/05_clustering/Seurat/06_MBv_seurat-processing.R",checkIfExists:true),
                 r_image, NORMALIZATION.out.spe_files, FILTER_MBV_GENES.out.rowdata,
                 PROCESS_SZBD_H5AD.out.filtered_features
             )
@@ -335,7 +360,7 @@ workflow {
                 .filter { model -> model.name == 'srt_precast_k-9_n1663.Rdata' }
                 .ifEmpty { error 'MBv label transfer requires the PRECAST K=9, n1663 model.' }
             TRANSFER_MBV(
-                file("${rDir}/05_clustering/Seurat/09_MBv_label-transfer.R",checkIfExists:true),
+                file("${rDir}/05_clustering/Seurat/07_MBv_label-transfer.R",checkIfExists:true),
                 r_image, PROCESS_MBV_SEURAT.out.processed_mbv,
                 PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list,
                 mbv_precast,
@@ -343,19 +368,19 @@ workflow {
             )
             mbv_low_res = TRANSFER_MBV.out.low_res
             EVALUATE_MBV_TRANSFER(
-                file("${rDir}/05_clustering/Seurat/10_MBv_evaluate_label-transfer.R",checkIfExists:true),
-                r_image, DOMAIN_SP_EXAMPLE.out.coldata, TRANSFER_MBV.out.low_res
+                file("${rDir}/05_clustering/Seurat/08_MBv_evaluate_label-transfer.R",checkIfExists:true),
+                r_image, UPDATE_DOMAIN_SP.out.coldata, TRANSFER_MBV.out.low_res
             )
             final_clusters = EVALUATE_MBV_TRANSFER.out.coldata
             DOMAIN_CT_PLOTS(
-                file("${rDir}/05_clustering/Seurat/11_domain-ct_spot-plots.R",checkIfExists:true),
+                file("${rDir}/05_clustering/Seurat/plot_domain-ct_spot-plots.R",checkIfExists:true),
                 r_image, EVALUATE_MBV_TRANSFER.out.coldata, TRANSFER_MBV.out.low_res,
                 CREATE_COLOR_PALETTES.out.palettes, NORMALIZATION.out.spe_files
             )
             mbv_transfer_plots = DOMAIN_CT_PLOTS.out.example_plot
                 .mix(DOMAIN_CT_PLOTS.out.low_umi_plot)
             COMPARE_DOMAIN_SP_CT(
-                file("${rDir}/05_clustering/Seurat/12_domain-sp-ct_comparisons.R",checkIfExists:true),
+                file("${rDir}/05_clustering/Seurat/plot_domain-sp-ct_comparisons.R",checkIfExists:true),
                 r_image, EVALUATE_MBV_TRANSFER.out.coldata, TRANSFER_MBV.out.low_res,
                 CREATE_COLOR_PALETTES.out.palettes
             )
@@ -367,16 +392,16 @@ workflow {
         nnsvg_results_out = NNSVG_PER_SAMPLE.out.svg_results
         nnsvg_report_out = ASSEMBLE_NNSVG_REPORT.out.run_specifics
         svg_gene_list_out = COMPILE_SVGS.out.gene_list
-        svg_plots_out = COMPILE_SVGS.out.plots
+        svg_plots_out = PLOT_NNSVG_SELECTION.out.plots
         precast_input_out = PREP_PRECAST.out.seurat_list
         precast_integrated_out = RUN_PRECAST.out.integrated_seurat
-        precast_plots_out = ANNOT_PRECAST.out.plots
+        precast_plots_out = PLOT_PRECAST_ANNOTATION.out.plots
         precast_scores_out = ANNOT_PRECAST.out.cluster_scores
         precast_example_out = DOMAIN_SP_EXAMPLE.out.plot
         final_rowdata = FILTER_MBV_GENES.out.rowdata
     } else {
         IMPORT_PUBLISHED_ANNOTATIONS(
-            file("${rDir}/05_clustering/import_published-annotations.R",checkIfExists:true),
+            file("${rDir}/05_clustering/01_import-published-annotations.R",checkIfExists:true),
             r_image, ACTUALIZE_QC_FILTERS.out.coldata, NORMALIZATION.out.rowdata
         )
         final_clusters = IMPORT_PUBLISHED_ANNOTATIONS.out.coldata
@@ -386,7 +411,7 @@ workflow {
 
     // Both annotation modes converge on the same normalized SPE and final domain columns.
     UPDATE_DOMAIN_LABELS(
-        file("${rDir}/05_clustering/01_update-domain-labels.R",checkIfExists:true),
+        file("${rDir}/05_clustering/02_update-domain-labels.R",checkIfExists:true),
         r_image, params.n_samples, NORMALIZATION.out.spe_files, final_clusters,
         use_synapse_reference ? 'reference' : 'published', params.annotation_mode
     )
