@@ -261,6 +261,9 @@ remove soft name matching in `code/05_clustering/PRECAST/06_domain-spe_spot-plot
 - go back and separate PRECAST updates to colData from plots (separate scripts). This will require a re-run of all seurat steps (due to re-compilation of colData_clusters.csv input, but it will be worth it in the end I think)
 - update README to be clear about synapse reference options
 
+**Stage04_dx-sex-DE**
+- need to replace 1 digit age with 2 digit age in order to preserve perfect reproducibility of DE results
+
 
 ## Planned Stage02 Seurat / Domain-CT branch
 
