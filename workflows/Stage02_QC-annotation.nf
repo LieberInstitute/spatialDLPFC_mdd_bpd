@@ -16,25 +16,14 @@ include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/13_smooth-PRECA
 include { UPDATE_DOMAIN_SP } from './modules/Stage02_QC-annotation/14_update-domain-sp.nf'
 include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/15_SZBDMultiseq_H5AD-processing.nf'
 include { FILTER_MBV_GENES } from './modules/Stage02_QC-annotation/16_filter-MBv-genes.nf'
-include { PROCESS_SZBD_CONTROL } from './modules/Stage02_QC-annotation/17_SZBD-control-seurat-processing.nf'
-include { PROCESS_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/18_SZBD-bipolar-seurat-processing.nf'
-include { FIND_SZBD_BIPOLAR_ANCHORS } from './modules/Stage02_QC-annotation/19_SZBD-bipolar-transfer-anchors.nf'
-include { TRANSFER_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/19_SZBD-bipolar-label-transfer.nf'
-include { PROCESS_MBV_SEURAT } from './modules/Stage02_QC-annotation/20_MBv-seurat-processing.nf'
-include { TRANSFER_MBV } from './modules/Stage02_QC-annotation/21_MBv-label-transfer.nf'
-include { EVALUATE_MBV_TRANSFER } from './modules/Stage02_QC-annotation/22_MBv-evaluate-label-transfer.nf'
 include { IMPORT_PUBLISHED_ANNOTATIONS } from './modules/Stage02_QC-annotation/23_import-published-annotations.nf'
 include { UPDATE_DOMAIN_LABELS } from './modules/Stage02_QC-annotation/24_update-domain-labels.nf'
 
 // Independent plot-only processes.
 include { PLOT_PRECAST_ANNOTATION } from './modules/Stage02_QC-annotation/plot_PRECAST_annotation.nf'
 include { QC_PLOTS } from './modules/Stage02_QC-annotation/plot_QC.nf'
-include { VALIDATE_SZBD_BIPOLAR_TRANSFER } from './modules/Stage02_QC-annotation/plot_SZBD-bipolar_evaluate-label-transfer.nf'
-include { PLOT_SZBD_CONTROL } from './modules/Stage02_QC-annotation/plot_SZBD-control-seurat.nf'
 include { PLOT_DOMAIN_MARKER_DOTPLOT } from './modules/Stage02_QC-annotation/plot_dlpfc-genes_dotplot.nf'
 include { PLOT_DOMAIN_OUTLINE_FILL } from './modules/Stage02_QC-annotation/plot_domain-comparison_outline-fill_spot-plots.nf'
-include { DOMAIN_CT_PLOTS } from './modules/Stage02_QC-annotation/plot_domain-ct_spot-plots.nf'
-include { COMPARE_DOMAIN_SP_CT } from './modules/Stage02_QC-annotation/plot_domain-sp-ct_comparisons.nf'
 include { DOMAIN_SP_EXAMPLE } from './modules/Stage02_QC-annotation/plot_domain-sp_spot-plots.nf'
 include { PLOT_NNSVG_SELECTION } from './modules/Stage02_QC-annotation/plot_nnSVG_selection.nf'
 include { REVIEW_EDGES_OUTLIER_AREAS } from './modules/Stage02_QC-annotation/plot_review-edges-outlier-areas.nf'
@@ -156,6 +145,7 @@ workflow {
         szbd_bipolar = PROCESS_SZBD_H5AD.out.bipolar
         szbd_combined = PROCESS_SZBD_H5AD.out.combined
         szbd_filtered_features = PROCESS_SZBD_H5AD.out.filtered_features
+        szbd_metadata = PROCESS_SZBD_H5AD.out.metadata_csvs
     }
 
     // run QC and annotation modules
@@ -321,86 +311,6 @@ workflow {
             'precast_k9_n1663', COMPILE_SVGS.out.rowdata
         )
 
-        // If Ruzicka SZBD reference available, run Seurat label transfer
-        if (use_synapse_reference) {
-            PROCESS_SZBD_CONTROL(
-                file("${rDir}/05_clustering/Seurat/03_SZBD-control_seurat-processing.R",checkIfExists:true),
-                r_image, PROCESS_SZBD_H5AD.out.control, FILTER_MBV_GENES.out.rowdata
-            )
-            szbd_processed_control = PROCESS_SZBD_CONTROL.out.szbd_processed_control
-            PLOT_SZBD_CONTROL(
-                file("${rDir}/05_clustering/Seurat/plot_SZBD-control_seurat.R",checkIfExists:true),
-                r_image, PROCESS_SZBD_CONTROL.out.szbd_processed_control, CREATE_COLOR_PALETTES.out.palettes
-            )
-            szbd_control_umap = PLOT_SZBD_CONTROL.out.szbd_control_umap
-            PROCESS_SZBD_BIPOLAR(
-                file("${rDir}/05_clustering/Seurat/04_SZBD-bipolar_seurat-processing.R",checkIfExists:true),
-                r_image, PROCESS_SZBD_H5AD.out.bipolar, FILTER_MBV_GENES.out.rowdata
-            )
-            szbd_processed_bipolar = PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar
-            FIND_SZBD_BIPOLAR_ANCHORS(
-                file("${rDir}/05_clustering/Seurat/05_SZBD-bipolar_transfer-anchors.R",checkIfExists:true),
-                r_image, PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar,
-                PROCESS_SZBD_CONTROL.out.szbd_processed_control,
-                params.anchor_genes == 'svg' ? COMPILE_SVGS.out.gene_list : channel.value([]),
-                params.anchor_genes == 'svg'
-                    ? file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true) : [],
-                params.anchor_genes
-            )
-            TRANSFER_SZBD_BIPOLAR(
-                file("${rDir}/05_clustering/Seurat/06_SZBD-bipolar_label-transfer.R",checkIfExists:true),
-                r_image, PROCESS_SZBD_BIPOLAR.out.szbd_processed_bipolar,
-                PROCESS_SZBD_CONTROL.out.szbd_processed_control, FIND_SZBD_BIPOLAR_ANCHORS.out.anchors,
-                PROCESS_SZBD_H5AD.out.metadata_csvs
-            )
-            szbd_bipolar_azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
-            szbd_bipolar_low_res = TRANSFER_SZBD_BIPOLAR.out.low_res
-            szbd_metadata = TRANSFER_SZBD_BIPOLAR.out.metadata_csvs
-            VALIDATE_SZBD_BIPOLAR_TRANSFER(
-                file("${rDir}/05_clustering/Seurat/plot_SZBD-bipolar_evaluate_label-transfer.R",checkIfExists:true),
-                r_image, TRANSFER_SZBD_BIPOLAR.out.azimuth, TRANSFER_SZBD_BIPOLAR.out.low_res,
-                PROCESS_SZBD_H5AD.out.metadata_csvs
-            )
-            szbd_bipolar_validation = VALIDATE_SZBD_BIPOLAR_TRANSFER.out.validation_pdf
-
-            PROCESS_MBV_SEURAT(
-                file("${rDir}/05_clustering/Seurat/06_MBv_seurat-processing.R",checkIfExists:true),
-                r_image, NORMALIZATION.out.spe_files, FILTER_MBV_GENES.out.rowdata,
-                PROCESS_SZBD_H5AD.out.filtered_features
-            )
-            mbv_processed = PROCESS_MBV_SEURAT.out.processed_mbv
-            // Select one matching PRECAST model even when multiple K values were run.
-            mbv_precast = RUN_PRECAST.out.integrated_seurat
-                .filter { model -> model.name == 'srt_precast_k-9_n1663.Rdata' }
-                .ifEmpty { error 'MBv label transfer requires the PRECAST K=9, n1663 model.' }
-            TRANSFER_MBV(
-                file("${rDir}/05_clustering/Seurat/07_MBv_label-transfer.R",checkIfExists:true),
-                r_image, PROCESS_MBV_SEURAT.out.processed_mbv,
-                PROCESS_SZBD_CONTROL.out.szbd_processed_control, COMPILE_SVGS.out.gene_list,
-                mbv_precast,
-                file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true)
-            )
-            mbv_low_res = TRANSFER_MBV.out.low_res
-            EVALUATE_MBV_TRANSFER(
-                file("${rDir}/05_clustering/Seurat/08_MBv_evaluate_label-transfer.R",checkIfExists:true),
-                r_image, UPDATE_DOMAIN_SP.out.coldata, TRANSFER_MBV.out.low_res
-            )
-            final_clusters = EVALUATE_MBV_TRANSFER.out.coldata
-            DOMAIN_CT_PLOTS(
-                file("${rDir}/05_clustering/Seurat/plot_domain-ct_spot-plots.R",checkIfExists:true),
-                r_image, EVALUATE_MBV_TRANSFER.out.coldata, TRANSFER_MBV.out.low_res,
-                CREATE_COLOR_PALETTES.out.palettes, NORMALIZATION.out.spe_files
-            )
-            mbv_transfer_plots = DOMAIN_CT_PLOTS.out.example_plot
-                .mix(DOMAIN_CT_PLOTS.out.low_umi_plot)
-            COMPARE_DOMAIN_SP_CT(
-                file("${rDir}/05_clustering/Seurat/plot_domain-sp-ct_comparisons.R",checkIfExists:true),
-                r_image, EVALUATE_MBV_TRANSFER.out.coldata, TRANSFER_MBV.out.low_res,
-                CREATE_COLOR_PALETTES.out.palettes
-            )
-            mbv_comparison_plots = COMPARE_DOMAIN_SP_CT.out.sankey
-                .mix(COMPARE_DOMAIN_SP_CT.out.prediction_plot)
-        }
 
         per_sample_spe_out = NNSVG_PREP.out.sample_spe
         nnsvg_results_out = NNSVG_PER_SAMPLE.out.svg_results
@@ -423,30 +333,43 @@ workflow {
         rowdata_provenance = IMPORT_PUBLISHED_ANNOTATIONS.out.provenance
     }
 
-    // Both annotation modes converge on the same normalized SPE and final domain columns.
-    UPDATE_DOMAIN_LABELS(
-        file("${rDir}/05_clustering/02_update-domain-labels.R",checkIfExists:true),
-        r_image, params.n_samples, NORMALIZATION.out.spe_files, final_clusters,
-        use_synapse_reference ? 'reference' : 'published', params.annotation_mode
-    )
+    // Rebuild checkpoint: publish normalized SPE without final domain-label updates.
+    normalized_spe_out = NORMALIZATION.out.spe_files
+    domain_samui_out = channel.empty()
+    domain_spots_out = channel.empty()
+    domain_outline_out = channel.empty()
+    domain_marker_out = channel.empty()
+    if (!rebuild_annotations) {
+        // Both annotation modes converge on the same normalized SPE and final domain columns.
+        UPDATE_DOMAIN_LABELS(
+            file("${rDir}/05_clustering/02_update-domain-labels.R",checkIfExists:true),
+            r_image, params.n_samples, NORMALIZATION.out.spe_files, final_clusters,
+            use_synapse_reference ? 'reference' : 'published', params.annotation_mode
+        )
 
-    // Independent publication plots use the final SPE in either reference mode.
-    PLOT_SAMUI_SPOTS(
-        file("${rDir}/05_clustering/plot_samui_spot-plots.R",checkIfExists:true),
-        r_image, UPDATE_DOMAIN_LABELS.out.spe_files, CREATE_COLOR_PALETTES.out.palettes
-    )
-    PLOT_DOMAIN_SPOTS(
-        file("${rDir}/05_clustering/plot_small_spot-plots.R",checkIfExists:true),
-        r_image, UPDATE_DOMAIN_LABELS.out.spe_files, CREATE_COLOR_PALETTES.out.palettes
-    )
-    PLOT_DOMAIN_OUTLINE_FILL(
-        file("${rDir}/05_clustering/plot_domain-comparison_outline-fill_spot-plots.R",checkIfExists:true),
-        r_image, UPDATE_DOMAIN_LABELS.out.spe_files, CREATE_COLOR_PALETTES.out.palettes
-    )
-    PLOT_DOMAIN_MARKER_DOTPLOT(
-        file("${rDir}/05_clustering/plot_dlpfc-genes_dotplot.R",checkIfExists:true),
-        r_image, UPDATE_DOMAIN_LABELS.out.spe_files, CREATE_COLOR_PALETTES.out.palettes
-    )
+        // Independent publication plots use the final SPE in either reference mode.
+        PLOT_SAMUI_SPOTS(
+            file("${rDir}/05_clustering/plot_samui_spot-plots.R",checkIfExists:true),
+            r_image, UPDATE_DOMAIN_LABELS.out.spe_files, CREATE_COLOR_PALETTES.out.palettes
+        )
+        PLOT_DOMAIN_SPOTS(
+            file("${rDir}/05_clustering/plot_small_spot-plots.R",checkIfExists:true),
+            r_image, UPDATE_DOMAIN_LABELS.out.spe_files, CREATE_COLOR_PALETTES.out.palettes
+        )
+        PLOT_DOMAIN_OUTLINE_FILL(
+            file("${rDir}/05_clustering/plot_domain-comparison_outline-fill_spot-plots.R",checkIfExists:true),
+            r_image, UPDATE_DOMAIN_LABELS.out.spe_files, CREATE_COLOR_PALETTES.out.palettes
+        )
+        PLOT_DOMAIN_MARKER_DOTPLOT(
+            file("${rDir}/05_clustering/plot_dlpfc-genes_dotplot.R",checkIfExists:true),
+            r_image, UPDATE_DOMAIN_LABELS.out.spe_files, CREATE_COLOR_PALETTES.out.palettes
+        )
+        normalized_spe_out = UPDATE_DOMAIN_LABELS.out.spe_files
+        domain_samui_out = PLOT_SAMUI_SPOTS.out.domain_sp.mix(PLOT_SAMUI_SPOTS.out.domain_ct)
+        domain_spots_out = PLOT_DOMAIN_SPOTS.out.plot
+        domain_outline_out = PLOT_DOMAIN_OUTLINE_FILL.out.plot
+        domain_marker_out = PLOT_DOMAIN_MARKER_DOTPLOT.out.plot
+    }
 
     publish:
     // global tool
@@ -458,7 +381,7 @@ workflow {
     qc_comparison = ACTUALIZE_QC_FILTERS.out.comparison
     qc_spe = ACTUALIZE_QC_FILTERS.out.spe_files
     // normalization
-    normalized_spe = UPDATE_DOMAIN_LABELS.out.spe_files
+    normalized_spe = normalized_spe_out
     // feature selection
     per_sample_spe = per_sample_spe_out
     nnsvg_results = nnsvg_results_out
@@ -492,10 +415,10 @@ workflow {
     seurat_domain_comparison_plots = mbv_comparison_plots
 
     // Final domain-annotation plots
-    domain_samui_plots = PLOT_SAMUI_SPOTS.out.domain_sp.mix(PLOT_SAMUI_SPOTS.out.domain_ct)
-    domain_spot_plots = PLOT_DOMAIN_SPOTS.out.plot
-    domain_outline_fill = PLOT_DOMAIN_OUTLINE_FILL.out.plot
-    domain_marker_dotplot = PLOT_DOMAIN_MARKER_DOTPLOT.out.plot
+    domain_samui_plots = domain_samui_out
+    domain_spot_plots = domain_spots_out
+    domain_outline_fill = domain_outline_out
+    domain_marker_dotplot = domain_marker_out
 
     onComplete: // keep this as fail safe even though we now stop the reporter after assembling the nnSVG report
     stopNnsvgRunReporter(live_nnsvg_report)

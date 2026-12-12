@@ -1,0 +1,19 @@
+process PROCESS_SZBD_CONTROL {
+    label 'mbv_r'
+    container r_image
+
+    input:
+    path processing_script
+    val r_image
+    path control_rdata
+    path rowdata_csv
+
+    output:
+    path 'seurat_SZBDMultiseq_qc-filtered-SCT-processed_control.Rdata', emit: szbd_processed_control
+
+    script:
+    """
+    export TMPDIR=\$PWD
+    Rscript --vanilla "$processing_script" "$control_rdata" "$rowdata_csv"
+    """
+}
