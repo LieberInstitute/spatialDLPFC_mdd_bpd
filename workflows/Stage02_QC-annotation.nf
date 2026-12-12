@@ -16,8 +16,8 @@ include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/13_smooth-PRECA
 include { UPDATE_DOMAIN_SP } from './modules/Stage02_QC-annotation/14_update-domain-sp.nf'
 include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/15_SZBDMultiseq_H5AD-processing.nf'
 include { FILTER_MBV_GENES } from './modules/Stage02_QC-annotation/16_filter-MBv-genes.nf'
-include { IMPORT_PUBLISHED_ANNOTATIONS } from './modules/Stage02_QC-annotation/23_import-published-annotations.nf'
-include { UPDATE_DOMAIN_LABELS } from './modules/Stage02_QC-annotation/24_update-domain-labels.nf'
+include { IMPORT_PUBLISHED_ANNOTATIONS } from './modules/Stage02_QC-annotation/25_import-published-annotations.nf'
+include { UPDATE_DOMAIN_LABELS } from './modules/Stage02_QC-annotation/26_update-domain-labels.nf'
 
 // Independent plot-only processes.
 include { PLOT_PRECAST_ANNOTATION } from './modules/Stage02_QC-annotation/plot_PRECAST_annotation.nf'

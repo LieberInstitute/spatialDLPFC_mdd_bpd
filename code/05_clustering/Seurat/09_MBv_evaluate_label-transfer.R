@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
 if (length(args) != 2L) {
-    stop("Usage: Rscript 08_MBv_evaluate_label-transfer.R <cluster_coldata> <transfer_results>")
+    stop("Usage: Rscript 09_MBv_evaluate_label-transfer.R <cluster_coldata> <transfer_results>")
 }
 
 

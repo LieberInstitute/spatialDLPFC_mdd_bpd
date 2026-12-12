@@ -81,7 +81,7 @@ phm2 <- pheatmap(pred2, color=heatmap_colors, breaks=seq(0,1,length.out=101),
     cluster_rows=FALSE, cluster_cols=FALSE, angle_col=90, fontsize=7, silent=TRUE,
     main=paste("BD snRNA-seq transfer Rand index:",round(rand2,4)))
 
-pdf(file="label-transfer_BD-transfer-validation.pdf",height=4,width=4)
+pdf(file="SZBD-label-transfer_BD-Rand-heatmaps.pdf",height=4,width=4)
 grid::grid.newpage()
 grid::grid.draw(phm1$gtable)
 grid::grid.newpage()

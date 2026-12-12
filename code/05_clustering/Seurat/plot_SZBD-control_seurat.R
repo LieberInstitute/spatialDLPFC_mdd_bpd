@@ -29,7 +29,7 @@ p2 <- DimPlot(seu_con, group.by="azimuth_super.broad",
     scale_color_manual(values=cpList$super.broad)+
     theme(axis.title=element_blank(), axis.text=element_blank(), plot.title=element_blank())
 
-pdf(file="seu-con_umap_super-broad-annotations.pdf", height=6, width=6)
+pdf(file="SZBD-control_umap_super-broad-annotations.pdf", height=6, width=6)
 print(rasterize(p2+NoLegend(), layers="Point", dpi=300))
 print(rasterize(p2, layers="Point", dpi=300))
 invisible(dev.off())
