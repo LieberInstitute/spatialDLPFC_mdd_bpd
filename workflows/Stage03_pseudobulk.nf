@@ -6,6 +6,7 @@ include { CREATE_SZBD_CONTROL_PSEUDOBULK } from './modules/Stage03_pseudobulk/02
 // pipeline parameters
 params {
     task_trace_file: String = ''
+    resource_stage: String = '' // select with the stage03 resource profile
     container_runtime: String = ''
     r_apptainer_image: String = ''
     n_samples: Integer // default (119) and test override (7) are set in nextflow.config
@@ -18,6 +19,7 @@ params {
     ignore_edge_samples: List = []
     keep_generated_qc: Boolean = false
     k_clusters: List = []
+    annotation_mode: String = 'rebuild' // match the Stage02 annotation route
     domain_ct_source: String = ''
     synapse_reference_file: String = ''
     spe_dir: String = '' // Stage02 input setting from the shared test profile; unused here
@@ -25,6 +27,9 @@ params {
 
 workflow {
     main:
+    if (params.resource_stage != 'stage03') {
+        error 'Add the stage03 resource profile (e.g. -profile apptainer,stage03).'
+    }
     if (params.container_runtime != 'apptainer') {
         error 'Select the apptainer profile.'
     }
@@ -47,14 +52,18 @@ workflow {
     spe_files = [file("${input_dir}/spe_n${params.n_samples}_postQC_norm_assays.h5",checkIfExists:true),
                  file("${input_dir}/spe_n${params.n_samples}_postQC_norm_se.rds",checkIfExists:true)]
 
-    // Inherit Stage02's protected-reference policy; no separate availability/path parameters.
+    // Inherit Stage02's annotation route and protected-reference policy.
+    if (!(params.annotation_mode in ['rebuild', 'published'])) {
+        error 'Set annotation_mode to rebuild or published.'
+    }
+    rebuild_annotations = params.annotation_mode == 'rebuild'
     if (!(params.domain_ct_source in ['auto', 'reference', 'published'])) {
         error 'Set domain_ct_source to auto, reference, or published.'
     }
     reference_h5ad = params.synapse_reference_file ? file(params.synapse_reference_file,glob:false) : null
     reference_exists = reference_h5ad != null && reference_h5ad.exists()
-    use_szbd_control = params.domain_ct_source != 'published' && reference_exists
-    if (params.domain_ct_source == 'reference' && !reference_exists) {
+    use_szbd_control = rebuild_annotations && params.domain_ct_source != 'published' && reference_exists
+    if (rebuild_annotations && params.domain_ct_source == 'reference' && !reference_exists) {
         error 'domain_ct_source=reference requires an existing synapse_reference_file, as in Stage02.'
     }
     if (use_szbd_control && (!reference_h5ad.isFile() || !reference_h5ad.canRead())) {

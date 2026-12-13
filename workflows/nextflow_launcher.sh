@@ -29,6 +29,6 @@ nextflow run workflows/Stage02_QC-annotation.nf \
     -resume d322f9b3-27ea-49c2-adb8-a1ed8d711cd8
 
 #nextflow run workflows/Stage03_pseudobulk.nf \
-#    -profile apptainer \
+#    -profile apptainer,stage03 \
 #    -params-file tmp_nextflow.yaml \
 #    -with-report workflows/reports/Stage03_apptainer-full-report.html
