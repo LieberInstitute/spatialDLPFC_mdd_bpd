@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args) != 2L) {
-    stop("Usage: Rscript 01_create_SZBD-control_pseudobulk.R <control_rdata> <annotation>")
+if (!length(args) %in% c(2L,3L)) {
+    stop("Usage: Rscript 01_create_SZBD-control_pseudobulk.R <control_rdata> <annotation> [observations_csv]")
 }
 annotation <- args[[2L]]
 
@@ -15,10 +15,47 @@ set.seed(123)
 # LOAD QC-FILTERED SZBD CONTROL COUNTS AND ANNOTATIONS #
 
 load(args[[1L]])
-stopifnot(exists("seu_con",inherits=FALSE),
-          all(c("individualID",annotation) %in% colnames(seu_con[[]])))
+stopifnot(exists("seu_con",inherits=FALSE))
 cdata <- seu_con[[]]
-## Preserve Stage02 Azimuth factor levels before subsetting or aggregating.
+
+## Control clustering labels are independent of the anchor-gene mode used for transfer.
+if (annotation == "seurat_low.res") {
+    if (length(args) != 3L || !nzchar(args[[3L]])) {
+        stop("seurat_low.res requires the Stage02 SZBD filtered observations CSV.")
+    }
+    mdata <- read.csv(args[[3L]],check.names=FALSE)
+    stopifnot("key" %in% colnames(mdata), !anyNA(mdata$key), !anyDuplicated(mdata$key))
+    nucleus_index <- match(rownames(cdata),mdata$key)
+    if (anyNA(nucleus_index)) stop("Control nuclei are missing from the Stage02 observations CSV.")
+    
+    ## Compare only matched control nuclei; bipolar predictions may differ between modes.
+    ## These should be identical since based on unsupervised clustering that is independent of anchor_genes so abort if not.
+    mdata <- mdata[nucleus_index,,drop=FALSE]
+    label_columns <- intersect(c("seurat_low.res_svg","seurat_low.res_seurat.default"),colnames(mdata))
+    if (!length(label_columns)) stop("No mode-specific Seurat labels are available in the Stage02 observations CSV.")
+    if (length(label_columns)==2L &&
+        !identical(as.character(mdata[[label_columns[[1L]]]]),as.character(mdata[[label_columns[[2L]]]]))) {
+        stop("Mode-specific Seurat labels disagree for control nuclei.")
+    }
+
+    label_column <- label_columns[[1L]] # Prefer SVG deterministically when both modes agree.
+    
+    ## Again, abort if provenance is not unsupervised clustering.
+    source_column <- paste0(label_column,"_source")
+    if (!source_column %in% colnames(mdata)) stop("Missing label provenance column: ",source_column)
+    label_source <- unique(as.character(mdata[[source_column]]))
+    stopifnot(!anyNA(label_source),all(label_source=="louvain_clustering"))
+
+    ## Preserve factor order.
+    cdata$seurat_low.res <- factor(mdata[[label_column]],
+        levels=c("Micro.Vasc","Astro","L2","L3","L4","Inhb","L5","L6","Oligo"))
+    stopifnot(!anyNA(cdata$seurat_low.res))
+} else if (annotation %in% c("azimuth_broad","azimuth_super.broad")) {
+    label_source <- "psychENCODE_azimuth"
+}
+stopifnot(all(c("individualID",annotation) %in% colnames(cdata)))
+
+## Preserve Stage02 annotation factor levels before subsetting or aggregating.
 annotation_levels <- levels(cdata[[annotation]])
 if (is.null(annotation_levels)) annotation_levels <- levels(factor(cdata[[annotation]]))
 keep_nuclei <- !is.na(cdata[[annotation]])
@@ -62,6 +99,10 @@ rm(mtx,cdata)
 cat(format(Sys.time()),"Pseudobulk control counts by individualID and",annotation,"\n")
 se_pseudo <- aggregateAcrossCells(sce,ids=ids,
     statistics="sum",store.number="nobs",use.assay.type="counts")
+
+cat(format(Sys.time()),"Pseudobulk aggregation complete:",dim(se_pseudo),"\n")
+
+## Add row/colData and provenance metadata.
 rowData(se_pseudo) <- rowData(sce)
 if (!"nobs" %in% colnames(colData(se_pseudo)) && "ncells" %in% colnames(colData(se_pseudo))) {
     colnames(colData(se_pseudo))[colnames(colData(se_pseudo))=="ncells"] <- "nobs"
@@ -74,7 +115,11 @@ metadata(se_pseudo)$pseudobulk <- list(
     observation_unit="nucleus",
     grouping=c("sample_id",annotation)
 )
-cat(format(Sys.time()),"Pseudobulk aggregation complete:",dim(se_pseudo),"\n")
+
+metadata(se_pseudo)$pseudobulk$annotation_column <- annotation
+metadata(se_pseudo)$pseudobulk$label_source <- label_source
+
+
 
 output_file <- paste0("sce_SZBD-control_pseudo_sample-",gsub("_","-",annotation),".Rdata")
 save(se_pseudo,file=output_file)

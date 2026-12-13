@@ -2,7 +2,7 @@ include { CREATE_PSEUDOBULK } from './modules/Stage03_pseudobulk/01_create-pseud
 
 include { CREATE_SZBD_CONTROL_PSEUDOBULK } from './modules/Stage03_pseudobulk/02_create-SZBD-control-pseudobulk.nf'
 
-// Temporary shared parameter file: -params-file tmp_nextflow.yaml
+// Shared parameter file: -params-file nextflow.yaml
 // pipeline parameters
 params {
     task_trace_file: String = ''
@@ -13,9 +13,10 @@ params {
     stage_subdir: String = 'Stage03_pseudobulk'
     pseudobulk_spe_dir: String = '' // optional Stage02 input directory; pull from YAML
     pseudobulk_annotations: List // one sample-by-annotation pseudobulk per entry; pull from YAML
-    szbd_pseudobulk_annotations: List // available annotations in the Stage02 QC-filtered control object
+    szbd_control_pseudobulk_annotations: List // control-only annotation selection; Seurat labels are loaded from Stage02 observations
     // upstream parameters declared in the shared YAML/config
     reference_gtf: String = ''
+    anchor_genes: String = 'svg' // Stage02 only; control label loading accepts either exported mode
     ignore_edge_samples: List = []
     keep_generated_qc: Boolean = false
     k_clusters: List = []
@@ -71,19 +72,25 @@ workflow {
     }
     szbd_pseudobulk = channel.empty()
     if (use_szbd_control) {
-        if (!params.szbd_pseudobulk_annotations ||
-            params.szbd_pseudobulk_annotations.any { annotation -> !(annotation instanceof String) || !(annotation ==~ /[A-Za-z][A-Za-z0-9_.-]*/) } ||
-            params.szbd_pseudobulk_annotations.any { it in ['sample_id','individualID','dx','sex','age','batch','Cohort'] } ||
-            params.szbd_pseudobulk_annotations.unique(false).size() != params.szbd_pseudobulk_annotations.size()) {
-            error 'Set szbd_pseudobulk_annotations to distinct annotation columns (e.g. [azimuth_broad, azimuth_super.broad]).'
+        if (!params.szbd_control_pseudobulk_annotations ||
+            params.szbd_control_pseudobulk_annotations.any { annotation -> !(annotation instanceof String) || !(annotation ==~ /[A-Za-z][A-Za-z0-9_.-]*/) } ||
+            params.szbd_control_pseudobulk_annotations.any { it in ['sample_id','individualID','dx','sex','age','batch','Cohort'] } ||
+            params.szbd_control_pseudobulk_annotations.unique(false).size() != params.szbd_control_pseudobulk_annotations.size()) {
+            error 'Set szbd_control_pseudobulk_annotations to distinct annotation columns (e.g. [seurat_low.res]).'
         }
         control_rdata = file("${input_dir}/Seurat/seurat_SZBDMultiseq_qc-filtered_control.Rdata",glob:false)
         if (!control_rdata.isFile() || !control_rdata.canRead()) {
             error "Complete Stage02 reference processing first; missing/unreadable control object: ${control_rdata}"
         }
+        control_annotations = channel.fromList(params.szbd_control_pseudobulk_annotations).map { annotation ->
+            def observations_file = annotation == 'seurat_low.res'
+                ? file("${input_dir}/Seurat/SZBDMultiseq_control-BD_filtered_observations.csv",checkIfExists:true,glob:false)
+                : []
+            tuple(annotation,observations_file)
+        }
         CREATE_SZBD_CONTROL_PSEUDOBULK(
             file("${rDir}/06_pseudobulk/01_create_SZBD-control_pseudobulk.R",checkIfExists:true),
-            r_image, control_rdata, channel.fromList(params.szbd_pseudobulk_annotations)
+            r_image, control_rdata, control_annotations
         )
         szbd_pseudobulk = CREATE_SZBD_CONTROL_PSEUDOBULK.out.pseudobulk.map { annotation, object ->
             tuple([id: "SZBD_control_${annotation}", source: 'SZBD_control', annotation: annotation, unit: 'nucleus'],object)

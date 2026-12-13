@@ -68,6 +68,10 @@ params {
     synapse_reference_file: String // optional downloaded reference; pull from YAML
     // upstream/downstream module-specific parameters declared in shared YAML
     reference_gtf: String = ''
+    // Stage03 parameters declared in the shared YAML
+    pseudobulk_spe_dir: String = ''
+    pseudobulk_annotations: List = []
+    szbd_control_pseudobulk_annotations: List = []
 }
 
 

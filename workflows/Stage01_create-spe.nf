@@ -25,6 +25,10 @@ params {
     synapse_reference_file: String // declared in shared YAML for Stage02
     keep_generated_qc: Boolean
     ignore_edge_samples: List = []
+    // Stage03 parameters declared in the shared YAML
+    pseudobulk_spe_dir: String = ''
+    pseudobulk_annotations: List = []
+    szbd_control_pseudobulk_annotations: List = []
 }
 
 

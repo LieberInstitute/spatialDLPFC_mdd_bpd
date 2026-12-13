@@ -30,5 +30,5 @@ nextflow run workflows/Stage02_QC-annotation.nf \
 
 #nextflow run workflows/Stage03_pseudobulk.nf \
 #    -profile apptainer,stage03 \
-#    -params-file tmp_nextflow.yaml \
+#    -params-file nextflow.yaml \
 #    -with-report workflows/reports/Stage03_apptainer-full-report.html
