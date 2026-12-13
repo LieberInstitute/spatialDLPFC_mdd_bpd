@@ -1,7 +1,8 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args) != 4L) {
-    stop("Usage: Rscript 01_import-published-annotations.R <qc_coldata> <rowdata_csv> <rebuild_rowdata_csv_or_empty> <rebuild_rowdata_path>")
+if (length(args) != 5L) {
+    stop("Usage: Rscript 01_import-published-annotations.R <qc_coldata> <rowdata_csv> <rebuild_rowdata_csv_or_empty> <rebuild_rowdata_path> <filter_helper>")
 }
+source(args[[5L]])
 
 
 # LOAD PUBLIC MBV OBSERVATIONS AND FEATURE ANNOTATIONS #
@@ -54,26 +55,10 @@ stopifnot(!anyNA(gene_index),is.logical(pub.features$SVG))
 rdata$SVG <- pub.features$SVG[gene_index]
 rdata$MBv.filtered_genes <- rep(NA,nrow(rdata))
 
-## Until GEO includes this gene filter, use the completed rebuild reference.
-gene_filter_source <- paste0(geo_url,feature_file)
-if (!"pseudobulk_gene_filter" %in% colnames(pub.features)) {
-    if (!nzchar(args[[3L]]) || !file.exists(args[[3L]])) {
-        stop("The GEO features file does not contain pseudobulk_gene_filter and the rebuild reference was not found: ",
-             args[[4L]], ". A completed rebuild reference is required.")
-    }
-    rebuild.rdata <- read.csv(args[[3L]],row.names=1,check.names=FALSE)
-    if (!"pseudobulk_gene_filter" %in% colnames(rebuild.rdata)) {
-        stop("The rebuild reference lacks pseudobulk_gene_filter: ",args[[4L]],
-             ". The rebuild has not completed gene-filter preparation yet.")
-    }
-    rebuild_index <- match(normalize_id(rownames(pub.features)),normalize_id(rownames(rebuild.rdata)))
-    if (anyNA(rebuild_index)) stop("The rebuild reference is missing GEO feature gene IDs: ",args[[4L]])
-    pub.features$pseudobulk_gene_filter <- rebuild.rdata$pseudobulk_gene_filter[rebuild_index]
-    gene_filter_source <- args[[4L]]
-}
-
+resolved_filter <- resolve_pseudobulk_gene_filter(pub.features,args[[3L]],args[[4L]],paste0(geo_url,feature_file))
+pub.features <- resolved_filter$features
+gene_filter_source <- resolved_filter$source
 rdata$pseudobulk_gene_filter <- pub.features$pseudobulk_gene_filter[gene_index]
-stopifnot(is.logical(pub.features$pseudobulk_gene_filter),!anyNA(pub.features$pseudobulk_gene_filter))
 
 write.csv(rdata,basename(args[[2L]]),row.names=TRUE)
 

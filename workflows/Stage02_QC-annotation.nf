@@ -16,6 +16,7 @@ include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/13_smooth-PRECA
 include { UPDATE_DOMAIN_SP } from './modules/Stage02_QC-annotation/14_update-domain-sp.nf'
 include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/15_SZBDMultiseq_H5AD-processing.nf'
 include { PSEUDOBULK_GENE_FILTER } from './modules/Stage02_QC-annotation/prep_Stage03_pseudobulk-gene-filter.nf'
+include { IMPORT_PSEUDOBULK_GENE_FILTER } from './modules/Stage02_QC-annotation/import_Stage03_pseudobulk-gene-filter.nf'
 include { FILTER_MBV_GENES } from './modules/Stage02_QC-annotation/16_filter-MBv-genes.nf'
 include { PROCESS_SZBD_CONTROL } from './modules/Stage02_QC-annotation/17_SZBD-control-seurat-processing.nf'
 include { PROCESS_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/18_SZBD-bipolar-seurat-processing.nf'
@@ -333,6 +334,18 @@ workflow {
                 PROCESS_SZBD_H5AD.out.filtered_features, PROCESS_SZBD_H5AD.out.metadata_csvs
             )
             resolved_rowdata = PSEUDOBULK_GENE_FILTER.out.rowdata
+        } else {
+            gene_filter_inputs = FILTER_MBV_GENES.out.rowdata.map { csv ->
+                def rebuild_csv = file("${launchDir}/processed-data/${params.stage_subdir}/${csv.name}",glob:false)
+                tuple(csv,rebuild_csv.isFile() ? rebuild_csv : [],rebuild_csv.toString())
+            }
+            IMPORT_PSEUDOBULK_GENE_FILTER(
+                file("${rDir}/05_clustering/Seurat/import_Stage03_pseudobulk-gene-filter.R",checkIfExists:true),
+                file("${rDir}/05_clustering/pseudobulk-filter_functions.R",checkIfExists:true),
+                r_image, gene_filter_inputs
+            )
+            resolved_rowdata = IMPORT_PSEUDOBULK_GENE_FILTER.out.rowdata
+            rowdata_provenance = IMPORT_PSEUDOBULK_GENE_FILTER.out.provenance
         }
 
 
@@ -360,7 +373,7 @@ workflow {
                 PROCESS_SZBD_CONTROL.out.szbd_processed_control,
                 params.anchor_genes == 'svg' ? COMPILE_SVGS.out.gene_list : channel.value([]),
                 params.anchor_genes == 'svg'
-                    ? file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true) : [],
+                    ? file("${rDir}/05_clustering/Seurat/gene-order_functions.R",checkIfExists:true) : [],
                 params.anchor_genes
             )
             TRANSFER_SZBD_BIPOLAR(
@@ -395,7 +408,7 @@ workflow {
                 PROCESS_SZBD_CONTROL.out.szbd_processed_control,
                 params.anchor_genes == 'svg' ? COMPILE_SVGS.out.gene_list : channel.value([]),
                 params.anchor_genes == 'svg'
-                    ? file("${rDir}/05_clustering/Seurat/restore_original_qual_gene_order.R",checkIfExists:true) : [],
+                    ? file("${rDir}/05_clustering/Seurat/gene-order_functions.R",checkIfExists:true) : [],
                 params.anchor_genes
             )
             TRANSFER_MBV(
@@ -445,6 +458,7 @@ workflow {
         }
         IMPORT_PUBLISHED_ANNOTATIONS(
             file("${rDir}/05_clustering/01_import-published-annotations.R",checkIfExists:true),
+            file("${rDir}/05_clustering/pseudobulk-filter_functions.R",checkIfExists:true),
             r_image, ACTUALIZE_QC_FILTERS.out.coldata, published_rowdata_inputs
         )
         final_clusters = IMPORT_PUBLISHED_ANNOTATIONS.out.coldata
