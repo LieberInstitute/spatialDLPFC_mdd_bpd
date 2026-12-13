@@ -54,12 +54,12 @@ conda_exports/
 **/.DS_Store
 
 # ignore large files, too many files, or protected files
-processed-data/Stage02_QC-annotation/per-sample_svgs
-processed-data/Stage02_QC-annotation/colData_QC.csv
-processed-data/Stage02_QC-annotation/colData_clusters.csv
-processed-data/Stage02_QC-annotation/Seurat/SZBDMultiseq_control-BD_filtered_observations.csv
-processed-data/Stage02_QC-annotation/Seurat/SZBDMultiseq_control-BD_filtered_features.csv
-processed-data/Stage02_QC-annotation/Seurat/results_label-transfer_ref-control_query-bipolar*
+**/processed-data/Stage02_QC-annotation/per-sample_svgs
+**/processed-data/Stage02_QC-annotation/colData_QC.csv
+**/processed-data/Stage02_QC-annotation/colData_clusters.csv
+**/processed-data/Stage02_QC-annotation/Seurat/SZBDMultiseq_control-BD_filtered_observations.csv
+**/processed-data/Stage02_QC-annotation/Seurat/SZBDMultiseq_control-BD_filtered_features.csv
+**/processed-data/Stage02_QC-annotation/Seurat/results_label-transfer_ref-control_query-bipolar*
 
 
 plots/spaceranger_segment/
