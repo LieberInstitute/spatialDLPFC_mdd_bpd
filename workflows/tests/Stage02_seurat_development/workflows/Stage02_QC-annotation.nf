@@ -434,9 +434,11 @@ workflow {
 
     // Both annotation modes converge on the same normalized SPE and final domain columns.
     UPDATE_DOMAIN_LABELS(
-        file("${rDir}/05_clustering/02_update-domain-labels.R",checkIfExists:true),
+        file("${rDir}/05_clustering/02_update-spe.R",checkIfExists:true),
         r_image, params.n_samples, NORMALIZATION.out.spe_files, final_clusters,
-        use_synapse_reference ? 'reference' : 'published', params.annotation_mode
+        use_synapse_reference ? 'reference' : 'published', params.annotation_mode,
+        use_synapse_reference ? PROCESS_SZBD_H5AD.out.filtered_features : [],
+        use_synapse_reference ? PROCESS_SZBD_H5AD.out.metadata_csvs : []
     )
 
     // Independent publication plots use the final SPE in either reference mode.
