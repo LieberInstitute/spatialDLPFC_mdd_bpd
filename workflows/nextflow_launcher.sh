@@ -25,8 +25,8 @@ export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
 nextflow run workflows/Stage02_QC-annotation.nf \
     -profile apptainer,stage02 \
     -params-file nextflow.yaml \
-    -with-report workflows/reports/Stage02-rebuild_apptainer-full-report.html
-#    -resume 4345d6da-443c-4d2a-9721-2627bcc7c2ef
+    -with-report workflows/reports/Stage02-rebuild_apptainer-full-report.html \
+    -resume d322f9b3-27ea-49c2-adb8-a1ed8d711cd8
 
 #nextflow run workflows/Stage03_pseudobulk.nf \
 #    -profile apptainer \
