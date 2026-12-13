@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args) != 6L) {
-    stop("Usage: Rscript 02_update-spe.R <assay_h5> <cluster_coldata> <domain_ct_source> <annotation_mode> <szbd_filtered_features_or_empty> <szbd_filtered_observations_or_empty>")
+if (length(args) != 5L) {
+    stop("Usage: Rscript 02_update-spe.R <assay_h5> <cluster_coldata> <domain_ct_source> <annotation_mode> <rowdata_csv>")
 }
 h5_prefix <- sub("assays\\.h5$", "", basename(args[[1L]]))
 domain_ct_source <- args[[3L]]
@@ -82,23 +82,14 @@ metadata(spe)[c("QC_filter_source","QC_reference","annotation_mode",
 
 
 
-# ADD GENE DETECTION PROPORTIONS NECESSARY FOR DOWNSTREAM PSEUDOBULK GENE FILTERS #
+# ADD THE RESOLVED PSEUDOBULK GENE FILTER #
 
-if (annotation_mode == "rebuild" && nzchar(args[[5L]]) && nzchar(args[[6L]])) {
-    szbd.features <- read.csv(args[[5L]],check.names=FALSE)
-    szbd.obs <- read.csv(args[[6L]],check.names=FALSE)
-    normalize_id <- function(x) sub("\\.[0-9]+$","",as.character(x))
-    szbd_ids <- normalize_id(szbd.features$featureid)
-    stopifnot(nrow(szbd.obs)>0L, !anyDuplicated(szbd_ids))
-    szbd.features$prop_obs_SZBD <- szbd.features$n_cells_filtered/nrow(szbd.obs)
-    gene_index <- match(normalize_id(rownames(spe)),szbd_ids)
-    ## Genes absent from the filtered SZBD features do not pass the SZBD threshold.
-    prop_obs_SZBD <- szbd.features$prop_obs_SZBD[gene_index]
-    prop_obs_mbv <- rowData(spe)$n_spots/ncol(spe)
-    ## Downstream pseudobulk filters based on proportional limits
-    rowData(spe)$pseudobulk_gene_filter <-
-        (!is.na(prop_obs_SZBD) & prop_obs_SZBD > 0.005) | prop_obs_mbv > 0.001
-}
+rdata <- read.csv(args[[5L]],row.names=1,check.names=FALSE)
+normalize_id <- function(x) sub("\\.[0-9]+$","",as.character(x))
+gene_index <- match(normalize_id(rownames(spe)),normalize_id(rownames(rdata)))
+stopifnot("pseudobulk_gene_filter" %in% colnames(rdata),
+          !anyNA(gene_index), is.logical(rdata$pseudobulk_gene_filter))
+rowData(spe)$pseudobulk_gene_filter <- rdata$pseudobulk_gene_filter[gene_index]
 
 
 # QUICK RESAVE: ASSAYS AND SPOT ORDER ARE UNCHANGED #
