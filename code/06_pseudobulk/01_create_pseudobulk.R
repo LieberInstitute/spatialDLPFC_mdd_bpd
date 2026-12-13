@@ -77,7 +77,7 @@ cat(format(Sys.time()),"Pseudobulk aggregation complete:",dim(se_pseudo),"\n")
 # SAVE PSEUDOBULK OBJECT #
 
 output_prefix <- sub("postQC_norm_$","",h5_prefix)
-output_file <- paste0(output_prefix,"pseudo_sample-",annotation,".Rdata")
+output_file <- paste0(output_prefix,"pseudo_sample-",gsub("_","-",annotation),".Rdata")
 save(se_pseudo,file=output_file)
 cat("\nPseudobulk saved to:",output_file,"\n")
 

@@ -76,7 +76,7 @@ metadata(se_pseudo)$pseudobulk <- list(
 )
 cat(format(Sys.time()),"Pseudobulk aggregation complete:",dim(se_pseudo),"\n")
 
-output_file <- paste0("sce_SZBD-control_pseudo_sample-",annotation,".Rdata")
+output_file <- paste0("sce_SZBD-control_pseudo_sample-",gsub("_","-",annotation),".Rdata")
 save(se_pseudo,file=output_file)
 cat("\nPseudobulk saved to:",output_file,"\n")
 

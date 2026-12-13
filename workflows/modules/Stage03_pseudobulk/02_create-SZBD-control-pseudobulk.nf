@@ -10,7 +10,7 @@ process CREATE_SZBD_CONTROL_PSEUDOBULK {
     val annotation
 
     output:
-    tuple val(annotation), path("sce_SZBD-control_pseudo_sample-${annotation}.Rdata"), emit: pseudobulk
+    tuple val(annotation), path("sce_SZBD-control_pseudo_sample-${annotation.replace('_','-')}.Rdata"), emit: pseudobulk
 
     script:
     """

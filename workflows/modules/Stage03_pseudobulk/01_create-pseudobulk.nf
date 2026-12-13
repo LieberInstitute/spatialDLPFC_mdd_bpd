@@ -11,7 +11,7 @@ process CREATE_PSEUDOBULK {
     val annotation
 
     output:
-    tuple val(annotation), path("spe_n${n_samples}_pseudo_sample-${annotation}.Rdata"), emit: pseudobulk
+    tuple val(annotation), path("spe_n${n_samples}_pseudo_sample-${annotation.replace('_','-')}.Rdata"), emit: pseudobulk
 
     script:
     """
