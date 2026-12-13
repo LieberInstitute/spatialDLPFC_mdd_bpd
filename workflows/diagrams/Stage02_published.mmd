@@ -1,0 +1,67 @@
+%%metro title: Stage02: published annotations
+%%metro style: nfcore
+%%metro mode: light
+%%metro legend: none
+%%metro line_order: span
+%%metro line: dependencies | Dependencies | #94a3b8
+
+graph LR
+    subgraph pipeline [Process dependencies]
+        mad_outlier_detection([MAD outliers])
+        review_edges_outlier_areas([Review outlier plots])
+        spotsweeper([SpotSweeper])
+        create_color_palettes([Color palettes])
+        qc_plots([QC plots])
+        actualize_qc_filters([Apply QC filters])
+        normalization([Normalize counts])
+        import_published_annotations([Import GEO annotations])
+        update_domain_labels([Update final SPE])
+        plot_domain_spots([Small spot plots])
+        plot_domain_outline_fill([Outline and fill plots])
+        plot_domain_marker_dotplot([Marker gene dotplots])
+        plot_samui_spots([Samui spot plots])
+        mad_outlier_detection -->|dependencies| review_edges_outlier_areas
+        mad_outlier_detection -->|dependencies| spotsweeper
+        spotsweeper -->|dependencies| qc_plots
+        spotsweeper -->|dependencies| actualize_qc_filters
+        create_color_palettes -->|dependencies| plot_domain_spots
+        create_color_palettes -->|dependencies| plot_domain_outline_fill
+        create_color_palettes -->|dependencies| plot_domain_marker_dotplot
+        create_color_palettes -->|dependencies| qc_plots
+        create_color_palettes -->|dependencies| plot_samui_spots
+        actualize_qc_filters -->|dependencies| normalization
+        actualize_qc_filters -->|dependencies| import_published_annotations
+        normalization -->|dependencies| import_published_annotations
+        normalization -->|dependencies| update_domain_labels
+        import_published_annotations -->|dependencies| update_domain_labels
+        update_domain_labels -->|dependencies| plot_domain_spots
+        update_domain_labels -->|dependencies| plot_domain_outline_fill
+        update_domain_labels -->|dependencies| plot_domain_marker_dotplot
+        update_domain_labels -->|dependencies| plot_samui_spots
+    end
+%%metro process: mad_outlier_detection | ^MAD_OUTLIER_DETECTION$
+%% Stage02 station group: mad_outlier_detection | qc | plotting=False
+%%metro process: review_edges_outlier_areas | ^REVIEW_EDGES_OUTLIER_AREAS$
+%% Stage02 station group: review_edges_outlier_areas | qc | plotting=True
+%%metro process: spotsweeper | ^SPOTSWEEPER$
+%% Stage02 station group: spotsweeper | qc | plotting=False
+%%metro process: create_color_palettes | ^CREATE_COLOR_PALETTES$
+%% Stage02 station group: create_color_palettes | qc | plotting=True
+%%metro process: qc_plots | ^QC_PLOTS$
+%% Stage02 station group: qc_plots | qc | plotting=True
+%%metro process: actualize_qc_filters | ^ACTUALIZE_QC_FILTERS$
+%% Stage02 station group: actualize_qc_filters | qc | plotting=False
+%%metro process: normalization | ^NORMALIZATION$
+%% Stage02 station group: normalization | qc | plotting=False
+%%metro process: import_published_annotations | ^IMPORT_PUBLISHED_ANNOTATIONS$
+%% Stage02 station group: import_published_annotations | final | plotting=False
+%%metro process: update_domain_labels | ^UPDATE_DOMAIN_LABELS$
+%% Stage02 station group: update_domain_labels | final | plotting=False
+%%metro process: plot_domain_spots | ^PLOT_DOMAIN_SPOTS$
+%% Stage02 station group: plot_domain_spots | final | plotting=True
+%%metro process: plot_domain_outline_fill | ^PLOT_DOMAIN_OUTLINE_FILL$
+%% Stage02 station group: plot_domain_outline_fill | final | plotting=True
+%%metro process: plot_domain_marker_dotplot | ^PLOT_DOMAIN_MARKER_DOTPLOT$
+%% Stage02 station group: plot_domain_marker_dotplot | final | plotting=True
+%%metro process: plot_samui_spots | ^PLOT_SAMUI_SPOTS$
+%% Stage02 station group: plot_samui_spots | final | plotting=True

@@ -1,0 +1,481 @@
+flowchart TB
+    subgraph " "
+    v0["channel.empty"]
+    v2["channel.empty"]
+    v4["channel.empty"]
+    v6["channel.empty"]
+    v8["channel.empty"]
+    v10["channel.empty"]
+    v12["channel.empty"]
+    v14["channel.empty"]
+    v16["channel.empty"]
+    v18["channel.empty"]
+    v20["channel.empty"]
+    v22["channel.empty"]
+    v24["channel.empty"]
+    v26["channel.empty"]
+    v28["channel.empty"]
+    v30["processing_script"]
+    v31["r_image"]
+    v32["reference_h5ad"]
+    v33["cohort_metadata"]
+    v36["qc_script"]
+    v37["edge_functions"]
+    v38["r_image"]
+    v39[" "]
+    v41["qc_script"]
+    v42["r_image"]
+    v43[" "]
+    v46["qc_script"]
+    v47["r_image"]
+    v48[" "]
+    v49["ignore_edge_samples"]
+    v51["palette_script"]
+    v52["r_image"]
+    v54["qc_script"]
+    v55["r_image"]
+    v58["qc_script"]
+    v59["r_image"]
+    v60["n_samples"]
+    v61[" "]
+    v62["keep_generated_qc"]
+    v65["norm_script"]
+    v66["r_image"]
+    v67["n_samples"]
+    v69["channel.empty"]
+    v71["channel.empty"]
+    v73["channel.empty"]
+    v75["channel.empty"]
+    v77["channel.empty"]
+    v79["channel.empty"]
+    v81["channel.empty"]
+    v83["channel.empty"]
+    v85["channel.empty"]
+    v87["channel.empty"]
+    v89["channel.empty"]
+    v91["prep_script"]
+    v92["r_image"]
+    v99["svg_script"]
+    v100["r_image"]
+    v104["report_script"]
+    v105["r_image"]
+    v110["compile_script"]
+    v111["r_image"]
+    v113["plot_script"]
+    v114["r_image"]
+    v119["prep_script"]
+    v120["r_image"]
+    v122["channel.fromList"]
+    v123["run_script"]
+    v124["r_image"]
+    v127["compile_script"]
+    v128["r_image"]
+    v129["k_clusters"]
+    v132["annot_script"]
+    v133["palette_script"]
+    v134["r_image"]
+    v137["plot_script"]
+    v138["r_image"]
+    v143["collect_script"]
+    v144["r_image"]
+    v146["smooth_script"]
+    v147["smoother_script"]
+    v148["r_image"]
+    v150["update_script"]
+    v151["r_image"]
+    v153["plot_script"]
+    v154["r_image"]
+    v157["filtering_script"]
+    v158["r_image"]
+    v159["cluster_column"]
+    v161["filtering_script"]
+    v162["r_image"]
+    v164["processing_script"]
+    v165["r_image"]
+    v167["plotting_script"]
+    v168["r_image"]
+    v171["processing_script"]
+    v172["r_image"]
+    v174["anchor_script"]
+    v175["r_image"]
+    v176["qual_gene_order_helper"]
+    v177["anchor_genes"]
+    v179["transfer_script"]
+    v180["r_image"]
+    v183["validation_script"]
+    v184["r_image"]
+    v187["processing_script"]
+    v188["r_image"]
+    v192["anchor_script"]
+    v193["r_image"]
+    v194["qual_gene_order_helper"]
+    v195["anchor_genes"]
+    v197["transfer_script"]
+    v198["r_image"]
+    v200["evaluation_script"]
+    v201["r_image"]
+    v202["anchor_genes"]
+    v204["plot_script"]
+    v205["r_image"]
+    v209["comparison_script"]
+    v210["r_image"]
+    v214["annotation_script"]
+    v215["r_image"]
+    v216["n_samples"]
+    v217["domain_ct_source"]
+    v218["annotation_mode"]
+    v220["plot_script"]
+    v221["r_image"]
+    v223["plot_script"]
+    v224["r_image"]
+    v227["plot_script"]
+    v228["r_image"]
+    v231["plot_script"]
+    v232["r_image"]
+    end
+    subgraph " "
+    v1["szbd_control"]
+    v3["szbd_bipolar"]
+    v5["szbd_combined"]
+    v7["szbd_metadata"]
+    v9["szbd_filtered_features"]
+    v11["szbd_processed_control"]
+    v13["szbd_control_umap"]
+    v15["szbd_processed_bipolar"]
+    v17["szbd_bipolar_azimuth"]
+    v19["szbd_bipolar_low_res"]
+    v21["szbd_bipolar_validation"]
+    v23["mbv_processed"]
+    v25["mbv_low_res"]
+    v27["mbv_transfer_plots"]
+    v29["mbv_comparison_plots"]
+    v35["szbd_combined"]
+    v45[" "]
+    v57[" "]
+    v64[" "]
+    v70["per_sample_spe_out"]
+    v72["nnsvg_results_out"]
+    v74["nnsvg_report_out"]
+    v76["svg_gene_list_out"]
+    v78["svg_plots_out"]
+    v80["precast_input_out"]
+    v82["precast_integrated_out"]
+    v84["precast_plots_out"]
+    v86["precast_scores_out"]
+    v88["precast_example_out"]
+    v90["rowdata_provenance"]
+    v116["svg_plots_out"]
+    v136["precast_scores_out"]
+    v140["precast_plots_out"]
+    v156["precast_example_out"]
+    v170["szbd_control_umap"]
+    v182["szbd_metadata"]
+    v186["szbd_bipolar_validation"]
+    v208["mbv_transfer_plots"]
+    v213["mbv_comparison_plots"]
+    v226["domain_spots_out"]
+    v230["domain_outline_out"]
+    v234["domain_marker_out"]
+    v236["domain_samui_out"]
+    end
+    v34(["PROCESS_SZBD_H5AD"])
+    v40(["MAD_OUTLIER_DETECTION"])
+    v44(["REVIEW_EDGES_OUTLIER_AREAS"])
+    v50(["SPOTSWEEPER"])
+    v53(["CREATE_COLOR_PALETTES"])
+    v56(["QC_PLOTS"])
+    v63(["ACTUALIZE_QC_FILTERS"])
+    v68(["NORMALIZATION"])
+    v93(["NNSVG_PREP"])
+    v101(["NNSVG_PER_SAMPLE"])
+    v106(["ASSEMBLE_NNSVG_REPORT"])
+    v112(["COMPILE_SVGS"])
+    v115(["PLOT_NNSVG_SELECTION"])
+    v121(["PREP_PRECAST"])
+    v125(["RUN_PRECAST"])
+    v130(["COMPILE_PRECAST_CLUSTERS"])
+    v135(["ANNOT_PRECAST"])
+    v139(["PLOT_PRECAST_ANNOTATION"])
+    v145(["COLLECT_PRECAST_ANNOTATIONS"])
+    v149(["SMOOTH_PRECAST"])
+    v152(["UPDATE_DOMAIN_SP"])
+    v155(["DOMAIN_SP_EXAMPLE"])
+    v160(["FILTER_MBV_GENES"])
+    v163(["PSEUDOBULK_GENE_FILTER"])
+    v166(["PROCESS_SZBD_CONTROL"])
+    v169(["PLOT_SZBD_CONTROL"])
+    v173(["PROCESS_SZBD_BIPOLAR"])
+    v178(["FIND_SZBD_BIPOLAR_ANCHORS"])
+    v181(["TRANSFER_SZBD_BIPOLAR"])
+    v185(["VALIDATE_SZBD_BIPOLAR_TRANSFER"])
+    v189(["PROCESS_MBV_SEURAT"])
+    v196(["FIND_MBV_ANCHORS"])
+    v199(["TRANSFER_MBV"])
+    v203(["EVALUATE_MBV_TRANSFER"])
+    v206(["DOMAIN_CT_PLOTS"])
+    v211(["COMPARE_DOMAIN_SP_CT"])
+    v219(["UPDATE_DOMAIN_LABELS"])
+    v222(["PLOT_SAMUI_SPOTS"])
+    v225(["PLOT_DOMAIN_SPOTS"])
+    v229(["PLOT_DOMAIN_OUTLINE_FILL"])
+    v233(["PLOT_DOMAIN_MARKER_DOTPLOT"])
+    v94(( ))
+    v102(( ))
+    v107(( ))
+    v108(( ))
+    v117(( ))
+    v126(( ))
+    v131(( ))
+    v141(( ))
+    v190(( ))
+    v207(( ))
+    v212(( ))
+    v235(( ))
+    v0 --> v1
+    v2 --> v3
+    v4 --> v5
+    v6 --> v7
+    v8 --> v9
+    v10 --> v11
+    v12 --> v13
+    v14 --> v15
+    v16 --> v17
+    v18 --> v19
+    v20 --> v21
+    v22 --> v23
+    v24 --> v25
+    v26 --> v27
+    v28 --> v29
+    v30 --> v34
+    v31 --> v34
+    v32 --> v34
+    v33 --> v34
+    v34 --> v166
+    v34 --> v173
+    v34 --> v35
+    v34 --> v163
+    v34 --> v181
+    v34 --> v185
+    v34 --> v189
+    v36 --> v40
+    v37 --> v40
+    v38 --> v40
+    v39 --> v40
+    v40 --> v44
+    v40 --> v50
+    v41 --> v44
+    v42 --> v44
+    v43 --> v44
+    v44 --> v45
+    v46 --> v50
+    v47 --> v50
+    v48 --> v50
+    v49 --> v50
+    v50 --> v56
+    v50 --> v63
+    v51 --> v53
+    v52 --> v53
+    v53 --> v56
+    v53 --> v135
+    v53 --> v139
+    v53 --> v155
+    v53 --> v169
+    v53 --> v206
+    v53 --> v211
+    v53 --> v222
+    v53 --> v225
+    v53 --> v229
+    v53 --> v233
+    v54 --> v56
+    v55 --> v56
+    v56 --> v57
+    v58 --> v63
+    v59 --> v63
+    v60 --> v63
+    v61 --> v63
+    v62 --> v63
+    v63 --> v68
+    v63 --> v64
+    v63 --> v130
+    v65 --> v68
+    v66 --> v68
+    v67 --> v68
+    v68 --> v112
+    v68 --> v93
+    v68 --> v135
+    v68 --> v139
+    v68 --> v149
+    v68 --> v155
+    v68 --> v160
+    v68 --> v163
+    v68 --> v189
+    v68 --> v206
+    v68 --> v219
+    v69 --> v70
+    v71 --> v72
+    v73 --> v74
+    v75 --> v76
+    v77 --> v78
+    v79 --> v80
+    v81 --> v82
+    v83 --> v84
+    v85 --> v86
+    v87 --> v88
+    v89 --> v90
+    v91 --> v93
+    v92 --> v93
+    v93 --> v106
+    v93 --> v94
+    v93 --> v117
+    v99 --> v101
+    v100 --> v101
+    v94 --> v101
+    v101 --> v102
+    v101 --> v108
+    v104 --> v106
+    v105 --> v106
+    v102 --> v106
+    v106 --> v107
+    v110 --> v112
+    v111 --> v112
+    v107 --> v112
+    v108 --> v112
+    v112 --> v160
+    v112 --> v121
+    v112 --> v115
+    v112 --> v125
+    v112 --> v130
+    v112 --> v178
+    v112 --> v196
+    v113 --> v115
+    v114 --> v115
+    v115 --> v116
+    v119 --> v121
+    v120 --> v121
+    v117 --> v121
+    v121 --> v125
+    v122 --> v125
+    v123 --> v125
+    v124 --> v125
+    v125 --> v126
+    v125 --> v190
+    v127 --> v130
+    v128 --> v130
+    v129 --> v130
+    v126 --> v130
+    v130 --> v135
+    v130 --> v145
+    v130 --> v131
+    v132 --> v135
+    v133 --> v135
+    v134 --> v135
+    v131 --> v135
+    v135 --> v136
+    v135 --> v139
+    v135 --> v141
+    v137 --> v139
+    v138 --> v139
+    v139 --> v140
+    v143 --> v145
+    v144 --> v145
+    v141 --> v145
+    v145 --> v149
+    v145 --> v160
+    v146 --> v149
+    v147 --> v149
+    v148 --> v149
+    v149 --> v152
+    v150 --> v152
+    v151 --> v152
+    v152 --> v155
+    v152 --> v203
+    v153 --> v155
+    v154 --> v155
+    v155 --> v156
+    v157 --> v160
+    v158 --> v160
+    v159 --> v160
+    v160 --> v163
+    v160 --> v166
+    v160 --> v173
+    v160 --> v189
+    v161 --> v163
+    v162 --> v163
+    v163 --> v219
+    v164 --> v166
+    v165 --> v166
+    v166 --> v169
+    v166 --> v178
+    v166 --> v181
+    v166 --> v196
+    v166 --> v199
+    v167 --> v169
+    v168 --> v169
+    v169 --> v170
+    v171 --> v173
+    v172 --> v173
+    v173 --> v178
+    v173 --> v181
+    v174 --> v178
+    v175 --> v178
+    v176 --> v178
+    v177 --> v178
+    v178 --> v181
+    v179 --> v181
+    v180 --> v181
+    v181 --> v185
+    v181 --> v182
+    v183 --> v185
+    v184 --> v185
+    v185 --> v186
+    v187 --> v189
+    v188 --> v189
+    v189 --> v196
+    v189 --> v199
+    v192 --> v196
+    v193 --> v196
+    v194 --> v196
+    v195 --> v196
+    v196 --> v199
+    v197 --> v199
+    v198 --> v199
+    v190 --> v199
+    v199 --> v203
+    v199 --> v206
+    v199 --> v211
+    v200 --> v203
+    v201 --> v203
+    v202 --> v203
+    v203 --> v206
+    v203 --> v211
+    v203 --> v219
+    v204 --> v206
+    v205 --> v206
+    v206 --> v207
+    v207 --> v208
+    v209 --> v211
+    v210 --> v211
+    v211 --> v212
+    v212 --> v213
+    v214 --> v219
+    v215 --> v219
+    v216 --> v219
+    v217 --> v219
+    v218 --> v219
+    v219 --> v222
+    v219 --> v225
+    v219 --> v229
+    v219 --> v233
+    v220 --> v222
+    v221 --> v222
+    v222 --> v235
+    v223 --> v225
+    v224 --> v225
+    v225 --> v226
+    v227 --> v229
+    v228 --> v229
+    v229 --> v230
+    v231 --> v233
+    v232 --> v233
+    v233 --> v234
+    v235 --> v236

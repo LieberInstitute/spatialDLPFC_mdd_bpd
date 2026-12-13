@@ -1,0 +1,58 @@
+%% Stage02: rebuild with Synapse reference — simplified overview; group order is not every runtime dependency.
+flowchart TB
+    subgraph section0["QC and normalization"]
+        direction LR
+        s0_0["MAD outliers<br/>Spot-level QC"]:::qc
+        s0_1["SpotSweeper<br/>Edges and local outliers"]:::qc
+        s0_2["Apply QC<br/>Published or generated QC"]:::qc
+        s0_3["Normalize<br/>QC-retained counts"]:::qc
+        s0_0 --> s0_1 --> s0_2 --> s0_3
+    end
+    subgraph section1["Spatial gene selection"]
+        direction LR
+        s1_0["Prepare samples<br/>Realized per-sample SPEs"]:::svg
+        s1_1["Run nnSVG<br/>One task per sample"]:::svg
+        s1_2["Assemble report<br/>Sample-level run metrics"]:::svg
+        s1_3["Compile SVGs<br/>Selected gene set"]:::svg
+        s1_0 --> s1_1 --> s1_2 --> s1_3
+    end
+    subgraph section2["Spatial domains"]
+        direction LR
+        s2_0["Fit PRECAST<br/>Spatial clustering"]:::precast
+        s2_1["Annotate clusters<br/>Marker gene scores"]:::precast
+        s2_2["Smooth labels<br/>Spatial neighborhoods"]:::precast
+        s2_3["Set Domain-SP<br/>Validate annotation"]:::precast
+        s2_0 --> s2_1 --> s2_2 --> s2_3
+    end
+    subgraph section3["Cell-type domains"]
+        direction LR
+        s3_0["Prepare reference<br/>SZBD control + bipolar"]:::seurat
+        s3_1["Process Seurat<br/>Control / bipolar / MBv"]:::seurat
+        s3_2["Anchors + transfer<br/>Bipolar and MBv labels"]:::seurat
+        s3_3["Set Domain-CT<br/>Evaluate MBv predictions"]:::seurat
+        s3_0 --> s3_1 --> s3_2 --> s3_3
+    end
+    subgraph section4["Pseudobulk gene membership"]
+        direction LR
+        s4_0["Calculate Stage03 gene filter<br/>SZBD >0.5% OR MBv >0.1%"]:::final
+        s4_1["Update final SPE<br/>Copy gene filter + domain labels"]:::final
+        s4_0 --> s4_1
+    end
+    subgraph outputs["Published outputs"]
+        direction LR
+        output0["Annotated SPE<br/>Domain-SP + Domain-CT factors"]:::final
+        output1["rowData CSV<br/>SVGs + pseudobulk gene filter"]:::final
+        output2["colData CSV<br/>Spot annotations + QC"]:::final
+        output3["Plots<br/>Shared + available diagnostics"]:::final
+    end
+    %% Invisible links align groups; they are not runtime dependencies.
+    section0 ~~~ section1
+    section1 ~~~ section2
+    section2 ~~~ section3
+    section3 ~~~ section4
+    section4 ~~~ outputs
+    classDef qc fill:#ffffff,stroke:#2563eb,stroke-width:2px,color:#0f172a
+    classDef svg fill:#ffffff,stroke:#7c3aed,stroke-width:2px,color:#0f172a
+    classDef precast fill:#ffffff,stroke:#c76a10,stroke-width:2px,color:#0f172a
+    classDef seurat fill:#ffffff,stroke:#0f766e,stroke-width:2px,color:#0f172a
+    classDef final fill:#ffffff,stroke:#475569,stroke-width:2px,color:#0f172a

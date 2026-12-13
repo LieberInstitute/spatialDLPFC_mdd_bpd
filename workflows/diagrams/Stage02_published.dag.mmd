@@ -1,0 +1,212 @@
+flowchart TB
+    subgraph " "
+    v0["channel.empty"]
+    v2["channel.empty"]
+    v4["channel.empty"]
+    v6["channel.empty"]
+    v8["channel.empty"]
+    v10["channel.empty"]
+    v12["channel.empty"]
+    v14["channel.empty"]
+    v16["channel.empty"]
+    v18["channel.empty"]
+    v20["channel.empty"]
+    v22["channel.empty"]
+    v24["channel.empty"]
+    v26["channel.empty"]
+    v28["channel.empty"]
+    v30["qc_script"]
+    v31["edge_functions"]
+    v32["r_image"]
+    v33[" "]
+    v35["qc_script"]
+    v36["r_image"]
+    v37[" "]
+    v40["qc_script"]
+    v41["r_image"]
+    v42[" "]
+    v43["ignore_edge_samples"]
+    v45["palette_script"]
+    v46["r_image"]
+    v48["qc_script"]
+    v49["r_image"]
+    v52["qc_script"]
+    v53["r_image"]
+    v54["n_samples"]
+    v55[" "]
+    v56["keep_generated_qc"]
+    v59["norm_script"]
+    v60["r_image"]
+    v61["n_samples"]
+    v63["channel.empty"]
+    v65["channel.empty"]
+    v67["channel.empty"]
+    v69["channel.empty"]
+    v71["channel.empty"]
+    v73["channel.empty"]
+    v75["channel.empty"]
+    v77["channel.empty"]
+    v79["channel.empty"]
+    v81["channel.empty"]
+    v83["channel.empty"]
+    v86["import_script"]
+    v87["filter_helper"]
+    v88["r_image"]
+    v91["annotation_script"]
+    v92["r_image"]
+    v93["n_samples"]
+    v94["domain_ct_source"]
+    v95["annotation_mode"]
+    v97["plot_script"]
+    v98["r_image"]
+    v100["plot_script"]
+    v101["r_image"]
+    v104["plot_script"]
+    v105["r_image"]
+    v108["plot_script"]
+    v109["r_image"]
+    end
+    subgraph " "
+    v1["szbd_control"]
+    v3["szbd_bipolar"]
+    v5["szbd_combined"]
+    v7["szbd_metadata"]
+    v9["szbd_filtered_features"]
+    v11["szbd_processed_control"]
+    v13["szbd_control_umap"]
+    v15["szbd_processed_bipolar"]
+    v17["szbd_bipolar_azimuth"]
+    v19["szbd_bipolar_low_res"]
+    v21["szbd_bipolar_validation"]
+    v23["mbv_processed"]
+    v25["mbv_low_res"]
+    v27["mbv_transfer_plots"]
+    v29["mbv_comparison_plots"]
+    v39[" "]
+    v51[" "]
+    v58[" "]
+    v64["per_sample_spe_out"]
+    v66["nnsvg_results_out"]
+    v68["nnsvg_report_out"]
+    v70["svg_gene_list_out"]
+    v72["svg_plots_out"]
+    v74["precast_input_out"]
+    v76["precast_integrated_out"]
+    v78["precast_plots_out"]
+    v80["precast_scores_out"]
+    v82["precast_example_out"]
+    v84["rowdata_provenance"]
+    v90["rowdata_provenance"]
+    v103["domain_spots_out"]
+    v107["domain_outline_out"]
+    v111["domain_marker_out"]
+    v113["domain_samui_out"]
+    end
+    v34(["MAD_OUTLIER_DETECTION"])
+    v38(["REVIEW_EDGES_OUTLIER_AREAS"])
+    v44(["SPOTSWEEPER"])
+    v47(["CREATE_COLOR_PALETTES"])
+    v50(["QC_PLOTS"])
+    v57(["ACTUALIZE_QC_FILTERS"])
+    v62(["NORMALIZATION"])
+    v89(["IMPORT_PUBLISHED_ANNOTATIONS"])
+    v96(["UPDATE_DOMAIN_LABELS"])
+    v99(["PLOT_SAMUI_SPOTS"])
+    v102(["PLOT_DOMAIN_SPOTS"])
+    v106(["PLOT_DOMAIN_OUTLINE_FILL"])
+    v110(["PLOT_DOMAIN_MARKER_DOTPLOT"])
+    v85(( ))
+    v112(( ))
+    v0 --> v1
+    v2 --> v3
+    v4 --> v5
+    v6 --> v7
+    v8 --> v9
+    v10 --> v11
+    v12 --> v13
+    v14 --> v15
+    v16 --> v17
+    v18 --> v19
+    v20 --> v21
+    v22 --> v23
+    v24 --> v25
+    v26 --> v27
+    v28 --> v29
+    v30 --> v34
+    v31 --> v34
+    v32 --> v34
+    v33 --> v34
+    v34 --> v38
+    v34 --> v44
+    v35 --> v38
+    v36 --> v38
+    v37 --> v38
+    v38 --> v39
+    v40 --> v44
+    v41 --> v44
+    v42 --> v44
+    v43 --> v44
+    v44 --> v50
+    v44 --> v57
+    v45 --> v47
+    v46 --> v47
+    v47 --> v50
+    v47 --> v99
+    v47 --> v102
+    v47 --> v106
+    v47 --> v110
+    v48 --> v50
+    v49 --> v50
+    v50 --> v51
+    v52 --> v57
+    v53 --> v57
+    v54 --> v57
+    v55 --> v57
+    v56 --> v57
+    v57 --> v62
+    v57 --> v58
+    v57 --> v89
+    v59 --> v62
+    v60 --> v62
+    v61 --> v62
+    v62 --> v96
+    v62 --> v85
+    v63 --> v64
+    v65 --> v66
+    v67 --> v68
+    v69 --> v70
+    v71 --> v72
+    v73 --> v74
+    v75 --> v76
+    v77 --> v78
+    v79 --> v80
+    v81 --> v82
+    v83 --> v84
+    v86 --> v89
+    v87 --> v89
+    v88 --> v89
+    v85 --> v89
+    v89 --> v96
+    v89 --> v90
+    v91 --> v96
+    v92 --> v96
+    v93 --> v96
+    v94 --> v96
+    v95 --> v96
+    v96 --> v99
+    v96 --> v102
+    v96 --> v106
+    v96 --> v110
+    v97 --> v99
+    v98 --> v99
+    v99 --> v112
+    v100 --> v102
+    v101 --> v102
+    v102 --> v103
+    v104 --> v106
+    v105 --> v106
+    v106 --> v107
+    v108 --> v110
+    v109 --> v110
+    v110 --> v111
+    v112 --> v113

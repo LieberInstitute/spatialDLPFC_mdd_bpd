@@ -1,0 +1,46 @@
+%% Stage02: published annotations — simplified overview; group order is not every runtime dependency.
+flowchart TB
+    subgraph section0["QC and normalization"]
+        direction LR
+        s0_0["MAD outliers<br/>Spot-level QC"]:::qc
+        s0_1["SpotSweeper<br/>Edges and local outliers"]:::qc
+        s0_2["Apply QC<br/>Published or generated QC"]:::qc
+        s0_3["Normalize<br/>QC-retained counts"]:::qc
+        s0_0 --> s0_1 --> s0_2 --> s0_3
+    end
+    subgraph section1["Spatial gene selection"]
+        direction LR
+        s1_0["Published SVGs<br/>Imported from GEO features"]:::svg
+    end
+    subgraph section2["Spatial domains"]
+        direction LR
+        s2_0["Import Domain-SP<br/>Published observations"]:::precast
+    end
+    subgraph section3["Cell-type domains"]
+        direction LR
+        s3_0["Import Domain-CT<br/>Published observations"]:::seurat
+    end
+    subgraph section4["Pseudobulk gene membership"]
+        direction LR
+        s4_0["Import Stage03 gene filter<br/>GEO features or completed rebuild CSV"]:::final
+        s4_1["Update final SPE<br/>Copy gene filter + domain labels"]:::final
+        s4_0 --> s4_1
+    end
+    subgraph outputs["Published outputs"]
+        direction LR
+        output0["Annotated SPE<br/>Domain-SP + Domain-CT factors"]:::final
+        output1["rowData CSV<br/>SVGs + pseudobulk gene filter"]:::final
+        output2["colData CSV<br/>Spot annotations + QC"]:::final
+        output3["Plots<br/>Shared + available diagnostics"]:::final
+    end
+    %% Invisible links align groups; they are not runtime dependencies.
+    section0 ~~~ section1
+    section1 ~~~ section2
+    section2 ~~~ section3
+    section3 ~~~ section4
+    section4 ~~~ outputs
+    classDef qc fill:#ffffff,stroke:#2563eb,stroke-width:2px,color:#0f172a
+    classDef svg fill:#ffffff,stroke:#7c3aed,stroke-width:2px,color:#0f172a
+    classDef precast fill:#ffffff,stroke:#c76a10,stroke-width:2px,color:#0f172a
+    classDef seurat fill:#ffffff,stroke:#0f766e,stroke-width:2px,color:#0f172a
+    classDef final fill:#ffffff,stroke:#475569,stroke-width:2px,color:#0f172a

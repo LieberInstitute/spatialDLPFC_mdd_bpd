@@ -1,0 +1,354 @@
+flowchart TB
+    subgraph " "
+    v0["channel.empty"]
+    v2["channel.empty"]
+    v4["channel.empty"]
+    v6["channel.empty"]
+    v8["channel.empty"]
+    v10["channel.empty"]
+    v12["channel.empty"]
+    v14["channel.empty"]
+    v16["channel.empty"]
+    v18["channel.empty"]
+    v20["channel.empty"]
+    v22["channel.empty"]
+    v24["channel.empty"]
+    v26["channel.empty"]
+    v28["channel.empty"]
+    v30["qc_script"]
+    v31["edge_functions"]
+    v32["r_image"]
+    v33[" "]
+    v35["qc_script"]
+    v36["r_image"]
+    v37[" "]
+    v40["qc_script"]
+    v41["r_image"]
+    v42[" "]
+    v43["ignore_edge_samples"]
+    v45["palette_script"]
+    v46["r_image"]
+    v48["qc_script"]
+    v49["r_image"]
+    v52["qc_script"]
+    v53["r_image"]
+    v54["n_samples"]
+    v55[" "]
+    v56["keep_generated_qc"]
+    v59["norm_script"]
+    v60["r_image"]
+    v61["n_samples"]
+    v63["channel.empty"]
+    v65["channel.empty"]
+    v67["channel.empty"]
+    v69["channel.empty"]
+    v71["channel.empty"]
+    v73["channel.empty"]
+    v75["channel.empty"]
+    v77["channel.empty"]
+    v79["channel.empty"]
+    v81["channel.empty"]
+    v83["channel.empty"]
+    v85["prep_script"]
+    v86["r_image"]
+    v93["svg_script"]
+    v94["r_image"]
+    v98["report_script"]
+    v99["r_image"]
+    v104["compile_script"]
+    v105["r_image"]
+    v107["plot_script"]
+    v108["r_image"]
+    v113["prep_script"]
+    v114["r_image"]
+    v116["channel.fromList"]
+    v117["run_script"]
+    v118["r_image"]
+    v121["compile_script"]
+    v122["r_image"]
+    v123["k_clusters"]
+    v126["annot_script"]
+    v127["palette_script"]
+    v128["r_image"]
+    v131["plot_script"]
+    v132["r_image"]
+    v137["collect_script"]
+    v138["r_image"]
+    v140["smooth_script"]
+    v141["smoother_script"]
+    v142["r_image"]
+    v144["update_script"]
+    v145["r_image"]
+    v147["plot_script"]
+    v148["r_image"]
+    v151["filtering_script"]
+    v152["r_image"]
+    v153["cluster_column"]
+    v156["import_script"]
+    v157["filter_helper"]
+    v158["r_image"]
+    v161["annotation_script"]
+    v162["r_image"]
+    v163["n_samples"]
+    v164["domain_ct_source"]
+    v165["annotation_mode"]
+    v167["plot_script"]
+    v168["r_image"]
+    v170["plot_script"]
+    v171["r_image"]
+    v174["plot_script"]
+    v175["r_image"]
+    v178["plot_script"]
+    v179["r_image"]
+    end
+    subgraph " "
+    v1["szbd_control"]
+    v3["szbd_bipolar"]
+    v5["szbd_combined"]
+    v7["szbd_metadata"]
+    v9["szbd_filtered_features"]
+    v11["szbd_processed_control"]
+    v13["szbd_control_umap"]
+    v15["szbd_processed_bipolar"]
+    v17["szbd_bipolar_azimuth"]
+    v19["szbd_bipolar_low_res"]
+    v21["szbd_bipolar_validation"]
+    v23["mbv_processed"]
+    v25["mbv_low_res"]
+    v27["mbv_transfer_plots"]
+    v29["mbv_comparison_plots"]
+    v39[" "]
+    v51[" "]
+    v58[" "]
+    v64["per_sample_spe_out"]
+    v66["nnsvg_results_out"]
+    v68["nnsvg_report_out"]
+    v70["svg_gene_list_out"]
+    v72["svg_plots_out"]
+    v74["precast_input_out"]
+    v76["precast_integrated_out"]
+    v78["precast_plots_out"]
+    v80["precast_scores_out"]
+    v82["precast_example_out"]
+    v84["rowdata_provenance"]
+    v110["svg_plots_out"]
+    v130["precast_scores_out"]
+    v134["precast_plots_out"]
+    v150["precast_example_out"]
+    v160["rowdata_provenance"]
+    v173["domain_spots_out"]
+    v177["domain_outline_out"]
+    v181["domain_marker_out"]
+    v183["domain_samui_out"]
+    end
+    v34(["MAD_OUTLIER_DETECTION"])
+    v38(["REVIEW_EDGES_OUTLIER_AREAS"])
+    v44(["SPOTSWEEPER"])
+    v47(["CREATE_COLOR_PALETTES"])
+    v50(["QC_PLOTS"])
+    v57(["ACTUALIZE_QC_FILTERS"])
+    v62(["NORMALIZATION"])
+    v87(["NNSVG_PREP"])
+    v95(["NNSVG_PER_SAMPLE"])
+    v100(["ASSEMBLE_NNSVG_REPORT"])
+    v106(["COMPILE_SVGS"])
+    v109(["PLOT_NNSVG_SELECTION"])
+    v115(["PREP_PRECAST"])
+    v119(["RUN_PRECAST"])
+    v124(["COMPILE_PRECAST_CLUSTERS"])
+    v129(["ANNOT_PRECAST"])
+    v133(["PLOT_PRECAST_ANNOTATION"])
+    v139(["COLLECT_PRECAST_ANNOTATIONS"])
+    v143(["SMOOTH_PRECAST"])
+    v146(["UPDATE_DOMAIN_SP"])
+    v149(["DOMAIN_SP_EXAMPLE"])
+    v154(["FILTER_MBV_GENES"])
+    v159(["IMPORT_PSEUDOBULK_GENE_FILTER"])
+    v166(["UPDATE_DOMAIN_LABELS"])
+    v169(["PLOT_SAMUI_SPOTS"])
+    v172(["PLOT_DOMAIN_SPOTS"])
+    v176(["PLOT_DOMAIN_OUTLINE_FILL"])
+    v180(["PLOT_DOMAIN_MARKER_DOTPLOT"])
+    v88(( ))
+    v96(( ))
+    v101(( ))
+    v102(( ))
+    v111(( ))
+    v120(( ))
+    v125(( ))
+    v135(( ))
+    v155(( ))
+    v182(( ))
+    v0 --> v1
+    v2 --> v3
+    v4 --> v5
+    v6 --> v7
+    v8 --> v9
+    v10 --> v11
+    v12 --> v13
+    v14 --> v15
+    v16 --> v17
+    v18 --> v19
+    v20 --> v21
+    v22 --> v23
+    v24 --> v25
+    v26 --> v27
+    v28 --> v29
+    v30 --> v34
+    v31 --> v34
+    v32 --> v34
+    v33 --> v34
+    v34 --> v38
+    v34 --> v44
+    v35 --> v38
+    v36 --> v38
+    v37 --> v38
+    v38 --> v39
+    v40 --> v44
+    v41 --> v44
+    v42 --> v44
+    v43 --> v44
+    v44 --> v50
+    v44 --> v57
+    v45 --> v47
+    v46 --> v47
+    v47 --> v50
+    v47 --> v129
+    v47 --> v133
+    v47 --> v149
+    v47 --> v169
+    v47 --> v172
+    v47 --> v176
+    v47 --> v180
+    v48 --> v50
+    v49 --> v50
+    v50 --> v51
+    v52 --> v57
+    v53 --> v57
+    v54 --> v57
+    v55 --> v57
+    v56 --> v57
+    v57 --> v62
+    v57 --> v58
+    v57 --> v124
+    v59 --> v62
+    v60 --> v62
+    v61 --> v62
+    v62 --> v106
+    v62 --> v87
+    v62 --> v129
+    v62 --> v133
+    v62 --> v143
+    v62 --> v149
+    v62 --> v154
+    v62 --> v166
+    v63 --> v64
+    v65 --> v66
+    v67 --> v68
+    v69 --> v70
+    v71 --> v72
+    v73 --> v74
+    v75 --> v76
+    v77 --> v78
+    v79 --> v80
+    v81 --> v82
+    v83 --> v84
+    v85 --> v87
+    v86 --> v87
+    v87 --> v100
+    v87 --> v88
+    v87 --> v111
+    v93 --> v95
+    v94 --> v95
+    v88 --> v95
+    v95 --> v96
+    v95 --> v102
+    v98 --> v100
+    v99 --> v100
+    v96 --> v100
+    v100 --> v101
+    v104 --> v106
+    v105 --> v106
+    v101 --> v106
+    v102 --> v106
+    v106 --> v154
+    v106 --> v115
+    v106 --> v109
+    v106 --> v119
+    v106 --> v124
+    v107 --> v109
+    v108 --> v109
+    v109 --> v110
+    v113 --> v115
+    v114 --> v115
+    v111 --> v115
+    v115 --> v119
+    v116 --> v119
+    v117 --> v119
+    v118 --> v119
+    v119 --> v120
+    v121 --> v124
+    v122 --> v124
+    v123 --> v124
+    v120 --> v124
+    v124 --> v129
+    v124 --> v139
+    v124 --> v125
+    v126 --> v129
+    v127 --> v129
+    v128 --> v129
+    v125 --> v129
+    v129 --> v130
+    v129 --> v133
+    v129 --> v135
+    v131 --> v133
+    v132 --> v133
+    v133 --> v134
+    v137 --> v139
+    v138 --> v139
+    v135 --> v139
+    v139 --> v143
+    v139 --> v154
+    v140 --> v143
+    v141 --> v143
+    v142 --> v143
+    v143 --> v146
+    v144 --> v146
+    v145 --> v146
+    v146 --> v149
+    v146 --> v166
+    v147 --> v149
+    v148 --> v149
+    v149 --> v150
+    v151 --> v154
+    v152 --> v154
+    v153 --> v154
+    v154 --> v155
+    v156 --> v159
+    v157 --> v159
+    v158 --> v159
+    v155 --> v159
+    v159 --> v166
+    v159 --> v160
+    v161 --> v166
+    v162 --> v166
+    v163 --> v166
+    v164 --> v166
+    v165 --> v166
+    v166 --> v169
+    v166 --> v172
+    v166 --> v176
+    v166 --> v180
+    v167 --> v169
+    v168 --> v169
+    v169 --> v182
+    v170 --> v172
+    v171 --> v172
+    v172 --> v173
+    v174 --> v176
+    v175 --> v176
+    v176 --> v177
+    v178 --> v180
+    v179 --> v180
+    v180 --> v181
+    v182 --> v183

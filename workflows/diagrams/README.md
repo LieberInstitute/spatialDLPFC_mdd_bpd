@@ -1,23 +1,39 @@
+# Stage02 workflow diagrams
 
-### Making a map
-Check details: https://nf-co.re/docs/community/brand/workflow-schematics
-Make one map per stage. Start by building a graph running with `preview` for not actually execute analysis tasks
+Generate all three modes locally:
+
 ```bash
-mkdir -p workflows/diagrams
-nextflow run workflows/Stage02_QC-annotation.nf \
-    -profile docker,test \
-    -params-file nextflow.yaml \
-    -preview \
-    -with-dag workflows/diagrams/Stage02.mmd
+./workflows/diagrams/diagrams_launcher.sh
 ```
-Creating conda env specifically for converting mmd to subway map:
+
+The launcher uses Nextflow `-preview` and temporary placeholder inputs. No analysis tasks, containers, or Slurm jobs run; Synapse data are not needed locally. It uses `nf-metro` on PATH, or automatically calls the `nf-metro` conda environment. Python 3 and Nextflow must be available.
+
+If the renderer environment is missing:
+
 ```bash
 conda create -n nf-metro -c conda-forge -c bioconda nf-metro
-conda activate nf-metro
 ```
-Now convert
-```bash
-nf-metro render workflows/diagrams/Stage02.mmd \
-    --from-nextflow \
-    -o workflows/diagrams/Stage02.svg
-```
+
+## Which image to use
+
+**Use the overview SVGs in documentation or presentations.** Their five aligned bands show what each mode computes or imports, separate plotting/status panels from analysis, and end with the published SPE, rowData, colData, and plots. The bands summarize analysis groups; they do not imply that independent tasks must run sequentially.
+
+- [Published annotations](Stage02_published.overview.svg)
+- [Rebuild with Synapse reference](Stage02_rebuild_synapse-available.overview.svg)
+- [Rebuild without Synapse reference](Stage02_rebuild_synapse-unavailable.overview.svg)
+
+For each mode, the launcher creates:
+
+| Suffix | Purpose |
+|---|---|
+| `.overview.svg` | Compact reader-facing overview with consistent layout across modes |
+| `.overview.mmd` | Mermaid representation of the same overview groups and labels |
+| `.svg` | Detailed process map with full labels, category-colored stations, and gray dependency tracks |
+| `.mmd` | nf-metro process-level source for the detailed map |
+| `.dag.mmd` | Original unmodified Nextflow DAG, including channel/operator detail |
+
+Colors are consistent: blue QC, purple nnSVG, orange PRECAST, teal Seurat, slate gene metadata/final SPE, and gray plotting. The detailed map keeps every process and edge from `nf-metro convert`; its dense dependency graph remains wide, while the overview is compact. The SVGs use a light background and selectable text.
+
+`style_stage02_diagrams.py` owns the descriptive labels, categories, and overview layout. It checks overview process names against the generated DAG and fails on unrecognized new processes so a changing workflow cannot silently disappear from the diagrams. Raw DAGs remain available for auditing. Logs are under `.nextflow/logs/diagrams/`.
+
+The older `Stage02.mmd` and `Stage02.svg` are retained as historical files; the launcher generates the three mode-specific sets above.

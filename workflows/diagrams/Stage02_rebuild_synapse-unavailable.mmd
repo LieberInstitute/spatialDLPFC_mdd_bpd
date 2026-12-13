@@ -1,0 +1,144 @@
+%%metro title: Stage02: rebuild without Synapse reference
+%%metro style: nfcore
+%%metro mode: light
+%%metro legend: none
+%%metro line_order: span
+%%metro line: dependencies | Dependencies | #94a3b8
+
+graph LR
+    subgraph pipeline [Process dependencies]
+        mad_outlier_detection([MAD outliers])
+        review_edges_outlier_areas([Review outlier plots])
+        spotsweeper([SpotSweeper])
+        create_color_palettes([Color palettes])
+        qc_plots([QC plots])
+        actualize_qc_filters([Apply QC filters])
+        normalization([Normalize counts])
+        nnsvg_prep([Prepare samples])
+        nnsvg_per_sample([nnSVG per sample])
+        assemble_nnsvg_report([Assemble nnSVG report])
+        compile_svgs([Compile SVGs])
+        plot_nnsvg_selection([SVG diagnostic plots])
+        prep_precast([Prepare PRECAST])
+        run_precast([Fit PRECAST])
+        compile_precast_clusters([Compile clusters])
+        annot_precast([Annotate clusters])
+        plot_precast_annotation([PRECAST annotation plots])
+        collect_precast_annotations([Collect annotations])
+        smooth_precast([Smooth clusters])
+        update_domain_sp([Set Domain-SP])
+        domain_sp_example([Domain-SP example])
+        filter_mbv_genes([edgeR gene filter])
+        import_pseudobulk_gene_filter([Import Stage03 gene filter])
+        update_domain_labels([Update final SPE])
+        plot_samui_spots([Samui spot plots])
+        plot_domain_spots([Small spot plots])
+        plot_domain_outline_fill([Outline and fill plots])
+        plot_domain_marker_dotplot([Marker gene dotplots])
+        assemble_nnsvg_report -->|dependencies| compile_svgs
+        compile_svgs -->|dependencies| plot_nnsvg_selection
+        compile_svgs -->|dependencies| prep_precast
+        compile_svgs -->|dependencies| run_precast
+        compile_svgs -->|dependencies| compile_precast_clusters
+        compile_svgs -->|dependencies| filter_mbv_genes
+        prep_precast -->|dependencies| run_precast
+        run_precast -->|dependencies| compile_precast_clusters
+        compile_precast_clusters -->|dependencies| annot_precast
+        compile_precast_clusters -->|dependencies| collect_precast_annotations
+        annot_precast -->|dependencies| plot_precast_annotation
+        annot_precast -->|dependencies| collect_precast_annotations
+        collect_precast_annotations -->|dependencies| smooth_precast
+        collect_precast_annotations -->|dependencies| filter_mbv_genes
+        smooth_precast -->|dependencies| update_domain_sp
+        update_domain_sp -->|dependencies| domain_sp_example
+        update_domain_sp -->|dependencies| update_domain_labels
+        filter_mbv_genes -->|dependencies| import_pseudobulk_gene_filter
+        import_pseudobulk_gene_filter -->|dependencies| update_domain_labels
+        update_domain_labels -->|dependencies| plot_samui_spots
+        update_domain_labels -->|dependencies| plot_domain_spots
+        update_domain_labels -->|dependencies| plot_domain_outline_fill
+        update_domain_labels -->|dependencies| plot_domain_marker_dotplot
+        mad_outlier_detection -->|dependencies| review_edges_outlier_areas
+        mad_outlier_detection -->|dependencies| spotsweeper
+        spotsweeper -->|dependencies| qc_plots
+        spotsweeper -->|dependencies| actualize_qc_filters
+        create_color_palettes -->|dependencies| annot_precast
+        create_color_palettes -->|dependencies| plot_precast_annotation
+        create_color_palettes -->|dependencies| domain_sp_example
+        create_color_palettes -->|dependencies| plot_samui_spots
+        create_color_palettes -->|dependencies| plot_domain_spots
+        create_color_palettes -->|dependencies| plot_domain_outline_fill
+        create_color_palettes -->|dependencies| plot_domain_marker_dotplot
+        create_color_palettes -->|dependencies| qc_plots
+        actualize_qc_filters -->|dependencies| compile_precast_clusters
+        actualize_qc_filters -->|dependencies| normalization
+        normalization -->|dependencies| compile_svgs
+        normalization -->|dependencies| annot_precast
+        normalization -->|dependencies| plot_precast_annotation
+        normalization -->|dependencies| smooth_precast
+        normalization -->|dependencies| domain_sp_example
+        normalization -->|dependencies| filter_mbv_genes
+        normalization -->|dependencies| update_domain_labels
+        normalization -->|dependencies| nnsvg_prep
+        nnsvg_prep -->|dependencies| assemble_nnsvg_report
+        nnsvg_prep -->|dependencies| prep_precast
+        nnsvg_prep -->|dependencies| nnsvg_per_sample
+        nnsvg_per_sample -->|dependencies| assemble_nnsvg_report
+        nnsvg_per_sample -->|dependencies| compile_svgs
+    end
+%%metro process: mad_outlier_detection | ^MAD_OUTLIER_DETECTION$
+%% Stage02 station group: mad_outlier_detection | qc | plotting=False
+%%metro process: review_edges_outlier_areas | ^REVIEW_EDGES_OUTLIER_AREAS$
+%% Stage02 station group: review_edges_outlier_areas | qc | plotting=True
+%%metro process: spotsweeper | ^SPOTSWEEPER$
+%% Stage02 station group: spotsweeper | qc | plotting=False
+%%metro process: create_color_palettes | ^CREATE_COLOR_PALETTES$
+%% Stage02 station group: create_color_palettes | qc | plotting=True
+%%metro process: qc_plots | ^QC_PLOTS$
+%% Stage02 station group: qc_plots | qc | plotting=True
+%%metro process: actualize_qc_filters | ^ACTUALIZE_QC_FILTERS$
+%% Stage02 station group: actualize_qc_filters | qc | plotting=False
+%%metro process: normalization | ^NORMALIZATION$
+%% Stage02 station group: normalization | qc | plotting=False
+%%metro process: nnsvg_prep | ^NNSVG_PREP$
+%% Stage02 station group: nnsvg_prep | svg | plotting=False
+%%metro process: nnsvg_per_sample | ^NNSVG_PER_SAMPLE$
+%% Stage02 station group: nnsvg_per_sample | svg | plotting=False
+%%metro process: assemble_nnsvg_report | ^ASSEMBLE_NNSVG_REPORT$
+%% Stage02 station group: assemble_nnsvg_report | svg | plotting=False
+%%metro process: compile_svgs | ^COMPILE_SVGS$
+%% Stage02 station group: compile_svgs | svg | plotting=False
+%%metro process: plot_nnsvg_selection | ^PLOT_NNSVG_SELECTION$
+%% Stage02 station group: plot_nnsvg_selection | svg | plotting=True
+%%metro process: prep_precast | ^PREP_PRECAST$
+%% Stage02 station group: prep_precast | precast | plotting=False
+%%metro process: run_precast | ^RUN_PRECAST$
+%% Stage02 station group: run_precast | precast | plotting=False
+%%metro process: compile_precast_clusters | ^COMPILE_PRECAST_CLUSTERS$
+%% Stage02 station group: compile_precast_clusters | precast | plotting=False
+%%metro process: annot_precast | ^ANNOT_PRECAST$
+%% Stage02 station group: annot_precast | precast | plotting=False
+%%metro process: plot_precast_annotation | ^PLOT_PRECAST_ANNOTATION$
+%% Stage02 station group: plot_precast_annotation | precast | plotting=True
+%%metro process: collect_precast_annotations | ^COLLECT_PRECAST_ANNOTATIONS$
+%% Stage02 station group: collect_precast_annotations | precast | plotting=False
+%%metro process: smooth_precast | ^SMOOTH_PRECAST$
+%% Stage02 station group: smooth_precast | precast | plotting=False
+%%metro process: update_domain_sp | ^UPDATE_DOMAIN_SP$
+%% Stage02 station group: update_domain_sp | precast | plotting=False
+%%metro process: domain_sp_example | ^DOMAIN_SP_EXAMPLE$
+%% Stage02 station group: domain_sp_example | precast | plotting=True
+%%metro process: filter_mbv_genes | ^FILTER_MBV_GENES$
+%% Stage02 station group: filter_mbv_genes | precast | plotting=False
+%%metro process: import_pseudobulk_gene_filter | ^IMPORT_PSEUDOBULK_GENE_FILTER$
+%% Stage02 station group: import_pseudobulk_gene_filter | final | plotting=False
+%%metro process: update_domain_labels | ^UPDATE_DOMAIN_LABELS$
+%% Stage02 station group: update_domain_labels | final | plotting=False
+%%metro process: plot_samui_spots | ^PLOT_SAMUI_SPOTS$
+%% Stage02 station group: plot_samui_spots | final | plotting=True
+%%metro process: plot_domain_spots | ^PLOT_DOMAIN_SPOTS$
+%% Stage02 station group: plot_domain_spots | final | plotting=True
+%%metro process: plot_domain_outline_fill | ^PLOT_DOMAIN_OUTLINE_FILL$
+%% Stage02 station group: plot_domain_outline_fill | final | plotting=True
+%%metro process: plot_domain_marker_dotplot | ^PLOT_DOMAIN_MARKER_DOTPLOT$
+%% Stage02 station group: plot_domain_marker_dotplot | final | plotting=True
