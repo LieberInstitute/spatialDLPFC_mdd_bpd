@@ -1,26 +1,10 @@
-# Stage02 rebuild checkpoint and downstream snapshot
+# Run the Stage02 downstream baseline test
 
-This directory preserves the full Stage02 workflow and its code/config dependencies as they existed before truncating the publication rebuild at module 16. The source commit and checksums are recorded in `snapshot_manifest.json`. Files in this snapshot do not import publication R scripts, modules, or config. The original full entry point is `workflows/Stage02_QC-annotation.nf` inside this directory; it is a reference snapshot, not the downstream test entry point.
+This fixed baseline runs module 17 onward from copied n119/K9/n1663 inputs. `workflows/downstream.nf` is the test entry point. The retained full `workflows/Stage02_QC-annotation.nf` is a reference copy, not the entry point used by the launcher. `snapshot_manifest.json` records source-file checksums and the source commit.
 
-The active publication entry point at the repository root now runs rebuild modules 00–16 and their associated plots. Module 15 prepares the unprocessed SZBD objects when the reference is available; module 16 computes MBv gene filtering independently of that reference. Rebuild stops before Seurat control/bipolar processing. It publishes the normalized SPE **without final domain labels**, comprehensive rowData, PRECAST annotations/models, and original H5AD-preparation metadata. Do not treat this checkpoint SPE as the completed Stage02 input for Stage03. Published mode still imports annotations, updates the SPE, and generates the shared plots.
+## Prepare inputs on JHPCE
 
-Use the usual full-dataset command from the repository root, inside a persistent sbatch driver:
-
-```bash
-nextflow run workflows/Stage02_QC-annotation.nf \
-  -profile apptainer,stage02 -params-file nextflow.yaml \
-  --annotation_mode rebuild --domain_ct_source reference \
-  -w "$MYSCRATCH/MBv-Stage02-rebuild-work" \
-  -with-report workflows/reports/Stage02_apptainer-full-report.html
-```
-
-Use a different output root with `-o` if an earlier complete Stage02 dataset must remain intact. Do not publish this run into the running seven-sample published test's output directory. For cache reuse, retain the original work directory and supply its run UUID with `-resume`; changing the work directory prevents reuse of files left in the old directory. No analysis is started by creating this snapshot.
-
-## Freeze the downstream data inputs on JHPCE
-
-`workflows/downstream.nf` runs module 17 onward and the final domain update/plots, using copied upstream inputs. Before its first run, identify the `NORMALIZATION` and `PROCESS_SZBD_H5AD` work directories from the upstream trace/report. The H5AD work directory is necessary because earlier full runs published transfer-enriched observations rather than the original observations. A normalized SPE from its task directory also avoids inadvertently selecting a later domain-updated SPE.
-
-Run from the repository root, replacing the task directories:
+Wait for upstream publication to finish. Identify the `NORMALIZATION` and `PROCESS_SZBD_H5AD` task directories from the upstream report/trace. From the repository root:
 
 ```bash
 python3 workflows/tests/Stage02_downstream_snapshot/prepare_inputs.py \
@@ -31,29 +15,22 @@ python3 workflows/tests/Stage02_downstream_snapshot/prepare_inputs.py \
   --image /absolute/path/to/validated/mbv-r-jhpce.sif
 ```
 
-This copies the two normalized SPE files, filtered comprehensive rowData, SVG gene list, Domain-SP cluster CSV, K=9/n1663 PRECAST model, unprocessed control/bipolar Seurat objects, original filtered observations/features, palettes, and SIF into `inputs/`. Copies follow source symlinks, use no hardlinks, and have a SHA256 manifest. This requires space for an independent copy of the data and image. The script refuses to overwrite an existing snapshot; interrupted preparation leaves `inputs.incomplete/` for inspection. Prepare inputs only after their upstream producers/publication have finished.
+The normalization work directory supplies the pre-annotation SPE; H5AD preparation supplies original filtered observations rather than transfer-enriched observations. The script copies all required files and the SIF into `inputs/` and creates a SHA256 manifest. Allow space for independent copies. Existing inputs are never overwritten; interrupted preparation leaves `inputs.incomplete/` for inspection.
 
-`nextflow.yaml` is a frozen copy of the shared YAML. Its other paths are historical; the downstream entry point does not reopen Stage01 data, the original H5AD, or the GTF. `run.sh` overrides the image with the copied SIF. The fixed input filenames currently target n119/K9/n1663. Existing embedded image paths in the copied SPE are retained; the current downstream scripts do not read histology images. GEO consistency checks still access GEO, as in the snapshot scripts.
+Use this directory's frozen `nextflow.yaml`. `run.sh` selects the copied SIF automatically. The original H5AD and Stage01 inputs are not reopened by this downstream entry point. Embedded histology paths are unchanged; current test scripts do not read those images. GEO consistency checks still require network access.
 
-## Run and resume downstream tests
+## Submit and resume
 
 From the repository root:
 
 ```bash
-sbatch --job-name=MBv-Stage02-downstream --cpus-per-task=1 \
-  --mem=4G --time=24:00:00 \
+sbatch --job-name=MBv-Stage02-downstream --cpus-per-task=1 --mem=4G --time=24:00:00 \
   workflows/tests/Stage02_downstream_snapshot/run.sh
 
-# Resume this test's own session, not the publication workflow's session:
-sbatch --job-name=MBv-Stage02-downstream --cpus-per-task=1 \
-  --mem=4G --time=24:00:00 \
-  workflows/tests/Stage02_downstream_snapshot/run.sh <run-name-or-UUID>
+sbatch --job-name=MBv-Stage02-downstream --cpus-per-task=1 --mem=4G --time=24:00:00 \
+  workflows/tests/Stage02_downstream_snapshot/run.sh <test-run-name-or-UUID>
 ```
 
-The driver changes into this directory and uses only `downstream.config`, its frozen modules/R scripts/YAML, and copied inputs. Results are under `results/`, session metadata under `.nextflow/`, and work under `$MYSCRATCH/MBv-Stage02-downstream-snapshot-work`. Keep all three for resume. Data, SIFs, results, and runtime state are gitignored; code/config snapshots are tracked. No change was made to the shared `test_launcher.sh`.
+The driver changes into this directory and uses `downstream.config`. Outputs are in `results/`, logs/session metadata in `.nextflow/`, and work in `$MYSCRATCH/MBv-Stage02-downstream-snapshot-work`. Keep inputs, session metadata, and work for resume. The shared launcher is not used.
 
-Keep this baseline snapshot fixed. For developing anchor-gene propagation or other later changes, make a separate copy of this test directory and its own runtime locations. Editing the baseline's test code, YAML, or inputs can invalidate its affected tasks; publication code edits do not. The snapshot currently preserves the bipolar-only `anchor_genes` implementation; MBv transfer remains SVG-based.
-
-## Validation
-
-Nextflow 26.10.6 previews with placeholder inputs passed for active rebuild, active published mode, and the downstream entry point. These validate wiring, not scientific results or large-object loading. No JHPCE connections or analysis jobs were launched during setup.
+Keep this baseline fixed. For the updated bipolar-and-MBv anchor-gene tests, use the sibling [Seurat development test](../Stage02_seurat_development/README.md). Do not edit baseline inputs or link them to mutable publication files.

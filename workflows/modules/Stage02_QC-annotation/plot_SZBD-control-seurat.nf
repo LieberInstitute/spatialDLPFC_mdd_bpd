@@ -9,7 +9,7 @@ process PLOT_SZBD_CONTROL {
     path color_palettes
 
     output:
-    path 'seu-con_umap_*.pdf', emit: szbd_control_umap
+    path 'SZBD-control_umap_*.pdf', emit: szbd_control_umap
 
     script:
     """

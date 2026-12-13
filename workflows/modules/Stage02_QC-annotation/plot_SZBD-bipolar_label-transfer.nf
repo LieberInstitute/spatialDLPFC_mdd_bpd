@@ -13,7 +13,7 @@ process VALIDATE_SZBD_BIPOLAR_TRANSFER {
     path filtered_observations
 
     output:
-    path 'label-transfer_BD-transfer-validation.pdf', emit: validation_pdf
+    path 'SZBD-label-transfer_BD-Rand-heatmaps.pdf', emit: validation_pdf
 
     script:
     """

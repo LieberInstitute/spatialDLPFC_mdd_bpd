@@ -16,8 +16,8 @@ include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/13_smooth-PRECA
 include { UPDATE_DOMAIN_SP } from './modules/Stage02_QC-annotation/14_update-domain-sp.nf'
 include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/15_SZBDMultiseq_H5AD-processing.nf'
 include { FILTER_MBV_GENES } from './modules/Stage02_QC-annotation/16_filter-MBv-genes.nf'
-include { IMPORT_PUBLISHED_ANNOTATIONS } from './modules/Stage02_QC-annotation/23_import-published-annotations.nf'
-include { UPDATE_DOMAIN_LABELS } from './modules/Stage02_QC-annotation/24_update-domain-labels.nf'
+include { IMPORT_PUBLISHED_ANNOTATIONS } from './modules/Stage02_QC-annotation/25_import-published-annotations.nf'
+include { UPDATE_DOMAIN_LABELS } from './modules/Stage02_QC-annotation/26_update-domain-labels.nf'
 
 // Independent plot-only processes.
 include { PLOT_PRECAST_ANNOTATION } from './modules/Stage02_QC-annotation/plot_PRECAST_annotation.nf'
@@ -342,9 +342,10 @@ workflow {
     if (!rebuild_annotations) {
         // Both annotation modes converge on the same normalized SPE and final domain columns.
         UPDATE_DOMAIN_LABELS(
-            file("${rDir}/05_clustering/02_update-domain-labels.R",checkIfExists:true),
+            file("${rDir}/05_clustering/02_update-spe.R",checkIfExists:true),
             r_image, params.n_samples, NORMALIZATION.out.spe_files, final_clusters,
-            use_synapse_reference ? 'reference' : 'published', params.annotation_mode
+            use_synapse_reference ? 'reference' : 'published', params.annotation_mode,
+            [], []
         )
 
         // Independent publication plots use the final SPE in either reference mode.
