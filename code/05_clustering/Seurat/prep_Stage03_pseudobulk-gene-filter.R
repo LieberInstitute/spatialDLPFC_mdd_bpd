@@ -35,6 +35,8 @@ prop_obs_mbv <- rdata$n_spots/ncol(spe)
 #### Asynchronously checked that this filter includes all edgeR DE filtered genes for both MBv pseudobulk annotations 
 rdata$pseudobulk_gene_filter <-
     (!is.na(prop_obs_SZBD) & prop_obs_SZBD > 0.005) | prop_obs_mbv > 0.001
+cat("\nNumber of genes for downstream Stage03 pseudobulk filters:\n")
+print(table(rdata$pseudobulk_gene_filter))
 write.csv(rdata,basename(args[[2L]]),row.names=TRUE)
 
 cat("\nReproducibility information:\n\n")

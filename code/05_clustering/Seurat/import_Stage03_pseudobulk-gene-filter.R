@@ -24,6 +24,8 @@ normalize_id <- function(x) sub("\\.[0-9]+$","",as.character(x))
 gene_index <- match(normalize_id(rownames(rdata)),normalize_id(rownames(resolved_filter$features)))
 stopifnot(!anyNA(gene_index))
 rdata$pseudobulk_gene_filter <- resolved_filter$features$pseudobulk_gene_filter[gene_index]
+cat("\nNumber of genes for downstream Stage03 pseudobulk filters:\n")
+print(table(rdata$pseudobulk_gene_filter))
 write.csv(rdata,basename(args[[1L]]),row.names=TRUE)
 
 writeLines(c(

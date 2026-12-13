@@ -420,7 +420,7 @@ workflow {
             mbv_low_res = TRANSFER_MBV.out.low_res
             EVALUATE_MBV_TRANSFER(
                 file("${rDir}/05_clustering/Seurat/09_MBv_evaluate_label-transfer.R",checkIfExists:true),
-                r_image, UPDATE_DOMAIN_SP.out.coldata, TRANSFER_MBV.out.low_res
+                r_image, UPDATE_DOMAIN_SP.out.coldata, TRANSFER_MBV.out.low_res, params.anchor_genes
             )
             final_clusters = EVALUATE_MBV_TRANSFER.out.coldata
             DOMAIN_CT_PLOTS(

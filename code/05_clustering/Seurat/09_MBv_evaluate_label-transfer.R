@@ -1,7 +1,9 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args) != 2L) {
-    stop("Usage: Rscript 09_MBv_evaluate_label-transfer.R <cluster_coldata> <transfer_results>")
+if (length(args) != 3L) {
+    stop("Usage: Rscript 09_MBv_evaluate_label-transfer.R <cluster_coldata> <transfer_results> <anchor_genes>")
 }
+anchor_genes <- args[[3L]]
+if (!anchor_genes %in% c("svg","seurat_default")) stop("anchor_genes must be svg or seurat_default.")
 
 
 # LOAD CLUSTER ANNOTATIONS AND MBV LABEL-TRANSFER RESULTS #
@@ -44,6 +46,7 @@ clus.df$domain_ct = factor(clus.df$seurat_low.res,
             "L2.3","L2.3",
             "L4","Inb",
             "L5","L6","Olg"))
+stopifnot(!anyNA(clus.df$domain_ct[!clus.df$remove_spots]))
 
 table(clus.df[,c("domain_sp","domain_ct")])
 
@@ -84,20 +87,26 @@ published_labels <- as.character(pub.domain$domain_ct)
 published_labels[published_labels %in% "L2/3"] <- "L2.3"
 published_labels[published_labels %in% "M/V"] <- "M.V"
 
+## Implement mode-aware matching so that SVG results must match but seurat_default results don't have to.
 same <- (is.na(generated_labels) & is.na(published_labels)) |
     (!is.na(generated_labels) & !is.na(published_labels) & generated_labels == published_labels)
 different <- !same
 print(table(generated_domain_ct=generated_labels, published_domain_ct=published_labels,
             useNA="ifany"))
 message(sum(different), " spots differ between generated and published Domain-CT labels.")
-if (any(different)) {
+if (any(different) && anchor_genes == "svg") {
     stop("Domain-CT labels do not match the published dataset for ", sum(different),
          " spots across ", length(unique(clus.df$sample_id[different])),
          " samples. Example spot keys: ",
          paste(head(clus.df$key[different], 5L), collapse=", "),
          ". colData_clusters.csv was not updated.")
+} else if (any(different)) {
+    warning("anchor_genes=seurat_default: ",sum(different),
+            " spots differ from published Domain-CT labels. Keeping the generated labels for this alternative-feature analysis.",
+            call.=FALSE)
+} else {
+    message("All ", nrow(clus.df), " Domain-CT labels match the published dataset (including missing values).")
 }
-message("All ", nrow(clus.df), " Domain-CT labels match the published dataset (including missing values).")
 
 write.csv(clus.df,"colData_clusters.csv",row.names=TRUE)
 cat("\nUpdated colData_clusters.csv with MBv label transfer and domain_ct.\n")
