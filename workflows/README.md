@@ -196,7 +196,7 @@ Either remove "smoothed-precast-with-lowUMI" from the list of pseudobulk_annotat
 in the `nextflow.yaml` file, or add a column to your input spe colData named `smoothed_k9_1663_f`.
 This label can be derived from the provided domain_sp column in the observations csv.
 Simply remove 'dropped.' from before the entries 'dropped.Mng' (or dropped.Vasc), 
-'dropped.GABA', 'dropped.lowUMI'. 
+'dropped.GABA', 'dropped.lowUMI' and conver 'lowUMI' to 'low UMI'. 
 
 # Tests completed
 
@@ -215,7 +215,7 @@ nextflow run workflows/Stage01_create-spe.nf -profile apptainer -params-file nex
 
 **02_QC-annotation**
 
-- Apptainer full run on JHPCE  on JHPCE with updated R container for Seurat UMAP (12-11-2026): `thirsty_ardinghelli`
+- Apptainer full run on JHPCE (12-13-2026): `voluminous_curran`
 The true run used workflows/nextflow_launcher.sh 
 ```bash
 srun --mem 4G --pty bash # previously had nextflow success but OOM runner with 1GB
@@ -226,6 +226,9 @@ nextflow run workflows/Stage02_QC-annotation.nf -profile apptainer -params-file 
   -with-report workflows/reports/Stage02_apptainer-full-report.html \
   --spe_dir processed-data/Stage01_create-spe -resume
 ```
+
+**03_pseudobulk**
+- Apptainer full run on JHPCE (12-14-2026): `adoring_swartz`
 
 ## Live nnSVG run report
 
