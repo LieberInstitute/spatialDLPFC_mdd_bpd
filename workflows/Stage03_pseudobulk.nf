@@ -2,6 +2,7 @@ include { PREPARE_PSEUDOBULK } from './modules/Stage03_pseudobulk/00_prepare-pse
 include { CREATE_PSEUDOBULK } from './modules/Stage03_pseudobulk/01_create-pseudobulk.nf'
 
 include { CREATE_SZBD_CONTROL_PSEUDOBULK } from './modules/Stage03_pseudobulk/02_create-SZBD-control-pseudobulk.nf'
+include { NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/03_normalize-QC-pseudobulk.nf'
 
 // Shared parameter file: -params-file nextflow.yaml
 // pipeline parameters
@@ -140,12 +141,28 @@ workflow {
     }
     all_pseudobulk = mbv_pseudobulk.mix(szbd_pseudobulk)
 
+    // Use the raw SZBD low-resolution pseudobulk as an optional shared gene-filter reference.
+    szbd_gene_filter_reference = szbd_pseudobulk
+        .filter { meta, object -> meta.annotation == 'seurat_low.res' }
+        .map { meta, object -> object }
+        .toList()
+        .map { files -> files ? files[0] : [] }
+    NORMALIZE_QC_PSEUDOBULK(
+        file("${rDir}/06_pseudobulk/02_normalize-QC_pseudobulk.R",checkIfExists:true),
+        r_image, file("${input_dir}/nnSVG-eval_geneList.rds",checkIfExists:true),
+        szbd_gene_filter_reference, all_pseudobulk
+    )
+
     publish:
     pseudobulk_objects = all_pseudobulk.map { meta, object -> object }
+    normalized_pseudobulk_objects = NORMALIZE_QC_PSEUDOBULK.out.normalized.map { meta, object -> object }
 }
 
 output {
     pseudobulk_objects {
+        path { "processed-data/${params.stage_subdir}" }
+    }
+    normalized_pseudobulk_objects {
         path { "processed-data/${params.stage_subdir}" }
     }
 }
