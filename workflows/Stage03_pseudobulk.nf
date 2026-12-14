@@ -6,6 +6,7 @@ include { UPDATE_SZBD_PSEUDOBULK_ROWDATA } from './modules/Stage03_pseudobulk/03
 include { PREPARE_PSEUDOBULK } from './modules/Stage03_pseudobulk/04_prepare-pseudobulk.nf'
 include { CREATE_PSEUDOBULK } from './modules/Stage03_pseudobulk/05_create-pseudobulk.nf'
 include { NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/06_normalize-QC-pseudobulk.nf'
+include { PLOT_PSEUDOBULK as PLOT_UNFILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
 
 // Shared parameter file: -params-file nextflow.yaml
 // pipeline parameters
@@ -185,10 +186,16 @@ workflow {
         r_image, file("${input_dir}/nnSVG-eval_geneList.rds",checkIfExists:true),
         all_pseudobulk
     )
+    PLOT_UNFILTERED_PSEUDOBULK(
+        file("${rDir}/06_pseudobulk/plot_QC-PCA-silhouette.R",checkIfExists:true),
+        r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
+        'unfiltered', NORMALIZE_QC_PSEUDOBULK.out.normalized
+    )
 
     publish:
     pseudobulk_objects = all_pseudobulk.map { meta, object -> object }
     normalized_pseudobulk_objects = NORMALIZE_QC_PSEUDOBULK.out.normalized.map { meta, object -> object }
+    unfiltered_pseudobulk_plots = PLOT_UNFILTERED_PSEUDOBULK.out.plots.flatMap { meta, qc_pdf, pca_pdf -> [qc_pdf,pca_pdf] }
 }
 
 output {
@@ -197,5 +204,8 @@ output {
     }
     normalized_pseudobulk_objects {
         path { "processed-data/${params.stage_subdir}" }
+    }
+    unfiltered_pseudobulk_plots {
+        path { "plots/${params.stage_subdir}" }
     }
 }
