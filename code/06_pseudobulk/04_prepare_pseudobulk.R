@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
 if (!length(args) %in% c(2L,3L)) {
-    stop("Usage: Rscript 00_prepare_pseudobulk.R <se_rds> <run_json> [cluster_coldata]")
+    stop("Usage: Rscript 04_prepare_pseudobulk.R <se_rds> <run_json> [cluster_coldata]")
 }
 
 suppressPackageStartupMessages({

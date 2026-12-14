@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
 if (length(args) != 2L) {
-    stop("Usage: Rscript 01_create_pseudobulk.R <assay_h5> <annotation>")
+    stop("Usage: Rscript 05_create_pseudobulk.R <assay_h5> <annotation>")
 }
 h5_prefix <- sub("assays\\.h5$", "", basename(args[[1L]]))
 annotation <- args[[2L]]

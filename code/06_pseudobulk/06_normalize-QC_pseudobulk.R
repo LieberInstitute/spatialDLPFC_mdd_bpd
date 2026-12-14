@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
 if (!length(args) %in% c(3L,4L)) {
-    stop("Usage: Rscript 02_normalize-QC_pseudobulk.R <pseudobulk_file> <annotation> <svg_gene_list> [szbd_control_pseudobulk]")
+    stop("Usage: Rscript 06_normalize-QC_pseudobulk.R <pseudobulk_file> <annotation> <svg_gene_list> [szbd_control_pseudobulk]")
 }
 pseudobulk_file <- args[[1L]]
 annotation <- args[[2L]]

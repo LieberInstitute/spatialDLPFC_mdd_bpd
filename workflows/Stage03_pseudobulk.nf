@@ -1,8 +1,10 @@
-include { PREPARE_PSEUDOBULK } from './modules/Stage03_pseudobulk/00_prepare-pseudobulk.nf'
-include { CREATE_PSEUDOBULK } from './modules/Stage03_pseudobulk/01_create-pseudobulk.nf'
-
-include { CREATE_SZBD_CONTROL_PSEUDOBULK } from './modules/Stage03_pseudobulk/02_create-SZBD-control-pseudobulk.nf'
-include { NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/03_normalize-QC-pseudobulk.nf'
+include { SUBSET_STAGE02_SPE } from './modules/Stage03_pseudobulk/00_subset-spe.nf'
+include { CREATE_SZBD_CONTROL_PSEUDOBULK } from './modules/Stage03_pseudobulk/01_create-SZBD-control-pseudobulk.nf'
+include { FILTER_SZBD_CONTROL_GENES } from './modules/Stage03_pseudobulk/02_filter-SZBD-control-genes.nf'
+include { UPDATE_PSEUDOBULK_ROWDATA } from './modules/Stage03_pseudobulk/03_update-rowData.nf'
+include { PREPARE_PSEUDOBULK } from './modules/Stage03_pseudobulk/04_prepare-pseudobulk.nf'
+include { CREATE_PSEUDOBULK } from './modules/Stage03_pseudobulk/05_create-pseudobulk.nf'
+include { NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/06_normalize-QC-pseudobulk.nf'
 
 // Shared parameter file: -params-file nextflow.yaml
 // pipeline parameters
@@ -44,36 +46,30 @@ workflow {
     r_image = "file://${params.r_apptainer_image}"
     rDir = file("${launchDir}/code/")
 
-    // Distinct run IDs allow different label selections for the same annotation.
-    if (!params.pseudobulk_runs) error 'Set pseudobulk_runs in nextflow.yaml.'
-    runs = params.pseudobulk_runs.collect { definition ->
-        if (!(definition instanceof Map) || !(definition.id instanceof String) ||
-            !(definition.id ==~ /[A-Za-z0-9][A-Za-z0-9-]*/) ||
-            !(definition.annotation instanceof String) ||
-            !(definition.annotation ==~ /[A-Za-z][A-Za-z0-9_.-]*/) || definition.annotation == 'sample_id') {
-            error 'Each pseudobulk run needs a filename-safe id (letters, digits, hyphens) and an annotation column other than sample_id.'
-        }
-        def keep_labels = definition.get('keep_labels', [])
-        if (!(keep_labels instanceof List) || keep_labels.any { !(it instanceof String) || !it.trim() } ||
-            keep_labels.unique(false).size() != keep_labels.size()) {
-            error "keep_labels must be a list of distinct nonempty labels for run ${definition.id}."
-        }
-        [id: definition.id, annotation: definition.annotation, keep_labels: keep_labels]
-    }
-    if (runs.collect { it.id }.unique(false).size() != runs.size()) error 'Pseudobulk run IDs must be unique.'
-
-    // Input paths are independent of -o; the test profile reads Stage02 test outputs.
+    // Stage03 tests subset completed full Stage02 outputs, independently of -o.
     test_run = (workflow.profile ?: '').tokenize(',').contains('test')
-    default_spe_dir = "${launchDir}/${test_run ? 'test/' : ''}processed-data/Stage02_QC-annotation"
+    default_spe_dir = "${launchDir}/processed-data/Stage02_QC-annotation"
     input_dir = file(params.pseudobulk_spe_dir ?: default_spe_dir,checkIfExists:true,glob:false)
-    spe_files = [file("${input_dir}/spe_n${params.n_samples}_postQC_norm_assays.h5",checkIfExists:true),
-                 file("${input_dir}/spe_n${params.n_samples}_postQC_norm_se.rds",checkIfExists:true)]
+    input_n_samples = test_run ? 119 : params.n_samples
+    source_spe = [file("${input_dir}/spe_n${input_n_samples}_postQC_norm_assays.h5",checkIfExists:true),
+                  file("${input_dir}/spe_n${input_n_samples}_postQC_norm_se.rds",checkIfExists:true)]
+    spe_files = channel.value(source_spe)
+    if (test_run) {
+        SUBSET_STAGE02_SPE(
+            file("${rDir}/06_pseudobulk/00_subset-spe.R",checkIfExists:true),
+            r_image, params.n_samples, spe_files
+        )
+        spe_files = SUBSET_STAGE02_SPE.out.spe_files
+    }
 
     // Inherit Stage02's annotation route and Ruzicka/Synapse reference policy.
     if (!(params.annotation_mode in ['rebuild', 'published'])) {
         error 'Set annotation_mode to rebuild or published.'
     }
     rebuild_annotations = params.annotation_mode == 'rebuild'
+    if (!rebuild_annotations) {
+        error 'Stage03 published-mode SZBD gene-filter retrieval is not available until the historical filter is included in the GEO features file. Use rebuild mode with the SZBD control reference.'
+    }
     if (!(params.domain_ct_source in ['auto', 'reference', 'published'])) {
         error 'Set domain_ct_source to auto, reference, or published.'
     }
@@ -81,6 +77,9 @@ workflow {
     reference_h5ad = params.synapse_reference_file ? file(params.synapse_reference_file,glob:false) : null
     reference_exists = reference_h5ad != null && reference_h5ad.exists()
     use_szbd_control = rebuild_annotations && params.domain_ct_source != 'published' && reference_exists
+    if (!use_szbd_control) {
+        error 'Stage03 rebuild requires SZBD control pseudobulk for the historical gene filter. Supply the Synapse reference and select domain_ct_source=auto or reference.'
+    }
     if (rebuild_annotations && params.domain_ct_source == 'reference' && !reference_exists) {
         error 'domain_ct_source=reference requires an existing synapse_reference_file, as in Stage02.'
     }
@@ -96,6 +95,9 @@ workflow {
             params.szbd_control_pseudobulk_annotations.any { it in ['sample_id','individualID','dx','sex','age','batch','Cohort'] } ||
             params.szbd_control_pseudobulk_annotations.unique(false).size() != params.szbd_control_pseudobulk_annotations.size()) {
             error 'Set szbd_control_pseudobulk_annotations to distinct annotation columns (e.g. [seurat_low.res]).'
+        }
+        if (!params.szbd_control_pseudobulk_annotations.contains('seurat_low.res')) {
+            error 'Include seurat_low.res in szbd_control_pseudobulk_annotations for the historical SZBD gene filter.'
         }
         control_rdata = file("${input_dir}/Seurat/seurat_SZBDMultiseq_qc-filtered_control.Rdata",glob:false)
         if (!control_rdata.isFile() || !control_rdata.canRead()) {
@@ -119,18 +121,50 @@ workflow {
         log.info 'SZBD control pseudobulking skipped according to shared YAML Ruzicka/SZBD reference policy.'
     }
 
+    // Resolve the SZBD gene set once, before preparing any MBv annotation runs.
+    szbd_filter_input = szbd_pseudobulk
+        .filter { meta, object -> meta.annotation == 'seurat_low.res' }
+        .map { meta, object -> object }
+        .first()
+    FILTER_SZBD_CONTROL_GENES(
+        file("${rDir}/06_pseudobulk/02_filter_SZBD-control_genes.R",checkIfExists:true),
+        r_image, szbd_filter_input
+    )
+    UPDATE_PSEUDOBULK_ROWDATA(
+        file("${rDir}/06_pseudobulk/03_update-rowData.R",checkIfExists:true),
+        r_image, spe_files.map { h5, rds -> rds }, FILTER_SZBD_CONTROL_GENES.out.gene_filter
+    )
+
+    // Distinct run IDs allow different label selections for the same annotation.
+    if (!params.pseudobulk_runs) error 'Set pseudobulk_runs in nextflow.yaml.'
+    runs = params.pseudobulk_runs.collect { definition ->
+        if (!(definition instanceof Map) || !(definition.id instanceof String) ||
+            !(definition.id ==~ /[A-Za-z0-9][A-Za-z0-9-]*/) ||
+            !(definition.annotation instanceof String) ||
+            !(definition.annotation ==~ /[A-Za-z][A-Za-z0-9_.-]*/) || definition.annotation == 'sample_id') {
+            error 'Each pseudobulk run needs a filename-safe id (letters, digits, hyphens) and an annotation column other than sample_id.'
+        }
+        def keep_labels = definition.get('keep_labels', [])
+        if (!(keep_labels instanceof List) || keep_labels.any { !(it instanceof String) || !it.trim() } ||
+            keep_labels.unique(false).size() != keep_labels.size()) {
+            error "keep_labels must be a list of distinct nonempty labels for run ${definition.id}."
+        }
+        [id: definition.id, annotation: definition.annotation, keep_labels: keep_labels]
+    }
+    if (runs.collect { it.id }.unique(false).size() != runs.size()) error 'Pseudobulk run IDs must be unique.'
+
     // Prepare one metadata-only RDS per run; keep the original assay file shared.
     cluster_csv = file("${input_dir}/colData_clusters.csv",glob:false)
     cluster_input = cluster_csv.isFile() ? cluster_csv : []
     PREPARE_PSEUDOBULK(
-        file("${rDir}/06_pseudobulk/00_prepare_pseudobulk.R",checkIfExists:true),
-        r_image, spe_files[1], cluster_input, channel.fromList(runs)
+        file("${rDir}/06_pseudobulk/04_prepare_pseudobulk.R",checkIfExists:true),
+        r_image, UPDATE_PSEUDOBULK_ROWDATA.out.updated_rds, cluster_input, channel.fromList(runs)
     )
-    prepared_inputs = PREPARE_PSEUDOBULK.out.prepared_rds.map { run, prepared_rds ->
-        tuple(run,spe_files[0],prepared_rds)
-    }
+    prepared_inputs = PREPARE_PSEUDOBULK.out.prepared_rds
+        .combine(spe_files.map { h5, rds -> h5 })
+        .map { run, prepared_rds, h5 -> tuple(run,h5,prepared_rds) }
     CREATE_PSEUDOBULK(
-        file("${rDir}/06_pseudobulk/01_create_pseudobulk.R",checkIfExists:true),
+        file("${rDir}/06_pseudobulk/05_create_pseudobulk.R",checkIfExists:true),
         r_image, params.n_samples, prepared_inputs
     )
 
@@ -148,7 +182,7 @@ workflow {
         .toList()
         .map { files -> files ? files[0] : [] }
     NORMALIZE_QC_PSEUDOBULK(
-        file("${rDir}/06_pseudobulk/02_normalize-QC_pseudobulk.R",checkIfExists:true),
+        file("${rDir}/06_pseudobulk/06_normalize-QC_pseudobulk.R",checkIfExists:true),
         r_image, file("${input_dir}/nnSVG-eval_geneList.rds",checkIfExists:true),
         szbd_gene_filter_reference, all_pseudobulk
     )
