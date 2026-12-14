@@ -6,7 +6,8 @@ pseudobulk_file <- args[[1L]]
 annotation <- args[[2L]]
 filter_status <- args[[3L]]
 if (!filter_status %in% c("unfiltered","filtered")) stop("Plot status must be unfiltered or filtered.")
-output_prefix <- sub("\\.Rdata$","",basename(pseudobulk_file))
+output_prefix <- paste(strsplit(basename(pseudobulk_file),"_",fixed=TRUE)[[1L]][2L],
+                       gsub("[_.]","-",annotation),sep="_")
 
 ## Prevent an implicit graphics device from creating an empty Rplots.pdf.
 options(device=function(...) grDevices::pdf(file=NULL,...))
@@ -14,10 +15,10 @@ options(device=function(...) grDevices::pdf(file=NULL,...))
 suppressPackageStartupMessages({
 	library(SingleCellExperiment)
 	library(scater)
-    library(bluster)
+  library(bluster)
 	library(dplyr)
 	library(ggplot2)
-    library(gridExtra)
+  library(gridExtra)
 })
 set.seed(123)
 
@@ -50,7 +51,7 @@ cdata <- as.data.frame(colData(se_pseudo))
 p1 <- ggplot(cdata, aes(x=annotation, y=nobs, color=annotation))+
   ggbeeswarm::geom_quasirandom()+scale_y_log10()+
   scale_color_manual(values=clus.pal)+
-  labs(title="QC", x="", y="# of observations (spots or nuc)")+
+  labs(title="QC: nobs", x="", y="# of observations (spots or nuc)")+
   theme_minimal()+theme(panel.grid.minor=element_blank(), panel.grid.major.x=element_blank(),
                         axis.text.x=element_text(angle=45,hjust=1))
 
@@ -58,7 +59,7 @@ p1 <- ggplot(cdata, aes(x=annotation, y=nobs, color=annotation))+
 p2 <- ggplot(cdata, aes(x=annotation, y=sum, color=annotation))+
   ggbeeswarm::geom_quasirandom()+scale_y_log10()+
   scale_color_manual(values=clus.pal)+
-  labs(title="QC", x="", y="pseudobulk total UMI")+
+  labs(title="QC: library size", x="", y="pseudobulk total UMI")+
   theme_minimal()+theme(panel.grid.minor=element_blank(), panel.grid.major.x=element_blank(),
                         axis.text.x=element_text(angle=45,hjust=1))
 
@@ -66,7 +67,7 @@ p2 <- ggplot(cdata, aes(x=annotation, y=sum, color=annotation))+
 p3 <- ggplot(cdata, aes(x=annotation, y=detected, color=annotation))+
   ggbeeswarm::geom_quasirandom()+
   scale_color_manual(values=clus.pal)+
-  labs(title="QC", x="", y="pseudobulk detected genes")+
+  labs(title="QC: unique genes", x="", y="pseudobulk detected genes")+
   geom_hline(aes(yintercept=7500), lty=2, linewidth=1)+ # TODO: EITHER REMOVE OR PLOT FROM RUN DEFINITION
   theme_minimal()+theme(panel.grid.minor=element_blank(), panel.grid.major.x=element_blank(),
                         axis.text.x=element_text(angle=45,hjust=1))
@@ -86,9 +87,6 @@ p4 <- ggplot(sil.results, aes(x=cluster, y=width, colour=closest))+
 
 p5 <- plotReducedDim(se_pseudo, dimred="PCA_1663", ncomponents=2, colour_by = "detected", point_alpha=1)+
         scale_color_viridis_c("detected\ngenes")
-#q5 = ggplot_build(p5)
-#q5$data[[2]]$size = 1
-#q5 = ggplot_gtable(q5)
 
 
 # metadata variance
@@ -106,7 +104,9 @@ exp.vars = intersect(exp.vars, colnames(colData(se_pseudo)))
 exp.vars.colors = exp.vars.colors[exp.vars]
 
 p6 <- plotExplanatoryPCs(se_pseudo, dimred="PCA_1663", npcs_to_plot=10, variables=exp.vars)+
-        scale_y_continuous()+scale_color_manual("", values=exp.vars.colors)
+        scale_y_continuous()+scale_x_continuous(breaks=seq(2,10,by=2), labels=seq(2,10,by=2))+
+        scale_color_manual("", values=exp.vars.colors)+
+        theme(legend.position="bottom")
 
 pdf(file=paste0(output_prefix,"_qc-silhouette-PCA_",filter_status,".pdf"), height=5, width=5)
 grid.arrange(p1, p2, ncol=1)
