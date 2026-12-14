@@ -28,6 +28,7 @@ params {
 
 workflow {
     main:
+    // resolve profiles and R image and R code directory
     if (params.resource_stage != 'stage03') {
         error 'Add the stage03 resource profile (e.g. -profile apptainer,stage03).'
     }
@@ -37,12 +38,7 @@ workflow {
     if (!params.r_apptainer_image.startsWith('/')) {
         error 'Set r_apptainer_image to an absolute SIF path in your Nextflow params .yaml file.'
     }
-    if (!params.pseudobulk_annotations ||
-        params.pseudobulk_annotations.any { annotation -> !(annotation instanceof String) || !(annotation ==~ /[A-Za-z][A-Za-z0-9_.-]*/) } ||
-        params.pseudobulk_annotations.contains('sample_id') ||
-        params.pseudobulk_annotations.unique(false).size() != params.pseudobulk_annotations.size()) {
-        error 'Set pseudobulk_annotations to distinct annotation column names (e.g. [domain_sp, domain_ct]); sample_id is always included.'
-    }
+
     r_image = "file://${params.r_apptainer_image}"
     rDir = file("${launchDir}/code/")
 
@@ -53,7 +49,7 @@ workflow {
     spe_files = [file("${input_dir}/spe_n${params.n_samples}_postQC_norm_assays.h5",checkIfExists:true),
                  file("${input_dir}/spe_n${params.n_samples}_postQC_norm_se.rds",checkIfExists:true)]
 
-    // Inherit Stage02's annotation route and protected-reference policy.
+    // Inherit Stage02's annotation route and Ruzicka/Synapse reference policy.
     if (!(params.annotation_mode in ['rebuild', 'published'])) {
         error 'Set annotation_mode to rebuild or published.'
     }
@@ -61,12 +57,15 @@ workflow {
     if (!(params.domain_ct_source in ['auto', 'reference', 'published'])) {
         error 'Set domain_ct_source to auto, reference, or published.'
     }
+
     reference_h5ad = params.synapse_reference_file ? file(params.synapse_reference_file,glob:false) : null
     reference_exists = reference_h5ad != null && reference_h5ad.exists()
     use_szbd_control = rebuild_annotations && params.domain_ct_source != 'published' && reference_exists
     if (rebuild_annotations && params.domain_ct_source == 'reference' && !reference_exists) {
         error 'domain_ct_source=reference requires an existing synapse_reference_file, as in Stage02.'
     }
+
+    // Resolve YAML instructions for SZBD control pseudobulk with Ruzicka/Synapse reference policy.
     if (use_szbd_control && (!reference_h5ad.isFile() || !reference_h5ad.canRead())) {
         error 'The supplied Synapse reference must be a readable file.'
     }
@@ -97,7 +96,7 @@ workflow {
         }
         log.info 'SZBD control pseudobulking enabled using the Stage02 QC-filtered control object.'
     } else {
-        log.info 'SZBD control pseudobulking skipped according to the Stage02 reference policy.'
+        log.info 'SZBD control pseudobulking skipped according to shared YAML Ruzicka/SZBD reference policy.'
     }
 
     // Fan out independent sample-by-domain aggregations from the same annotated SPE.
