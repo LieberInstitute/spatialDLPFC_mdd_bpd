@@ -6,7 +6,9 @@ include { UPDATE_SZBD_PSEUDOBULK_ROWDATA } from './modules/Stage03_pseudobulk/03
 include { PREPARE_PSEUDOBULK } from './modules/Stage03_pseudobulk/04_prepare-pseudobulk.nf'
 include { CREATE_PSEUDOBULK } from './modules/Stage03_pseudobulk/05_create-pseudobulk.nf'
 include { NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/06_normalize-QC-pseudobulk.nf'
+include { FILTER_NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/07_filter-normalize-QC-pseudobulk.nf'
 include { PLOT_PSEUDOBULK as PLOT_UNFILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
+include { PLOT_PSEUDOBULK as PLOT_FILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
 
 // Shared parameter file: -params-file nextflow.yaml
 // pipeline parameters
@@ -20,6 +22,7 @@ params {
     pseudobulk_spe_dir: String = '' // optional Stage02 input directory; pull from YAML
     pseudobulk_runs: List // id, annotation, and optional keep_labels; pull from YAML
     szbd_control_pseudobulk_annotations: List // control-only annotation selection; Seurat labels are loaded from Stage02 observations
+    szbd_control_pseudobulk_filter: Map // downstream control filtering; pull from YAML
     // upstream parameters declared in the shared YAML/config
     reference_gtf: String = ''
     anchor_genes: String = 'svg' // Stage02 only; control label loading accepts either exported mode
@@ -159,6 +162,36 @@ workflow {
     }
     if (runs.collect { it.id }.unique(false).size() != runs.size()) error 'Pseudobulk run IDs must be unique.'
 
+    // Downstream settings are kept out of the preparation JSON and aggregation inputs.
+    parse_filter = { definition, id ->
+        if (!(definition instanceof Map) || !(definition.enabled instanceof Boolean)) {
+            error "Set filter.enabled to true or false for ${id}."
+        }
+        if (!definition.enabled) return [enabled: false]
+        def minimum = definition.min_detected
+        def overrides = definition.get('min_detected_by_annotation', [:])
+        if (!(minimum instanceof Number) || !Double.isFinite(minimum.doubleValue()) || minimum < 0 ||
+            !(overrides instanceof Map) || overrides.any { label, value ->
+                !(label instanceof String) || !label.trim() || !(value instanceof Number) ||
+                !Double.isFinite(value.doubleValue()) || value < 0
+            }) {
+            error "Set nonnegative detected-gene thresholds for ${id}."
+        }
+        [enabled: true, min_detected: minimum, min_detected_by_annotation: overrides]
+    }
+    normalization_rules = params.pseudobulk_runs.collect { definition ->
+        def edgeR_cluster = definition.get('edgeR_cluster', definition.annotation)
+        if (!(edgeR_cluster instanceof String) || !(edgeR_cluster ==~ /[A-Za-z][A-Za-z0-9_.-]*/)) {
+            error "Set edgeR_cluster to a column name or missing_column for ${definition.id}."
+        }
+        tuple("MBv_${definition.id}",edgeR_cluster)
+    } + params.szbd_control_pseudobulk_annotations.collect { annotation -> tuple("SZBD_control_${annotation}",annotation) }
+    filtering_rules = params.pseudobulk_runs.collect { definition ->
+        tuple("MBv_${definition.id}",parse_filter.call(definition.filter,definition.id))
+    } + params.szbd_control_pseudobulk_annotations.collect { annotation ->
+        tuple("SZBD_control_${annotation}",parse_filter.call(params.szbd_control_pseudobulk_filter,"SZBD_control_${annotation}"))
+    }
+
     // Prepare one metadata-only RDS per run; keep the original assay file shared.
     cluster_csv = file("${input_dir}/colData_clusters.csv",glob:false)
     cluster_input = cluster_csv.isFile() ? cluster_csv : []
@@ -180,22 +213,43 @@ workflow {
                keep_labels: run.keep_labels, unit: 'spot'],object)
     }
     all_pseudobulk = mbv_pseudobulk.mix(UPDATE_SZBD_PSEUDOBULK_ROWDATA.out.pseudobulk)
+    normalization_inputs = all_pseudobulk
+        .map { meta, object -> tuple(meta.id,meta,object) }
+        .join(channel.fromList(normalization_rules))
+        .map { id, meta, object, edgeR_cluster -> tuple(meta,object,edgeR_cluster) }
 
     NORMALIZE_QC_PSEUDOBULK(
         file("${rDir}/06_pseudobulk/06_normalize-QC_pseudobulk.R",checkIfExists:true),
         r_image, file("${input_dir}/nnSVG-eval_geneList.rds",checkIfExists:true),
-        all_pseudobulk
+        normalization_inputs
     )
     PLOT_UNFILTERED_PSEUDOBULK(
         file("${rDir}/06_pseudobulk/plot_QC-PCA-silhouette.R",checkIfExists:true),
         r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
         'unfiltered', NORMALIZE_QC_PSEUDOBULK.out.normalized
     )
+    filtering_inputs = NORMALIZE_QC_PSEUDOBULK.out.normalized
+        .map { meta, object -> tuple(meta.id,meta,object) }
+        .join(channel.fromList(filtering_rules))
+        .filter { id, meta, object, settings -> settings.enabled }
+        .map { id, meta, object, settings -> tuple(meta,object,settings) }
+    FILTER_NORMALIZE_QC_PSEUDOBULK(
+        file("${rDir}/06_pseudobulk/07_filter-normalize-QC_pseudobulk.R",checkIfExists:true),
+        r_image, file("${input_dir}/nnSVG-eval_geneList.rds",checkIfExists:true),
+        filtering_inputs
+    )
+    PLOT_FILTERED_PSEUDOBULK(
+        file("${rDir}/06_pseudobulk/plot_QC-PCA-silhouette.R",checkIfExists:true),
+        r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
+        'filtered', FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered
+    )
 
     publish:
     pseudobulk_objects = all_pseudobulk.map { meta, object -> object }
     normalized_pseudobulk_objects = NORMALIZE_QC_PSEUDOBULK.out.normalized.map { meta, object -> object }
+    filtered_pseudobulk_objects = FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered.map { meta, object -> object }
     unfiltered_pseudobulk_plots = PLOT_UNFILTERED_PSEUDOBULK.out.plots.flatMap { meta, qc_pdf, pca_pdf -> [qc_pdf,pca_pdf] }
+    filtered_pseudobulk_plots = PLOT_FILTERED_PSEUDOBULK.out.plots.flatMap { meta, qc_pdf, pca_pdf -> [qc_pdf,pca_pdf] }
 }
 
 output {
@@ -205,7 +259,13 @@ output {
     normalized_pseudobulk_objects {
         path { "processed-data/${params.stage_subdir}" }
     }
+    filtered_pseudobulk_objects {
+        path { "processed-data/${params.stage_subdir}" }
+    }
     unfiltered_pseudobulk_plots {
+        path { "plots/${params.stage_subdir}" }
+    }
+    filtered_pseudobulk_plots {
         path { "plots/${params.stage_subdir}" }
     }
 }

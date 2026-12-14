@@ -72,6 +72,7 @@ params {
     pseudobulk_spe_dir: String = ''
     pseudobulk_runs: List = []
     szbd_control_pseudobulk_annotations: List = []
+    szbd_control_pseudobulk_filter: Map = [:] // Stage03 only
 }
 
 

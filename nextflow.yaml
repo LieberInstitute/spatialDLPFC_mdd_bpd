@@ -24,10 +24,25 @@ pseudobulk_spe_dir: '' # default: processed-data/Stage02_QC-annotation; Stage03 
 pseudobulk_runs:
   - id: domain-sp
     annotation: domain_sp
+    edgeR_cluster: missing_column # reproduce the submitted analysis's group=NULL behavior
+    filter:
+      enabled: true
+      min_detected: 7500
   - id: domain-ct
     annotation: domain_ct
+    edgeR_cluster: domain_ct
+    filter:
+      enabled: true
+      min_detected: 8000
+      min_detected_by_annotation: {M.V: 10000}
   - id: smoothed-precast-with-lowUMI
     annotation: smoothed_k9_n1663_f
     keep_labels: [L1, L2, L3.4, L5, L6, WM, "low UMI"]
+    edgeR_cluster: smoothed_k9_n1663_f
+    filter:
+      enabled: false
 
 szbd_control_pseudobulk_annotations: [seurat_low.res] # all labeled control nuclei; individualID is always included
+szbd_control_pseudobulk_filter:
+  enabled: true
+  min_detected: 5000

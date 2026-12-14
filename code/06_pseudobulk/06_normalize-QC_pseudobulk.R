@@ -1,10 +1,11 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args)!=3L) {
-    stop("Usage: Rscript 06_normalize-QC_pseudobulk.R <pseudobulk_file> <annotation> <svg_gene_list>")
+if (length(args)!=4L) {
+    stop("Usage: Rscript 06_normalize-QC_pseudobulk.R <pseudobulk_file> <annotation> <svg_gene_list> <edgeR_cluster>")
 }
 pseudobulk_file <- args[[1L]]
 annotation <- args[[2L]]
 gene_list_file <- args[[3L]]
+edgeR_cluster <- args[[4L]]
 
 suppressPackageStartupMessages({
 	library(SingleCellExperiment)
@@ -21,7 +22,15 @@ dim(se_pseudo)
 
 # FILTER PSEUDOBULK GENES BY EXPRESSION BEFORE NORMALIZATION #
 rowData(se_pseudo)$high_expr_group_sample_id <- filterByExpr(se_pseudo, group = se_pseudo$sample_id)
-rowData(se_pseudo)$high_expr_group_cluster <- filterByExpr(se_pseudo, group = colData(se_pseudo)[[annotation]])
+if (edgeR_cluster=="missing_column") {
+    if (edgeR_cluster %in% colnames(colData(se_pseudo))) stop("The historical missing_column setting must refer to an absent column.")
+    cat("\nHistorical edgeR compatibility: missing_column is absent; using group=NULL.\n")
+} else if (!edgeR_cluster %in% colnames(colData(se_pseudo))) {
+    stop("Requested edgeR cluster column is absent: ",edgeR_cluster)
+}
+rowData(se_pseudo)$high_expr_group_cluster <- filterByExpr(se_pseudo, group = colData(se_pseudo)[[edgeR_cluster]])
+metadata(se_pseudo)$pseudobulk$edgeR_cluster <- edgeR_cluster
+metadata(se_pseudo)$pseudobulk$edgeR_group_null <- edgeR_cluster=="missing_column"
 
 with(rowData(se_pseudo), table(high_expr_group_sample_id, high_expr_group_cluster))
 
@@ -72,7 +81,7 @@ logcounts(se_pseudo) <- x
 
 #PCA before filtering reveals one component dominated by low detected genes samples
 geneList <- readRDS(gene_list_file)
-n1663.ids = rownames(se_pseudo)[rowData(se_pseudo)$gene_name %in% geneList$qual_genes]
+n1663.ids <- rownames(se_pseudo)[rownames(se_pseudo) %in% names(geneList$qual_genes)]
 length(n1663.ids)
 
 se_pseudo <- runPCA(se_pseudo, subset_row=n1663.ids, exprs_values="logcounts", name="PCA_1663")

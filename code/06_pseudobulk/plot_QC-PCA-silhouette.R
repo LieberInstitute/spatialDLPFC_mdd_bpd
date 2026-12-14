@@ -22,6 +22,7 @@ suppressPackageStartupMessages({
 })
 set.seed(123)
 
+# LOAD OBJECTS AND PALETTES #
 load(pseudobulk_file)
 stopifnot(all(c(annotation,"nobs","sum","detected","dx","sex") %in% colnames(colData(se_pseudo))))
 #### Dummy code annotation so it can be passed with dplyr
@@ -46,8 +47,8 @@ cat("\nCluster palette:",palette_name,"\n")
 cdata <- as.data.frame(colData(se_pseudo))
 
 
+# QC METRICS SWARM VIOLIN PLOTS #
 
-# nspots
 p1 <- ggplot(cdata, aes(x=annotation, y=nobs, color=annotation))+
   ggbeeswarm::geom_quasirandom()+scale_y_log10()+
   scale_color_manual(values=clus.pal)+
@@ -55,7 +56,6 @@ p1 <- ggplot(cdata, aes(x=annotation, y=nobs, color=annotation))+
   theme_minimal()+theme(panel.grid.minor=element_blank(), panel.grid.major.x=element_blank(),
                         axis.text.x=element_text(angle=45,hjust=1))
 
-# library size
 p2 <- ggplot(cdata, aes(x=annotation, y=sum, color=annotation))+
   ggbeeswarm::geom_quasirandom()+scale_y_log10()+
   scale_color_manual(values=clus.pal)+
@@ -63,7 +63,6 @@ p2 <- ggplot(cdata, aes(x=annotation, y=sum, color=annotation))+
   theme_minimal()+theme(panel.grid.minor=element_blank(), panel.grid.major.x=element_blank(),
                         axis.text.x=element_text(angle=45,hjust=1))
 
-# detected genes
 p3 <- ggplot(cdata, aes(x=annotation, y=detected, color=annotation))+
   ggbeeswarm::geom_quasirandom()+
   scale_color_manual(values=clus.pal)+
@@ -72,7 +71,10 @@ p3 <- ggplot(cdata, aes(x=annotation, y=detected, color=annotation))+
   theme_minimal()+theme(panel.grid.minor=element_blank(), panel.grid.major.x=element_blank(),
                         axis.text.x=element_text(angle=45,hjust=1))
 
-# silhouette plot with low UMI cluster
+
+
+# SILHOUETTE PLOT #
+
 sil.results <- as.data.frame(approxSilhouette(reducedDim(se_pseudo, "PCA_1663"), clusters=droplevels(factor(se_pseudo$annotation))))
 sil.results$closest <- factor(ifelse(sil.results$width > 0, as.character(sil.results$cluster), as.character(sil.results$other)))
 sil.results$closest <- factor(sil.results$closest, levels=levels(se_pseudo$annotation))
@@ -85,11 +87,13 @@ p4 <- ggplot(sil.results, aes(x=cluster, y=width, colour=closest))+
                         axis.text.x=element_text(angle=45,hjust=1))
 
 
+
+# PCA PLOTS #
+
 p5 <- plotReducedDim(se_pseudo, dimred="PCA_1663", ncomponents=2, colour_by = "detected", point_alpha=1)+
         scale_color_viridis_c("detected\ngenes")
 
-
-# metadata variance
+## Metadata variables for PC variance.
 exp.vars = c("annotation","sample_id",
              "slide","seq","batch",
              "dx","sex","age",
@@ -107,6 +111,9 @@ p6 <- plotExplanatoryPCs(se_pseudo, dimred="PCA_1663", npcs_to_plot=10, variable
         scale_y_continuous()+scale_x_continuous(breaks=seq(2,10,by=2), labels=seq(2,10,by=2))+
         scale_color_manual("", values=exp.vars.colors)+
         theme(legend.position="bottom")
+
+
+# SAVE DECISION-MAKING PLOTS #
 
 pdf(file=paste0(output_prefix,"_qc-silhouette-PCA_",filter_status,".pdf"), height=5, width=5)
 grid.arrange(p1, p2, ncol=1)
