@@ -120,7 +120,8 @@ metadata(se_pseudo)$pseudobulk$annotation_column <- annotation
 metadata(se_pseudo)$pseudobulk$label_source <- label_source
 
 
-save(se_pseudo, file= paste0("sce_SZBD-control_pseudo_sample-",gsub("[_.]","-",annotation),".Rdata"))
+output_file <- paste0("sce_SZBD-control_pseudo_sample-", gsub("[_.]","-",annotation), ".Rdata")
+save(se_pseudo, file=output_file)
 cat("\nPseudobulk saved to:",output_file,"\n")
 
 cat("\nReproducibility information:\n\n")

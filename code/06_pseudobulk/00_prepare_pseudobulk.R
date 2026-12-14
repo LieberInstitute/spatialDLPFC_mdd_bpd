@@ -76,7 +76,7 @@ if (identical(normalizePath(args[[1L]]),normalizePath(output_rds,mustWork=FALSE)
     (!is.na(output_link) && nzchar(output_link))) {
     stop("The prepared RDS must not overwrite an input file or upstream symlink.")
 }
-saveRDS(spe,file=output_rds)
+base::saveRDS(spe, file=output_rds)
 cat("\nPrepared pseudobulk input for",run$id,":",output_rds,"\n")
 
 cat("\nReproducibility information:\n\n")
