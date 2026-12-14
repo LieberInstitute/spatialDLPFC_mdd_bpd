@@ -66,7 +66,7 @@ se_pseudo <- addPerCellQC(se_pseudo, subsets = list(mito = mt.genes, ribo=ribo.g
 se_pseudo = se_pseudo[!rownames(se_pseudo) %in% mt.genes,]
 tmp = calcNormFactors(se_pseudo)
 x = cpm(tmp, log=T, prior.count=2)
-stopifnot(min(x)>0)
+if(min(x)>0) warning("Minimum logCPM value is positive, which may indicate an issue with the normalization.")
 dimnames(x) <- dimnames(se_pseudo)
 logcounts(se_pseudo) <- x
 

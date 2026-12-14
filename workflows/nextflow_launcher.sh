@@ -1,7 +1,7 @@
 #!/bin/bash
-#SBATCH --job-name=Stage03
+#SBATCH --job-name=Stage03-test
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=10G
+#SBATCH --mem=4G
 #SBATCH --time=24:00:00
 #SBATCH --output=.nextflow/logs/%x_%j.log
 
@@ -37,6 +37,7 @@ export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
 
 # Stage03 launcher
 nextflow run workflows/Stage03_pseudobulk.nf \
-    -profile apptainer,stage03 \
+    -profile apptainer,stage03,test \
     -params-file nextflow.yaml \
-    -with-report workflows/reports/Stage03_apptainer-full-report.html
+    -with-report workflows/reports/Stage03_apptainer-test-report.html \
+    -resume 4b0fd108-8b9f-4067-9f3f-6cf23a3d2e74
