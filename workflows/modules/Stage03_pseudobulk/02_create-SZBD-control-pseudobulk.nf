@@ -10,7 +10,7 @@ process CREATE_SZBD_CONTROL_PSEUDOBULK {
     tuple val(annotation), path(observations_file)
 
     output:
-    tuple val(annotation), path("sce_SZBD-control_pseudo_sample-${annotation.replace('_','-')}.Rdata"), emit: pseudobulk
+    tuple val(annotation), path("sce_SZBD-control_pseudo_sample-${annotation.replace('_','-').replace('.','-')}.Rdata"), emit: pseudobulk
 
     script:
     observations_arg = annotation == 'seurat_low.res' ? "\"${observations_file}\"" : ''
