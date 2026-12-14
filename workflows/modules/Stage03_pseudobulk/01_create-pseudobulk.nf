@@ -1,5 +1,5 @@
 process CREATE_PSEUDOBULK {
-    tag annotation
+    tag run.id
     label 'mbv_r'
     container r_image
 
@@ -7,15 +7,14 @@ process CREATE_PSEUDOBULK {
     path pseudobulk_script
     val r_image
     val n_samples
-    tuple path(assay_h5), path(se_rds)
-    val annotation
+    tuple val(run), path(assay_h5), path(se_rds)
 
     output:
-    tuple val(annotation), path("spe_n${n_samples}_pseudo_sample-${annotation.replace('_','-')}.Rdata"), emit: pseudobulk
+    tuple val(run), path("spe_n${n_samples}_pseudo_sample-${run.id}.Rdata"), emit: pseudobulk
 
     script:
     """
     export TMPDIR=\$PWD
-    Rscript --vanilla "$pseudobulk_script" "$assay_h5" "$annotation"
+    Rscript --vanilla "$pseudobulk_script" "$assay_h5" "${run.annotation}"
     """
 }

@@ -70,7 +70,7 @@ params {
     reference_gtf: String = ''
     // Stage03 parameters declared in the shared YAML
     pseudobulk_spe_dir: String = ''
-    pseudobulk_annotations: List = []
+    pseudobulk_runs: List = []
     szbd_control_pseudobulk_annotations: List = []
 }
 

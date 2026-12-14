@@ -20,6 +20,14 @@ anchor_genes: svg # Bipolar and MBv anchors: svg or seurat_default
 
 # stage 3: sample-by-domain pseudobulk processing
 pseudobulk_spe_dir: '' # default: processed-data/Stage02_QC-annotation (under test/ for the test profile)
-pseudobulk_annotations: [domain_sp, domain_ct] # sample_id is always included in the grouping
+# sample_id is always included; absent SPE annotations are loaded from colData_clusters.csv.
+pseudobulk_runs:
+  - id: domain-sp
+    annotation: domain_sp
+  - id: domain-ct
+    annotation: domain_ct
+  - id: smoothed-precast-with-lowUMI
+    annotation: smoothed_k9_n1663_f
+    keep_labels: [L1, L2, L3.4, L5, L6, WM, "low UMI"]
 
 szbd_control_pseudobulk_annotations: [seurat_low.res] # all labeled control nuclei; individualID is always included

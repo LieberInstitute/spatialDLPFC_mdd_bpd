@@ -185,6 +185,19 @@ If the GEO hostname gives inconsistent responses, you can temporarily add
 `--geo_archive_resolve_ip <verified-IP>` to the launch command. Confirm that
 the address works from JHPCE before using it. By default, curl uses DNS.
 
+## Stage03:
+One of the defined pseudobulk_annotations in the YAML file requires Stage02 input.
+If you constructed your own spe from the provided suppl files without executing the
+Stage02 workflow, you will likely encounter this error when running Stage03:
+```
+Annotation smoothed_k9_n1663_f is absent from the SPE and no Stage02 cluster CSV is available.
+```
+Either remove "smoothed-precast-with-lowUMI" from the list of pseudobulk_annotations
+in the `nextflow.yaml` file, or add a column to your input spe colData named `smoothed_k9_1663_f`.
+This label can be derived from the provided domain_sp column in the observations csv.
+Simply remove 'dropped.' from before the entries 'dropped.Mng' (or dropped.Vasc), 
+'dropped.GABA', 'dropped.lowUMI'. 
+
 # Tests completed
 
 **01_create-spe**

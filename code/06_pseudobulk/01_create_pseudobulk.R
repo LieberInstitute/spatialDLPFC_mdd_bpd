@@ -79,16 +79,17 @@ if ("dx" %in% colnames(colData(se_pseudo))) {
 
 ## Add pseudobulking to object metadata.
 metadata(se_pseudo) <- metadata(sce)
-metadata(se_pseudo)$pseudobulk <- list(
-    source="MBv",
-    observation_unit="spot",
-    grouping=c("sample_id",annotation)
-)
+metadata(se_pseudo)$pseudobulk$source <- "MBv"
+metadata(se_pseudo)$pseudobulk$observation_unit <- "spot"
+metadata(se_pseudo)$pseudobulk$grouping <- c("sample_id",annotation)
 
 
 # SAVE PSEUDOBULK OBJECT #
 
-save(se_pseudo,file= paste0("spe_n119_pseudo_sample-",gsub("_","-",annotation),".Rdata"))
+output_prefix <- sub("postQC_norm_$","",h5_prefix)
+run_id <- metadata(se_pseudo)$pseudobulk$id
+if (is.null(run_id)) run_id <- gsub("_","-",annotation)
+save(se_pseudo,file=paste0(output_prefix,"pseudo_sample-",run_id,".Rdata"))
 
 cat("\nReproducibility information:\n\n")
 print(sessioninfo::session_info(info = c("platform", "packages", "external")))

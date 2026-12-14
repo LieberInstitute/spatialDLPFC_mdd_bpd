@@ -1,3 +1,4 @@
+include { PREPARE_PSEUDOBULK } from './modules/Stage03_pseudobulk/00_prepare-pseudobulk.nf'
 include { CREATE_PSEUDOBULK } from './modules/Stage03_pseudobulk/01_create-pseudobulk.nf'
 
 include { CREATE_SZBD_CONTROL_PSEUDOBULK } from './modules/Stage03_pseudobulk/02_create-SZBD-control-pseudobulk.nf'
@@ -12,7 +13,7 @@ params {
     n_samples: Integer // default (119) and test override (7) are set in nextflow.config
     stage_subdir: String = 'Stage03_pseudobulk'
     pseudobulk_spe_dir: String = '' // optional Stage02 input directory; pull from YAML
-    pseudobulk_annotations: List // one sample-by-annotation pseudobulk per entry; pull from YAML
+    pseudobulk_runs: List // id, annotation, and optional keep_labels; pull from YAML
     szbd_control_pseudobulk_annotations: List // control-only annotation selection; Seurat labels are loaded from Stage02 observations
     // upstream parameters declared in the shared YAML/config
     reference_gtf: String = ''
@@ -41,6 +42,24 @@ workflow {
 
     r_image = "file://${params.r_apptainer_image}"
     rDir = file("${launchDir}/code/")
+
+    // Distinct run IDs allow different label selections for the same annotation.
+    if (!params.pseudobulk_runs) error 'Set pseudobulk_runs in nextflow.yaml.'
+    runs = params.pseudobulk_runs.collect { definition ->
+        if (!(definition instanceof Map) || !(definition.id instanceof String) ||
+            !(definition.id ==~ /[A-Za-z0-9][A-Za-z0-9-]*/) ||
+            !(definition.annotation instanceof String) ||
+            !(definition.annotation ==~ /[A-Za-z][A-Za-z0-9_.-]*/) || definition.annotation == 'sample_id') {
+            error 'Each pseudobulk run needs a filename-safe id (letters, digits, hyphens) and an annotation column other than sample_id.'
+        }
+        def keep_labels = definition.get('keep_labels', [])
+        if (!(keep_labels instanceof List) || keep_labels.any { !(it instanceof String) || !it.trim() } ||
+            keep_labels.unique(false).size() != keep_labels.size()) {
+            error "keep_labels must be a list of distinct nonempty labels for run ${definition.id}."
+        }
+        [id: definition.id, annotation: definition.annotation, keep_labels: keep_labels]
+    }
+    if (runs.collect { it.id }.unique(false).size() != runs.size()) error 'Pseudobulk run IDs must be unique.'
 
     // Input paths are independent of -o; the test profile reads Stage02 test outputs.
     test_run = (workflow.profile ?: '').tokenize(',').contains('test')
@@ -99,16 +118,25 @@ workflow {
         log.info 'SZBD control pseudobulking skipped according to shared YAML Ruzicka/SZBD reference policy.'
     }
 
-    // Fan out independent sample-by-domain aggregations from the same annotated SPE.
-    annotations = channel.fromList(params.pseudobulk_annotations)
+    // Prepare one metadata-only RDS per run; keep the original assay file shared.
+    cluster_csv = file("${input_dir}/colData_clusters.csv",glob:false)
+    cluster_input = cluster_csv.isFile() ? cluster_csv : []
+    PREPARE_PSEUDOBULK(
+        file("${rDir}/06_pseudobulk/00_prepare_pseudobulk.R",checkIfExists:true),
+        r_image, spe_files[1], cluster_input, channel.fromList(runs)
+    )
+    prepared_inputs = PREPARE_PSEUDOBULK.out.prepared_rds.map { run, prepared_rds ->
+        tuple(run,spe_files[0],prepared_rds)
+    }
     CREATE_PSEUDOBULK(
         file("${rDir}/06_pseudobulk/01_create_pseudobulk.R",checkIfExists:true),
-        r_image, params.n_samples, spe_files, annotations
+        r_image, params.n_samples, prepared_inputs
     )
 
     // All downstream processing fans out over the same metadata/file contract.
-    mbv_pseudobulk = CREATE_PSEUDOBULK.out.pseudobulk.map { annotation, object ->
-        tuple([id: "MBv_${annotation}", source: 'MBv', annotation: annotation, unit: 'spot'],object)
+    mbv_pseudobulk = CREATE_PSEUDOBULK.out.pseudobulk.map { run, object ->
+        tuple([id: "MBv_${run.id}", source: 'MBv', annotation: run.annotation,
+               keep_labels: run.keep_labels, unit: 'spot'],object)
     }
     all_pseudobulk = mbv_pseudobulk.mix(szbd_pseudobulk)
 
