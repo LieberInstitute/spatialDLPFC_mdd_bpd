@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (!length(args) %in% c(3L,4L)) {
-    stop("Usage: Rscript 06_normalize-QC_pseudobulk.R <pseudobulk_file> <annotation> <svg_gene_list> [szbd_control_pseudobulk]")
+if (length(args)!=3L) {
+    stop("Usage: Rscript 06_normalize-QC_pseudobulk.R <pseudobulk_file> <annotation> <svg_gene_list>")
 }
 pseudobulk_file <- args[[1L]]
 annotation <- args[[2L]]
@@ -28,24 +28,20 @@ with(rowData(se_pseudo), table(high_expr_group_sample_id, high_expr_group_cluste
 pseudo_keep.genes = rownames(se_pseudo)[rowData(se_pseudo)$high_expr_group_sample_id & rowData(se_pseudo)$high_expr_group_cluster]
 cat("\nGenes to keep from edgeR filtered pseudobulk gene set:", length(pseudo_keep.genes), "\n")
 
-## Include eligible genes from SZBD control without overwriting the input se_pseudo.
-szbd_keep.genes <- character()
-if (length(args)==4L) {
-    szbd_env <- new.env()
-    load(args[[4L]],envir=szbd_env)
-    szbd_pseudo <- szbd_env$se_pseudo
-    rm(szbd_env)
-    rowData(szbd_pseudo)$high_expr_group_sample_id <- filterByExpr(szbd_pseudo, group=szbd_pseudo$sample_id)
-    rowData(szbd_pseudo)$high_expr_group_cluster <- filterByExpr(szbd_pseudo, group=szbd_pseudo$seurat_low.res)
-    szbd_keep.genes <- rownames(szbd_pseudo)[rowData(szbd_pseudo)$high_expr_group_sample_id & rowData(szbd_pseudo)$high_expr_group_cluster]
-    cat("Genes to keep from edgeR filtered SZBDMulti-seq gene set:",length(szbd_keep.genes),"\n")
-    cat("SZBDMulti-seq genes missing from the input pseudobulk:",length(setdiff(szbd_keep.genes,rownames(se_pseudo))),"\n")
-    szbd_keep.genes <- intersect(szbd_keep.genes,rownames(se_pseudo))
-    rm(szbd_pseudo)
-} else {
-    cat("SZBD control gene-filter reference unavailable; retaining genes from this pseudobulk only.\n")
+## The shared rowData filter is resolved before annotation-specific pseudobulking.
+szbd_filter <- rowData(se_pseudo)$high_expr_SZBDMultiseq
+if (!is.logical(szbd_filter) || length(szbd_filter)!=nrow(se_pseudo) || anyNA(szbd_filter)) {
+    stop("rowData must contain a non-missing logical high_expr_SZBDMultiseq filter. Run Stage03 rowData preparation first.")
 }
-rowData(se_pseudo)$high_expr_SZBDMultiseq <- rownames(se_pseudo) %in% szbd_keep.genes
+szbd_keep.genes <- rownames(se_pseudo)[szbd_filter]
+## Keep the historical order: native genes first, then additional SZBD genes
+## in their reference order. Membership remains defined by the rowData boolean.
+szbd_gene_order <- metadata(se_pseudo)$pseudobulk_gene_filter$gene_ids
+if (is.null(szbd_gene_order) || !all(szbd_keep.genes %in% szbd_gene_order)) {
+    stop("SZBD gene-filter metadata must preserve the eligible reference gene IDs and order.")
+}
+szbd_keep.genes <- intersect(szbd_gene_order,szbd_keep.genes)
+cat("Genes eligible from the inherited SZBD control filter:",length(szbd_keep.genes),"\n")
 
 keep.genes = union(pseudo_keep.genes, szbd_keep.genes)
 stopifnot(length(setdiff(keep.genes, rownames(se_pseudo)))==0)

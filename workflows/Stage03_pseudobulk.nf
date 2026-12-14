@@ -2,6 +2,7 @@ include { SUBSET_STAGE02_SPE } from './modules/Stage03_pseudobulk/00_subset-spe.
 include { CREATE_SZBD_CONTROL_PSEUDOBULK } from './modules/Stage03_pseudobulk/01_create-SZBD-control-pseudobulk.nf'
 include { FILTER_SZBD_CONTROL_GENES } from './modules/Stage03_pseudobulk/02_filter-SZBD-control-genes.nf'
 include { UPDATE_PSEUDOBULK_ROWDATA } from './modules/Stage03_pseudobulk/03_update-rowData.nf'
+include { UPDATE_SZBD_PSEUDOBULK_ROWDATA } from './modules/Stage03_pseudobulk/03_update-SZBD-rowData.nf'
 include { PREPARE_PSEUDOBULK } from './modules/Stage03_pseudobulk/04_prepare-pseudobulk.nf'
 include { CREATE_PSEUDOBULK } from './modules/Stage03_pseudobulk/05_create-pseudobulk.nf'
 include { NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/06_normalize-QC-pseudobulk.nf'
@@ -134,6 +135,10 @@ workflow {
         file("${rDir}/06_pseudobulk/03_update-rowData.R",checkIfExists:true),
         r_image, spe_files.map { h5, rds -> rds }, FILTER_SZBD_CONTROL_GENES.out.gene_filter
     )
+    UPDATE_SZBD_PSEUDOBULK_ROWDATA(
+        file("${rDir}/06_pseudobulk/03_update-SZBD-rowData.R",checkIfExists:true),
+        r_image, FILTER_SZBD_CONTROL_GENES.out.gene_filter, szbd_pseudobulk
+    )
 
     // Distinct run IDs allow different label selections for the same annotation.
     if (!params.pseudobulk_runs) error 'Set pseudobulk_runs in nextflow.yaml.'
@@ -173,18 +178,12 @@ workflow {
         tuple([id: "MBv_${run.id}", source: 'MBv', annotation: run.annotation,
                keep_labels: run.keep_labels, unit: 'spot'],object)
     }
-    all_pseudobulk = mbv_pseudobulk.mix(szbd_pseudobulk)
+    all_pseudobulk = mbv_pseudobulk.mix(UPDATE_SZBD_PSEUDOBULK_ROWDATA.out.pseudobulk)
 
-    // Use the raw SZBD low-resolution pseudobulk as an optional shared gene-filter reference.
-    szbd_gene_filter_reference = szbd_pseudobulk
-        .filter { meta, object -> meta.annotation == 'seurat_low.res' }
-        .map { meta, object -> object }
-        .toList()
-        .map { files -> files ? files[0] : [] }
     NORMALIZE_QC_PSEUDOBULK(
         file("${rDir}/06_pseudobulk/06_normalize-QC_pseudobulk.R",checkIfExists:true),
         r_image, file("${input_dir}/nnSVG-eval_geneList.rds",checkIfExists:true),
-        szbd_gene_filter_reference, all_pseudobulk
+        all_pseudobulk
     )
 
     publish:
