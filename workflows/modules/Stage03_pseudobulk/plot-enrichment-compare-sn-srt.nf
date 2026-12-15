@@ -5,7 +5,7 @@ process PLOT_ENRICHMENT_COMPARE_SN_SRT {
     input:
     path plotting_script
     val r_image
-    path szbd_statistics
+    tuple path(szbd_statistics), path(szbd_top_markers)
 
     output:
     path('spatial-registration_sn-vs-SRT_ref-markers-only.pdf'), emit: plot
@@ -13,6 +13,6 @@ process PLOT_ENRICHMENT_COMPARE_SN_SRT {
     script:
     """
     export TMPDIR=\$PWD
-    Rscript --vanilla "$plotting_script" "$szbd_statistics"
+    Rscript --vanilla "$plotting_script" "$szbd_statistics" "$szbd_top_markers"
     """
 }

@@ -306,9 +306,14 @@ workflow {
     szbd_enrichment_statistics = FORMAT_MARKER_ENRICHMENT.out.tables
         .filter { meta, t_csv, lf_csv, results_csv -> meta.source == 'SZBD_control' && meta.annotation == 'seurat_low.res' }
         .map { meta, t_csv, lf_csv, results_csv -> t_csv }
+    reference_comparison_inputs = FORMAT_MARKER_ENRICHMENT.out.tables
+        .filter { meta, t_csv, lf_csv, results_csv -> meta.source == 'SZBD_control' && meta.annotation == 'seurat_low.res' }
+        .map { meta, t_csv, lf_csv, results_csv -> tuple(meta.id,t_csv) }
+        .join(FORMAT_MARKER_ENRICHMENT.out.top_markers.map { meta, object -> tuple(meta.id,object) },failOnDuplicate:true)
+        .map { id, t_csv, object -> tuple(t_csv,object) }
     PLOT_ENRICHMENT_COMPARE_SN_SRT(
         file("${rDir}/06_pseudobulk/plot_enrichment_compare-sn-srt.R",checkIfExists:true),
-        r_image, szbd_enrichment_statistics
+        r_image, reference_comparison_inputs
     )
     // A collected value also emits when SZBD is unavailable, preserving the spatialDLPFC comparison.
     szbd_registration_reference = szbd_enrichment_statistics

@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args)!=1L) {
-    stop("Usage: Rscript plot_enrichment_compare-sn-srt.R <SZBD_t_statistics>")
+if (length(args)!=2L) {
+    stop("Usage: Rscript plot_enrichment_compare-sn-srt.R <SZBD_t_statistics> <SZBD_top_markers>")
 }
 options(device=function(...) grDevices::pdf(file=NULL,...))
 
@@ -22,6 +22,8 @@ set.seed(123)
 
 # LOAD SZBD CONTROL ENRICHMENT AND SPATIALDLPFC REFERENCE RESULTS #
 sn.mtx = as.matrix(read.csv(args[[1L]], row.names=1, check.names=FALSE))
+load(args[[2L]])
+top.sn.genes = top.genes
 
 #### https://www.bioconductor.org/packages/release/data/experiment/vignettes/spatialLIBD/inst/doc/spatialLIBD.html#spatiallibd-functions
 #### We already covered fetch_data() which allows you to download the Human DLPFC Visium data from LIBD researchers and colleagues (Maynard, Collado-Torres, Weber et al., 2021).
@@ -71,13 +73,13 @@ top.spd.genes = getTopGenes(m1, top_n=100)
 spd.df <- correlateEnrichment(sn.mtx, top.spd.genes, m1) %>%
     mutate(ref_annotation=factor(ref_annotation, levels=c("Micro.Vasc","Astro","L2","L3","L4","Inhb","L5","L6","Oligo")),
         reference="spatialDLPFC genes", query_source="spatialDLPFC")
-top.sn.genes = getTopGenes(sn.mtx, top_n=100)
 sn.df <- correlateEnrichment(sn.mtx, top.sn.genes, m1) %>%
     mutate(ref_annotation=factor(ref_annotation, levels=c("Micro.Vasc","Astro","L2","L3","L4","Inhb","L5","L6","Oligo")),
         reference="SZBDMulti-seq genes", query_source="spatialDLPFC")
 cor.df = bind_rows(spd.df, sn.df) %>%
     mutate(query_annotation= factor(query_annotation, levels=rev(c("Mng","L1","L2","L3","L4","L5","L6","WM.1","WM.2"))),
-        reference= factor(reference, levels=c("spatialDLPFC genes","SZBDMulti-seq genes")))
+        reference= factor(reference, levels=c("spatialDLPFC genes","SZBDMulti-seq genes"),
+            labels=c("spatialDLPFC\nmarker genes","SZBDMulti-seq\nmarker genes")))
 
 p2 <- ggplot(cor.df, aes(x=ref_annotation, y=query_annotation, fill=pearson_r))+
     geom_tile(color="grey50", linewidth=.1)+
