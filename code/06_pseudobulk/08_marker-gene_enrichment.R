@@ -21,9 +21,9 @@ load(pseudobulk_file)
 source <- metadata(se_pseudo)$pseudobulk$source
 if (identical(source,"MBv")) {
     se_pseudo$pc3 <- reducedDim(se_pseudo,"PCA_1663")[,"PC3"]
-    covars <- c("dx","sex","nobs","pc3")
+    covars <- c("dx","sex","age","nobs","pc3")
 } else if (identical(source,"SZBD_control")) {
-    covars <- c("sex","nobs")
+    covars <- c("sex","age","nobs")
 } else {
     stop("Pseudobulk source must be MBv or SZBD_control.")
 }
