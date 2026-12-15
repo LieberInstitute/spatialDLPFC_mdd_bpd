@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args)!=4L) {
-    stop("Usage: Rscript 09_format_enrichment.R <fit_list> <filtered_pseudobulk> <annotation> <reference_rowdata>")
+if (length(args)!=3L) {
+    stop("Usage: Rscript 09_format_enrichment.R <fit_list> <filtered_pseudobulk> <annotation>")
 }
 annotation <- args[[3L]]
 
@@ -16,25 +16,15 @@ suppressPackageStartupMessages({
 load(args[[2L]])
 rdata <- as.data.frame(rowData(se_pseudo))
 rdata$gene_id <- rownames(se_pseudo)
-reference <- read.csv(args[[4L]],row.names=1,check.names=FALSE)
-if (!"gene_id" %in% colnames(reference)) reference$gene_id <- rownames(reference)
-stopifnot(all(c("gene_name","gene_type") %in% colnames(reference)),
-          !anyNA(reference$gene_id),!anyDuplicated(reference$gene_id),
+stopifnot(all(c("gene_name","gene_type") %in% colnames(rdata)),
           annotation %in% colnames(colData(se_pseudo)))
-reference_index <- match(rdata$gene_id,reference$gene_id)
-for (column in c("gene_name","gene_type")) {
-    if (!column %in% colnames(rdata)) rdata[[column]] <- NA_character_
-    rdata[[column]] <- as.character(rdata[[column]])
-    missing <- is.na(rdata[[column]])
-    rdata[[column]][missing] <- reference[[column]][reference_index[missing]]
-}
 if (anyNA(rdata$gene_type)) {
     warning(sum(is.na(rdata$gene_type))," genes lack gene_type annotation; protein-coding status will be NA.")
 }
 annotation_levels <- levels(droplevels(factor(colData(se_pseudo)[[annotation]])))
 
 
-# MODERATE EACH ENRICHMENT MODEL AND EXTRACT THE RES COEFFICIENT #
+# eBAYES MODERATED T-TEST FOR EACH ENRICHMENT MODEL #
 
 resList <- readRDS(args[[1L]])
 stopifnot(length(resList)>0L,setequal(names(resList),annotation_levels))
@@ -51,7 +41,7 @@ enrichList <- lapply(names(resList),function(x) {
 names(enrichList) <- names(resList)
 
 
-# WIDE T-STATISTIC AND LOG-FOLD-CHANGE TABLES #
+# WIDE T-STATISTIC AND LOG-FOLD-CHANGE TABLES TO MATCH WITH SPATIALDLPFC #
 
 t.df <- do.call(cbind,lapply(enrichList,function(x) x[,"t",drop=FALSE]))
 colnames(t.df) <- names(enrichList)
@@ -71,7 +61,7 @@ enrich.df <- left_join(enrich.df,rdata[,c("gene_id","gene_type")],by="gene_id") 
 
 # SAVE RESULTS #
 
-output_prefix <- sub("^lmFit-list_","",sub("\\.rds$","",basename(args[[1L]])))
+output_prefix <- paste(strsplit(basename(args[[1L]]),"_",fixed=TRUE)[[1L]][3L], gsub("[_.]","-",annotation),sep="_")
 write.csv(t.df,paste0("marker-enrichment_",output_prefix,"_t-stat.csv"),row.names=TRUE)
 write.csv(lf.df,paste0("marker-enrichment_",output_prefix,"_logFC.csv"),row.names=TRUE)
 write.csv(enrich.df,paste0("marker-enrichment_",output_prefix,"_all-results.csv"),row.names=FALSE)

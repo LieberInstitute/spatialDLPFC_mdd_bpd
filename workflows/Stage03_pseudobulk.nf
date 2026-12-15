@@ -112,6 +112,13 @@ workflow {
         if (!control_rdata.isFile() || !control_rdata.canRead()) {
             error "Complete Stage02 reference processing first; missing/unreadable control object: ${control_rdata}"
         }
+        reference_rowdata = file("${input_dir}/rowData_*.csv",checkIfExists:true)
+        if (reference_rowdata instanceof List) {
+            if (reference_rowdata.size()!=1) {
+                error "Expected one comprehensive Stage02 rowData CSV in ${input_dir}; found ${reference_rowdata.size()}."
+            }
+            reference_rowdata = reference_rowdata[0]
+        }
         control_annotations = channel.fromList(params.szbd_control_pseudobulk_annotations).map { annotation ->
             def observations_file = annotation == 'seurat_low.res'
                 ? file("${input_dir}/Seurat/SZBDMultiseq_control-BD_filtered_observations.csv",checkIfExists:true,glob:false)
@@ -120,7 +127,7 @@ workflow {
         }
         CREATE_SZBD_CONTROL_PSEUDOBULK(
             file("${rDir}/06_pseudobulk/01_create_SZBD-control_pseudobulk.R",checkIfExists:true),
-            r_image, control_rdata, control_annotations
+            r_image, control_rdata, reference_rowdata, control_annotations
         )
         szbd_pseudobulk = CREATE_SZBD_CONTROL_PSEUDOBULK.out.pseudobulk.map { annotation, object ->
             tuple([id: "SZBD_control_${annotation}", source: 'SZBD_control', annotation: annotation, unit: 'nucleus'],object)
@@ -278,16 +285,9 @@ workflow {
         .map { meta, fits -> tuple(meta.id,meta,fits) }
         .join(FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered.map { meta, object -> tuple(meta.id,object) },failOnDuplicate:true)
         .map { id, meta, fits, object -> tuple(meta,fits,object) }
-    reference_rowdata = file("${input_dir}/rowData_*.csv",checkIfExists:true)
-    if (reference_rowdata instanceof List) {
-        if (reference_rowdata.size()!=1) {
-            error "Expected one comprehensive Stage02 rowData CSV in ${input_dir}; found ${reference_rowdata.size()}."
-        }
-        reference_rowdata = reference_rowdata[0]
-    }
     FORMAT_MARKER_ENRICHMENT(
         file("${rDir}/06_pseudobulk/09_format_enrichment.R",checkIfExists:true),
-        r_image, reference_rowdata, enrichment_format_inputs
+        r_image, enrichment_format_inputs
     )
 
     publish:

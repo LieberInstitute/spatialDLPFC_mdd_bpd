@@ -7,6 +7,7 @@ process CREATE_SZBD_CONTROL_PSEUDOBULK {
     path pseudobulk_script
     val r_image
     path control_rdata
+    path reference_rowdata
     tuple val(annotation), path(observations_file)
 
     output:
@@ -16,6 +17,6 @@ process CREATE_SZBD_CONTROL_PSEUDOBULK {
     observations_arg = annotation == 'seurat_low.res' ? "\"${observations_file}\"" : ''
     """
     export TMPDIR=\$PWD
-    Rscript --vanilla "$pseudobulk_script" "$control_rdata" "$annotation" $observations_arg
+    Rscript --vanilla "$pseudobulk_script" "$control_rdata" "$annotation" "$reference_rowdata" $observations_arg
     """
 }

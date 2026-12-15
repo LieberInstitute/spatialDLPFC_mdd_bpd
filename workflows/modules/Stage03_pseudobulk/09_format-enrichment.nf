@@ -6,7 +6,6 @@ process FORMAT_MARKER_ENRICHMENT {
     input:
     path formatting_script
     val r_image
-    path reference_rowdata
     tuple val(meta), path(fit_list), path(pseudobulk_file)
 
     output:
@@ -15,6 +14,6 @@ process FORMAT_MARKER_ENRICHMENT {
     script:
     """
     export TMPDIR=\$PWD
-    Rscript --vanilla "$formatting_script" "$fit_list" "$pseudobulk_file" "${meta.annotation}" "$reference_rowdata"
+    Rscript --vanilla "$formatting_script" "$fit_list" "$pseudobulk_file" "${meta.annotation}"
     """
 }
