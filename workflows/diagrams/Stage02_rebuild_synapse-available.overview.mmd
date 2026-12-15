@@ -32,16 +32,16 @@ flowchart TB
         s3_3["Set Domain-CT<br/>Evaluate MBv predictions"]:::seurat
         s3_0 --> s3_1 --> s3_2 --> s3_3
     end
-    subgraph section4["Pseudobulk gene membership"]
+    subgraph section4["Gene metadata and final SPE"]
         direction LR
-        s4_0["Calculate Stage03 gene filter<br/>SZBD >0.5% OR MBv >0.1%"]:::final
-        s4_1["Update final SPE<br/>Copy gene filter + domain labels"]:::final
+        s4_0["Gene annotations<br/>SVGs + MBv Seurat gene filter"]:::final
+        s4_1["Update final SPE<br/>Domain-SP + Domain-CT labels"]:::final
         s4_0 --> s4_1
     end
     subgraph outputs["Published outputs"]
         direction LR
         output0["Annotated SPE<br/>Domain-SP + Domain-CT factors"]:::final
-        output1["rowData CSV<br/>SVGs + pseudobulk gene filter"]:::final
+        output1["rowData CSV<br/>SVGs + feature metadata"]:::final
         output2["colData CSV<br/>Spot annotations + QC"]:::final
         output3["Plots<br/>Shared + available diagnostics"]:::final
     end

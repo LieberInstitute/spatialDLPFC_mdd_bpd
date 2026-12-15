@@ -30,7 +30,6 @@ graph LR
         update_domain_sp([Set Domain-SP])
         domain_sp_example([Domain-SP example])
         filter_mbv_genes([edgeR gene filter])
-        pseudobulk_gene_filter([Calculate Stage03 gene filter])
         process_szbd_control([Process control nuclei])
         plot_szbd_control([Control UMAP])
         process_szbd_bipolar([Process bipolar nuclei])
@@ -70,11 +69,9 @@ graph LR
         smooth_precast -->|dependencies| update_domain_sp
         update_domain_sp -->|dependencies| domain_sp_example
         update_domain_sp -->|dependencies| evaluate_mbv_transfer
-        filter_mbv_genes -->|dependencies| pseudobulk_gene_filter
         filter_mbv_genes -->|dependencies| process_szbd_control
         filter_mbv_genes -->|dependencies| process_szbd_bipolar
         filter_mbv_genes -->|dependencies| process_mbv_seurat
-        pseudobulk_gene_filter -->|dependencies| update_domain_labels
         process_szbd_control -->|dependencies| plot_szbd_control
         process_szbd_control -->|dependencies| find_szbd_bipolar_anchors
         process_szbd_control -->|dependencies| transfer_szbd_bipolar
@@ -97,7 +94,6 @@ graph LR
         update_domain_labels -->|dependencies| plot_domain_spots
         update_domain_labels -->|dependencies| plot_domain_outline_fill
         update_domain_labels -->|dependencies| plot_domain_marker_dotplot
-        process_szbd_h5ad -->|dependencies| pseudobulk_gene_filter
         process_szbd_h5ad -->|dependencies| process_szbd_control
         process_szbd_h5ad -->|dependencies| process_szbd_bipolar
         process_szbd_h5ad -->|dependencies| transfer_szbd_bipolar
@@ -126,7 +122,6 @@ graph LR
         normalization -->|dependencies| smooth_precast
         normalization -->|dependencies| domain_sp_example
         normalization -->|dependencies| filter_mbv_genes
-        normalization -->|dependencies| pseudobulk_gene_filter
         normalization -->|dependencies| process_mbv_seurat
         normalization -->|dependencies| domain_ct_plots
         normalization -->|dependencies| update_domain_labels
@@ -181,8 +176,6 @@ graph LR
 %% Stage02 station group: domain_sp_example | precast | plotting=True
 %%metro process: filter_mbv_genes | ^FILTER_MBV_GENES$
 %% Stage02 station group: filter_mbv_genes | precast | plotting=False
-%%metro process: pseudobulk_gene_filter | ^PSEUDOBULK_GENE_FILTER$
-%% Stage02 station group: pseudobulk_gene_filter | final | plotting=False
 %%metro process: process_szbd_control | ^PROCESS_SZBD_CONTROL$
 %% Stage02 station group: process_szbd_control | seurat | plotting=False
 %%metro process: plot_szbd_control | ^PLOT_SZBD_CONTROL$

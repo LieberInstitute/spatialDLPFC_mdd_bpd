@@ -15,8 +15,6 @@ include { ANNOT_PRECAST; COLLECT_PRECAST_ANNOTATIONS } from './modules/Stage02_Q
 include { SMOOTH_PRECAST } from './modules/Stage02_QC-annotation/13_smooth-PRECAST.nf'
 include { UPDATE_DOMAIN_SP } from './modules/Stage02_QC-annotation/14_update-domain-sp.nf'
 include { PROCESS_SZBD_H5AD } from './modules/Stage02_QC-annotation/15_SZBDMultiseq_H5AD-processing.nf'
-include { PSEUDOBULK_GENE_FILTER } from './modules/Stage02_QC-annotation/prep_Stage03_pseudobulk-gene-filter.nf'
-include { IMPORT_PSEUDOBULK_GENE_FILTER } from './modules/Stage02_QC-annotation/import_Stage03_pseudobulk-gene-filter.nf'
 include { FILTER_MBV_GENES } from './modules/Stage02_QC-annotation/16_filter-MBv-genes.nf'
 include { PROCESS_SZBD_CONTROL } from './modules/Stage02_QC-annotation/17_SZBD-control-seurat-processing.nf'
 include { PROCESS_SZBD_BIPOLAR } from './modules/Stage02_QC-annotation/18_SZBD-bipolar-seurat-processing.nf'
@@ -330,31 +328,6 @@ workflow {
             'precast_k9_n1663', COMPILE_SVGS.out.rowdata
         )
 
-        // Enrich the final gene table without changing upstream SVG/PRECAST inputs.
-        resolved_rowdata = FILTER_MBV_GENES.out.rowdata
-        if (use_synapse_reference) {
-            PSEUDOBULK_GENE_FILTER(
-                file("${rDir}/05_clustering/Seurat/prep_Stage03_pseudobulk-gene-filter.R",checkIfExists:true),
-                r_image, NORMALIZATION.out.spe_files, FILTER_MBV_GENES.out.rowdata,
-                PROCESS_SZBD_H5AD.out.filtered_features, PROCESS_SZBD_H5AD.out.metadata_csvs
-            )
-            resolved_rowdata = PSEUDOBULK_GENE_FILTER.out.rowdata
-        } else {
-            gene_filter_inputs = FILTER_MBV_GENES.out.rowdata.map { csv ->
-                def rebuild_csv = file("${launchDir}/processed-data/${params.stage_subdir}/${csv.name}",glob:false)
-                tuple(csv,rebuild_csv.isFile() ? rebuild_csv : [],rebuild_csv.toString())
-            }
-            IMPORT_PSEUDOBULK_GENE_FILTER(
-                file("${rDir}/05_clustering/Seurat/import_Stage03_pseudobulk-gene-filter.R",checkIfExists:true),
-                file("${rDir}/05_clustering/pseudobulk-filter_functions.R",checkIfExists:true),
-                r_image, gene_filter_inputs
-            )
-            resolved_rowdata = IMPORT_PSEUDOBULK_GENE_FILTER.out.rowdata
-            rowdata_provenance = IMPORT_PSEUDOBULK_GENE_FILTER.out.provenance
-        }
-
-
-
         // If Ruzicka SZBD reference available, run Seurat label transfer
         if (use_synapse_reference) {
             PROCESS_SZBD_CONTROL(
@@ -454,17 +427,11 @@ workflow {
         precast_plots_out = PLOT_PRECAST_ANNOTATION.out.plots
         precast_scores_out = ANNOT_PRECAST.out.cluster_scores
         precast_example_out = DOMAIN_SP_EXAMPLE.out.plot
-        final_rowdata = resolved_rowdata
+        final_rowdata = FILTER_MBV_GENES.out.rowdata
     } else {
-        // Stage the matching assembly reference if available; GEO may already supply the column.
-        published_rowdata_inputs = NORMALIZATION.out.rowdata.map { csv ->
-            def rebuild_csv = file("${launchDir}/processed-data/${params.stage_subdir}/${csv.name}",glob:false)
-            tuple(csv,rebuild_csv.isFile() ? rebuild_csv : [],rebuild_csv.toString())
-        }
         IMPORT_PUBLISHED_ANNOTATIONS(
             file("${rDir}/05_clustering/01_import-published-annotations.R",checkIfExists:true),
-            file("${rDir}/05_clustering/pseudobulk-filter_functions.R",checkIfExists:true),
-            r_image, ACTUALIZE_QC_FILTERS.out.coldata, published_rowdata_inputs
+            r_image, ACTUALIZE_QC_FILTERS.out.coldata, NORMALIZATION.out.rowdata
         )
         final_clusters = IMPORT_PUBLISHED_ANNOTATIONS.out.coldata
         final_rowdata = IMPORT_PUBLISHED_ANNOTATIONS.out.rowdata
@@ -475,8 +442,7 @@ workflow {
     UPDATE_DOMAIN_LABELS(
         file("${rDir}/05_clustering/02_update-spe.R",checkIfExists:true),
         r_image, params.n_samples, NORMALIZATION.out.spe_files, final_clusters,
-        use_synapse_reference ? 'reference' : 'published', params.annotation_mode,
-        final_rowdata
+        use_synapse_reference ? 'reference' : 'published', params.annotation_mode
     )
 
     // Independent publication plots use the final SPE in either reference mode.

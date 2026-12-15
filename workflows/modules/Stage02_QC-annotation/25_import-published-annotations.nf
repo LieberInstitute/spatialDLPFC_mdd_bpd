@@ -4,10 +4,9 @@ process IMPORT_PUBLISHED_ANNOTATIONS {
 
     input:
     path import_script
-    path filter_helper
     val r_image
     path qc_coldata, stageAs: 'input_colData_QC.csv'
-    tuple path(rowdata_csv, stageAs: 'input_rowData/*'), path(rebuild_rowdata_csv, stageAs: 'rebuild_rowData/*'), val(rebuild_rowdata_path)
+    path rowdata_csv, stageAs: 'input_rowData/*'
 
     output:
     path 'colData_clusters.csv', emit: coldata
@@ -17,6 +16,6 @@ process IMPORT_PUBLISHED_ANNOTATIONS {
     script:
     """
     export TMPDIR=\$PWD
-    Rscript --vanilla "$import_script" "$qc_coldata" "$rowdata_csv" "$rebuild_rowdata_csv" "$rebuild_rowdata_path" "$filter_helper"
+    Rscript --vanilla "$import_script" "$qc_coldata" "$rowdata_csv"
     """
 }

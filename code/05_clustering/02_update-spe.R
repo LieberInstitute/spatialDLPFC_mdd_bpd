@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args) != 5L) {
-    stop("Usage: Rscript 02_update-spe.R <assay_h5> <cluster_coldata> <domain_ct_source> <annotation_mode> <rowdata_csv>")
+if (length(args) != 4L) {
+    stop("Usage: Rscript 02_update-spe.R <assay_h5> <cluster_coldata> <domain_ct_source> <annotation_mode>")
 }
 h5_prefix <- sub("assays\\.h5$", "", basename(args[[1L]]))
 domain_ct_source <- args[[3L]]
@@ -79,17 +79,6 @@ metadata(spe)$seurat <- list(
 )
 metadata(spe)[c("QC_filter_source","QC_reference","annotation_mode",
                 "domain_sp_source","domain_sp_reference","domain_ct_source","domain_ct_reference")] <- NULL
-
-
-
-# ADD THE RESOLVED PSEUDOBULK GENE FILTER #
-
-rdata <- read.csv(args[[5L]],row.names=1,check.names=FALSE)
-normalize_id <- function(x) sub("\\.[0-9]+$","",as.character(x))
-gene_index <- match(normalize_id(rownames(spe)),normalize_id(rownames(rdata)))
-stopifnot("pseudobulk_gene_filter" %in% colnames(rdata),
-          !anyNA(gene_index), is.logical(rdata$pseudobulk_gene_filter))
-rowData(spe)$pseudobulk_gene_filter <- rdata$pseudobulk_gene_filter[gene_index]
 
 
 # QUICK RESAVE: ASSAYS AND SPOT ORDER ARE UNCHANGED #

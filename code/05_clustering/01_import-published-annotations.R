@@ -1,8 +1,7 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args) != 5L) {
-    stop("Usage: Rscript 01_import-published-annotations.R <qc_coldata> <rowdata_csv> <rebuild_rowdata_csv_or_empty> <rebuild_rowdata_path> <filter_helper>")
+if (length(args) != 2L) {
+    stop("Usage: Rscript 01_import-published-annotations.R <qc_coldata> <rowdata_csv>")
 }
-source(args[[5L]])
 
 
 # LOAD PUBLIC MBV OBSERVATIONS AND FEATURE ANNOTATIONS #
@@ -55,18 +54,12 @@ stopifnot(!anyNA(gene_index),is.logical(pub.features$SVG))
 rdata$SVG <- pub.features$SVG[gene_index]
 rdata$MBv.filtered_genes <- rep(NA,nrow(rdata))
 
-resolved_filter <- resolve_pseudobulk_gene_filter(pub.features,args[[3L]],args[[4L]],paste0(geo_url,feature_file))
-pub.features <- resolved_filter$features
-gene_filter_source <- resolved_filter$source
-rdata$pseudobulk_gene_filter <- pub.features$pseudobulk_gene_filter[gene_index]
-
 write.csv(rdata,basename(args[[2L]]),row.names=TRUE)
 
 writeLines(c(
     "Annotation mode: published",
     paste0("Domain-SP and Domain-CT source: ",geo_url,obs_file),
     paste0("SVG source: ",geo_url,feature_file),
-    paste0("pseudobulk_gene_filter source: ",gene_filter_source),
     "SVG records historical MBv membership; nnSVG was not run on this input.",
     "smoothed_k9_n1663_f was reconstructed from published Domain-SP labels; PRECAST was not run.",
     "n_spots and gene metadata were retained from the input rowData CSV.",

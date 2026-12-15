@@ -96,18 +96,18 @@
 <text x="974" y="751" class="note">UMAP / transfer comparisons</text>
 <rect x="30" y="806" width="1220" height="158" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
 <rect x="30" y="819" width="5" height="32" rx="2" fill="#475569"/>
-<text x="49" y="837" class="heading">Pseudobulk gene membership</text>
-<text x="49" y="859" class="note">Independent of label transfer; saved in comprehensive rowData</text>
+<text x="49" y="837" class="heading">Gene metadata and final SPE</text>
+<text x="49" y="859" class="note">Pseudobulk expression filtering is resolved separately in Stage03</text>
 <rect x="49" y="876" width="430" height="65" rx="8" fill="white" stroke="#475569" stroke-width="1.5"/>
-<text x="62" y="902" class="label">Calculate Stage03 gene filter</text>
-<text x="62" y="925" class="note">SZBD &gt;0.5% OR MBv &gt;0.1%</text>
+<text x="62" y="902" class="label">Gene annotations</text>
+<text x="62" y="925" class="note">SVGs + MBv Seurat gene filter</text>
 <rect x="496" y="876" width="430" height="65" rx="8" fill="white" stroke="#475569" stroke-width="1.5"/>
 <text x="509" y="902" class="label">Update final SPE</text>
-<text x="509" y="925" class="note">Copy gene filter + domain labels</text>
+<text x="509" y="925" class="note">Domain-SP + Domain-CT labels</text>
 <path d="M480 908 H494" stroke="#94a3b8" marker-end="url(#arrow)"/>
 <rect x="959" y="876" width="270" height="65" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="4 3"/>
 <text x="974" y="902" class="label" style="fill:#64748b">Plots / status</text>
-<text x="974" y="925" class="note">TRUE / FALSE membership</text>
+<text x="974" y="925" class="note">Final annotation plots</text>
 <text x="40" y="1000" class="heading">Published outputs</text>
 <text x="40" y="1023" class="note">Final SPE is ready for the Stage03 pseudobulk entry point</text>
 <rect x="40" y="1043" width="285" height="73" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
@@ -115,7 +115,7 @@
 <text x="55" y="1096" class="note">Domain-SP + Domain-CT factors</text>
 <rect x="345" y="1043" width="285" height="73" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
 <text x="360" y="1071" class="label">rowData CSV</text>
-<text x="360" y="1096" class="note">SVGs + pseudobulk gene filter</text>
+<text x="360" y="1096" class="note">SVGs + feature metadata</text>
 <rect x="650" y="1043" width="285" height="73" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
 <text x="665" y="1071" class="label">colData CSV</text>
 <text x="665" y="1096" class="note">Spot annotations + QC</text>

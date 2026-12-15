@@ -29,7 +29,6 @@ graph LR
         update_domain_sp([Set Domain-SP])
         domain_sp_example([Domain-SP example])
         filter_mbv_genes([edgeR gene filter])
-        import_pseudobulk_gene_filter([Import Stage03 gene filter])
         update_domain_labels([Update final SPE])
         plot_samui_spots([Samui spot plots])
         plot_domain_spots([Small spot plots])
@@ -52,8 +51,6 @@ graph LR
         smooth_precast -->|dependencies| update_domain_sp
         update_domain_sp -->|dependencies| domain_sp_example
         update_domain_sp -->|dependencies| update_domain_labels
-        filter_mbv_genes -->|dependencies| import_pseudobulk_gene_filter
-        import_pseudobulk_gene_filter -->|dependencies| update_domain_labels
         update_domain_labels -->|dependencies| plot_samui_spots
         update_domain_labels -->|dependencies| plot_domain_spots
         update_domain_labels -->|dependencies| plot_domain_outline_fill
@@ -130,8 +127,6 @@ graph LR
 %% Stage02 station group: domain_sp_example | precast | plotting=True
 %%metro process: filter_mbv_genes | ^FILTER_MBV_GENES$
 %% Stage02 station group: filter_mbv_genes | precast | plotting=False
-%%metro process: import_pseudobulk_gene_filter | ^IMPORT_PSEUDOBULK_GENE_FILTER$
-%% Stage02 station group: import_pseudobulk_gene_filter | final | plotting=False
 %%metro process: update_domain_labels | ^UPDATE_DOMAIN_LABELS$
 %% Stage02 station group: update_domain_labels | final | plotting=False
 %%metro process: plot_samui_spots | ^PLOT_SAMUI_SPOTS$

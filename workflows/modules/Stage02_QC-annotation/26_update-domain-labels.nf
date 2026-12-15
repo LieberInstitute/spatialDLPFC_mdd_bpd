@@ -13,7 +13,6 @@ process UPDATE_DOMAIN_LABELS {
     path cluster_coldata, stageAs: 'input_colData_clusters.csv'
     val domain_ct_source
     val annotation_mode
-    path rowdata_csv
 
     output:
     tuple path("spe_n${n_samples}_postQC_norm_assays.h5"), path("spe_n${n_samples}_postQC_norm_se.rds"), emit: spe_files
@@ -21,6 +20,6 @@ process UPDATE_DOMAIN_LABELS {
     script:
     """
     export TMPDIR=\$PWD
-    Rscript --vanilla "$annotation_script" "$assay_h5" "$cluster_coldata" "$domain_ct_source" "$annotation_mode" "$rowdata_csv"
+    Rscript --vanilla "$annotation_script" "$assay_h5" "$cluster_coldata" "$domain_ct_source" "$annotation_mode"
     """
 }

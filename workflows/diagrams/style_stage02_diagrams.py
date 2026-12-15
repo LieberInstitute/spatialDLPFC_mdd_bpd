@@ -50,8 +50,6 @@ SPECS = {
     'VALIDATE_SZBD_BIPOLAR_TRANSFER': ('Bipolar validation', 'seurat', True),
     'DOMAIN_CT_PLOTS': ('Domain-CT examples', 'seurat', True),
     'COMPARE_DOMAIN_SP_CT': ('Compare SP and CT', 'seurat', True),
-    'PSEUDOBULK_GENE_FILTER': ('Calculate Stage03 gene filter', 'final', False),
-    'IMPORT_PSEUDOBULK_GENE_FILTER': ('Import Stage03 gene filter', 'final', False),
     'IMPORT_PUBLISHED_ANNOTATIONS': ('Import GEO annotations', 'final', False),
     'UPDATE_DOMAIN_LABELS': ('Update final SPE', 'final', False),
     'PLOT_SAMUI_SPOTS': ('Samui spot plots', 'final', True),
@@ -124,11 +122,11 @@ def overview(prefix, mode, title, processes):
             ('Set Domain-CT', 'Evaluate MBv predictions', ['EVALUATE_MBV_TRANSFER']),
          ] if synapse else [('Import Domain-CT', 'Published observations', ['IMPORT_PUBLISHED_ANNOTATIONS'] if published else ['UPDATE_DOMAIN_LABELS'])],
          'UMAP / transfer comparisons' if synapse else 'No prediction-score plots'),
-        ('Pseudobulk gene membership', 'final', 'Independent of label transfer; saved in comprehensive rowData', [
-            ('Calculate Stage03 gene filter', 'SZBD >0.5% OR MBv >0.1%', ['PSEUDOBULK_GENE_FILTER']) if synapse else
-            ('Import Stage03 gene filter', 'GEO features or completed rebuild CSV', ['IMPORT_PUBLISHED_ANNOTATIONS'] if published else ['IMPORT_PSEUDOBULK_GENE_FILTER']),
-            ('Update final SPE', 'Copy gene filter + domain labels', ['UPDATE_DOMAIN_LABELS']),
-         ], 'TRUE / FALSE membership'),
+        ('Gene metadata and final SPE', 'final', 'Pseudobulk expression filtering is resolved separately in Stage03', [
+            ('Gene annotations', 'SVGs imported from GEO' if published else 'SVGs + MBv Seurat gene filter',
+             ['IMPORT_PUBLISHED_ANNOTATIONS'] if published else ['FILTER_MBV_GENES']),
+            ('Update final SPE', 'Domain-SP + Domain-CT labels', ['UPDATE_DOMAIN_LABELS']),
+         ], 'Final annotation plots'),
     ]
     for _, _, _, cards, _ in rows:
         for _, _, required in cards:
@@ -173,7 +171,7 @@ def overview(prefix, mode, title, processes):
     y = 1000
     out += [f'<text x="40" y="{y}" class="heading">Published outputs</text>',
             f'<text x="40" y="{y+23}" class="note">Final SPE is ready for the Stage03 pseudobulk entry point</text>']
-    outputs = [('Annotated SPE', 'Domain-SP + Domain-CT factors'), ('rowData CSV', 'SVGs + pseudobulk gene filter'), ('colData CSV', 'Spot annotations + QC'), ('Plots', 'Shared + available diagnostics')]
+    outputs = [('Annotated SPE', 'Domain-SP + Domain-CT factors'), ('rowData CSV', 'SVGs + feature metadata'), ('colData CSV', 'Spot annotations + QC'), ('Plots', 'Shared + available diagnostics')]
     mmd += ['    subgraph outputs["Published outputs"]', '        direction LR']
     for j, (label, subtitle) in enumerate(outputs):
         x = 40 + j * 305

@@ -20,16 +20,16 @@ flowchart TB
         direction LR
         s3_0["Import Domain-CT<br/>Published observations"]:::seurat
     end
-    subgraph section4["Pseudobulk gene membership"]
+    subgraph section4["Gene metadata and final SPE"]
         direction LR
-        s4_0["Import Stage03 gene filter<br/>GEO features or completed rebuild CSV"]:::final
-        s4_1["Update final SPE<br/>Copy gene filter + domain labels"]:::final
+        s4_0["Gene annotations<br/>SVGs imported from GEO"]:::final
+        s4_1["Update final SPE<br/>Domain-SP + Domain-CT labels"]:::final
         s4_0 --> s4_1
     end
     subgraph outputs["Published outputs"]
         direction LR
         output0["Annotated SPE<br/>Domain-SP + Domain-CT factors"]:::final
-        output1["rowData CSV<br/>SVGs + pseudobulk gene filter"]:::final
+        output1["rowData CSV<br/>SVGs + feature metadata"]:::final
         output2["colData CSV<br/>Spot annotations + QC"]:::final
         output3["Plots<br/>Shared + available diagnostics"]:::final
     end
