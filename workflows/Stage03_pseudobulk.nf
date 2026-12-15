@@ -9,6 +9,7 @@ include { NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/06_normal
 include { FILTER_NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/07_filter-normalize-QC-pseudobulk.nf'
 include { MARKER_GENE_ENRICHMENT } from './modules/Stage03_pseudobulk/08_marker-gene-enrichment.nf'
 include { FORMAT_MARKER_ENRICHMENT } from './modules/Stage03_pseudobulk/09_format-enrichment.nf'
+include { PLOT_ENRICHMENT_SPATIAL_REGISTRATION } from './modules/Stage03_pseudobulk/plot-enrichment-spatial-registration.nf'
 include { PLOT_ENRICHMENT_VOLCANO } from './modules/Stage03_pseudobulk/plot-enrichment-volcano.nf'
 include { PLOT_PSEUDOBULK as PLOT_UNFILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
 include { PLOT_PSEUDOBULK as PLOT_FILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
@@ -301,6 +302,23 @@ workflow {
         enrichment_plot_inputs
     )
 
+    // A collected value also emits when SZBD is unavailable, preserving the spatialDLPFC comparison.
+    szbd_registration_reference = FORMAT_MARKER_ENRICHMENT.out.tables
+        .filter { meta, t_csv, lf_csv, results_csv -> meta.source == 'SZBD_control' && meta.annotation == 'seurat_low.res' }
+        .map { meta, t_csv, lf_csv, results_csv -> t_csv }
+        .toList()
+        .map { files -> [files:files] }
+    registration_inputs = FORMAT_MARKER_ENRICHMENT.out.tables
+        .filter { meta, t_csv, lf_csv, results_csv -> meta.source == 'MBv' }
+        .map { meta, t_csv, lf_csv, results_csv -> tuple(meta.id,meta,t_csv) }
+        .join(FORMAT_MARKER_ENRICHMENT.out.top_markers.map { meta, object -> tuple(meta.id,object) },failOnDuplicate:true)
+        .combine(szbd_registration_reference)
+        .map { id, meta, t_csv, object, reference -> tuple(meta,t_csv,object,reference.files) }
+    PLOT_ENRICHMENT_SPATIAL_REGISTRATION(
+        file("${rDir}/06_pseudobulk/plot_enrichment_spatial-registration.R",checkIfExists:true),
+        r_image, registration_inputs
+    )
+
     publish:
     pseudobulk_objects = all_pseudobulk.map { meta, object -> object }
     normalized_pseudobulk_objects = NORMALIZE_QC_PSEUDOBULK.out.normalized.map { meta, object -> object }
@@ -313,6 +331,7 @@ workflow {
     marker_enrichment_tables = FORMAT_MARKER_ENRICHMENT.out.tables.flatMap { meta, t_csv, lf_csv, results_csv -> [t_csv,lf_csv,results_csv] }
     marker_enrichment_top_genes = FORMAT_MARKER_ENRICHMENT.out.top_markers.map { meta, object -> object }
     marker_enrichment_volcano_plots = PLOT_ENRICHMENT_VOLCANO.out.plots.map { meta, plot -> plot }
+    marker_enrichment_registration_plots = PLOT_ENRICHMENT_SPATIAL_REGISTRATION.out.plots.map { meta, plot -> plot }
 }
 
 output {
@@ -347,6 +366,9 @@ output {
         path { "processed-data/${params.stage_subdir}/enrichment" }
     }
     marker_enrichment_volcano_plots {
+        path { "plots/${params.stage_subdir}/enrichment" }
+    }
+    marker_enrichment_registration_plots {
         path { "plots/${params.stage_subdir}/enrichment" }
     }
 }
