@@ -24,7 +24,7 @@ pseudobulk_spe_dir: '' # default: processed-data/Stage02_QC-annotation; Stage03 
 pseudobulk_runs:
   - id: domain-sp
     annotation: domain_sp
-    edgeR_cluster: missing_column # reproduce the submitted analysis's group=NULL behavior
+    edgeR_cluster: missing_column # reproduce the mistaken group=NULL behavior used in publication pipeline (necessary to reproduce to maintain exact reproducibility of PC3 and downstream DE)
     filter:
       enabled: true
       min_detected: 7500
@@ -39,8 +39,8 @@ pseudobulk_runs:
     annotation: smoothed_k9_n1663_f
     keep_labels: [L1, L2, L3.4, L5, L6, WM, "low UMI"]
     edgeR_cluster: smoothed_k9_n1663_f
-    filter:
-      enabled: false
+    filter: # this annotation is only used to confirm decision to exclude low UMI cluster from domain-sp (see Stage03 unfiltered plots)
+      enabled: false # therefore we don't need to perform peudobulk QC filtering, re-norm, etc.
 
 szbd_control_pseudobulk_annotations: [seurat_low.res] # all labeled control nuclei; individualID is always included
 szbd_control_pseudobulk_filter:
