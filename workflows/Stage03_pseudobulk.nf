@@ -10,6 +10,8 @@ include { FILTER_NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/07
 include { MARKER_GENE_ENRICHMENT } from './modules/Stage03_pseudobulk/08_marker-gene-enrichment.nf'
 include { PLOT_PSEUDOBULK as PLOT_UNFILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
 include { PLOT_PSEUDOBULK as PLOT_FILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
+include { PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE } from './modules/Stage03_pseudobulk/plot-annotation-proportions-per-sample.nf'
+include { PLOT_ANNOTATION_PROPORTIONS_DX_SEX } from './modules/Stage03_pseudobulk/plot-annotation-proportions-dx-sex.nf'
 
 // Shared parameter file: -params-file nextflow.yaml
 // pipeline parameters
@@ -214,6 +216,11 @@ workflow {
                keep_labels: run.keep_labels, unit: 'spot'],object)
     }
     all_pseudobulk = mbv_pseudobulk.mix(UPDATE_SZBD_PSEUDOBULK_ROWDATA.out.pseudobulk)
+    PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE(
+        file("${rDir}/06_pseudobulk/plot_annotation-proportions_per-sample.R",checkIfExists:true),
+        r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
+        mbv_pseudobulk.filter { meta, object -> meta.annotation in ['domain_sp','domain_ct'] }
+    )
     normalization_inputs = all_pseudobulk
         .map { meta, object -> tuple(meta.id,meta,object) }
         .join(channel.fromList(normalization_rules))
@@ -244,6 +251,23 @@ workflow {
         r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
         'filtered', FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered
     )
+
+    // Pair the two filtered MBv annotations; skip the combined plot if either is absent.
+    filtered_domain_sp = FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered
+        .filter { meta, object -> meta.source == 'MBv' && meta.annotation == 'domain_sp' }
+        .map { meta, object -> tuple('MBv',object) }
+    filtered_domain_ct = FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered
+        .filter { meta, object -> meta.source == 'MBv' && meta.annotation == 'domain_ct' }
+        .map { meta, object -> tuple('MBv',object) }
+    domain_distribution_inputs = filtered_domain_sp
+        .join(filtered_domain_ct,failOnDuplicate:true)
+        .map { source, domain_sp, domain_ct -> tuple(domain_sp,domain_ct) }
+    PLOT_ANNOTATION_PROPORTIONS_DX_SEX(
+        file("${rDir}/06_pseudobulk/plot_annotation-proportions_dx-sex.R",checkIfExists:true),
+        r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
+        domain_distribution_inputs
+    )
+
     MARKER_GENE_ENRICHMENT(
         file("${rDir}/06_pseudobulk/08_marker-gene_enrichment.R",checkIfExists:true),
         r_image, FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered
@@ -254,7 +278,9 @@ workflow {
     normalized_pseudobulk_objects = NORMALIZE_QC_PSEUDOBULK.out.normalized.map { meta, object -> object }
     filtered_pseudobulk_objects = FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered.map { meta, object -> object }
     unfiltered_pseudobulk_plots = PLOT_UNFILTERED_PSEUDOBULK.out.plots.flatMap { meta, qc_pdf, pca_pdf -> [qc_pdf,pca_pdf] }
+    per_sample_annotation_plots = PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE.out.plots.map { meta, plot -> plot }
     filtered_pseudobulk_plots = PLOT_FILTERED_PSEUDOBULK.out.plots.flatMap { meta, qc_pdf, pca_pdf -> [qc_pdf,pca_pdf] }
+    dx_sex_annotation_plot = PLOT_ANNOTATION_PROPORTIONS_DX_SEX.out.plot
     marker_enrichment_fits = MARKER_GENE_ENRICHMENT.out.fits.map { meta, fits -> fits }
 }
 
@@ -271,7 +297,13 @@ output {
     unfiltered_pseudobulk_plots {
         path { "plots/${params.stage_subdir}" }
     }
+    per_sample_annotation_plots {
+        path { "plots/${params.stage_subdir}" }
+    }
     filtered_pseudobulk_plots {
+        path { "plots/${params.stage_subdir}" }
+    }
+    dx_sex_annotation_plot {
         path { "plots/${params.stage_subdir}" }
     }
     marker_enrichment_fits {
