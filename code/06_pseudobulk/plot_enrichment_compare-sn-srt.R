@@ -103,7 +103,7 @@ full.df <- correlateEnrichment(sn.mtx, shared.genes, m1) %>%
     mutate(ref_annotation=factor(ref_annotation, levels=c("Micro.Vasc","Astro","L2","L3","L4","Inhb","L5","L6","Oligo")),
         query_annotation=factor(query_annotation, levels=rev(c("Mng","L1","L2","L3","L4","L5","L6","WM.1","WM.2"))))
 
-p2 <- p1+facet_null()
+p2 <- p1+facet_null()+theme(aspect.ratio=1)
 p2$data <- full.df
 
 pdf("spatial-registration_sn-vs-SRT_ref-genes-only.pdf",width=3,height=2)
