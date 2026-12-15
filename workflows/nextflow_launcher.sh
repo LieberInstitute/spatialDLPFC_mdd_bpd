@@ -39,5 +39,5 @@ export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
 nextflow run workflows/Stage03_pseudobulk.nf \
     -profile apptainer,stage03 \
     -params-file nextflow.yaml \
-    -with-report workflows/reports/Stage03_apptainer-full-report.html
-#    -resume 4b0fd108-8b9f-4067-9f3f-6cf23a3d2e74
+    -with-report workflows/reports/Stage03_apptainer-full-report.html \
+    -resume 5dc61873-8643-4f35-b1a5-277deb299bbd

@@ -7,6 +7,7 @@ include { PREPARE_PSEUDOBULK } from './modules/Stage03_pseudobulk/04_prepare-pse
 include { CREATE_PSEUDOBULK } from './modules/Stage03_pseudobulk/05_create-pseudobulk.nf'
 include { NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/06_normalize-QC-pseudobulk.nf'
 include { FILTER_NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/07_filter-normalize-QC-pseudobulk.nf'
+include { MARKER_GENE_ENRICHMENT } from './modules/Stage03_pseudobulk/08_marker-gene-enrichment.nf'
 include { PLOT_PSEUDOBULK as PLOT_UNFILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
 include { PLOT_PSEUDOBULK as PLOT_FILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
 
@@ -243,6 +244,10 @@ workflow {
         r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
         'filtered', FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered
     )
+    MARKER_GENE_ENRICHMENT(
+        file("${rDir}/06_pseudobulk/08_marker-gene_enrichment.R",checkIfExists:true),
+        r_image, FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered
+    )
 
     publish:
     pseudobulk_objects = all_pseudobulk.map { meta, object -> object }
@@ -250,6 +255,7 @@ workflow {
     filtered_pseudobulk_objects = FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered.map { meta, object -> object }
     unfiltered_pseudobulk_plots = PLOT_UNFILTERED_PSEUDOBULK.out.plots.flatMap { meta, qc_pdf, pca_pdf -> [qc_pdf,pca_pdf] }
     filtered_pseudobulk_plots = PLOT_FILTERED_PSEUDOBULK.out.plots.flatMap { meta, qc_pdf, pca_pdf -> [qc_pdf,pca_pdf] }
+    marker_enrichment_fits = MARKER_GENE_ENRICHMENT.out.fits.map { meta, fits -> fits }
 }
 
 output {
@@ -267,5 +273,8 @@ output {
     }
     filtered_pseudobulk_plots {
         path { "plots/${params.stage_subdir}" }
+    }
+    marker_enrichment_fits {
+        path { "processed-data/${params.stage_subdir}" }
     }
 }
