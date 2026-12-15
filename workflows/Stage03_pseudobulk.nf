@@ -10,6 +10,7 @@ include { FILTER_NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/07
 include { MARKER_GENE_ENRICHMENT } from './modules/Stage03_pseudobulk/08_marker-gene-enrichment.nf'
 include { FORMAT_MARKER_ENRICHMENT } from './modules/Stage03_pseudobulk/09_format-enrichment.nf'
 include { PLOT_ENRICHMENT_SPATIAL_REGISTRATION } from './modules/Stage03_pseudobulk/plot-enrichment-spatial-registration.nf'
+include { PLOT_ENRICHMENT_COMPARE_SN_SRT } from './modules/Stage03_pseudobulk/plot-enrichment-compare-sn-srt.nf'
 include { PLOT_ENRICHMENT_VOLCANO } from './modules/Stage03_pseudobulk/plot-enrichment-volcano.nf'
 include { PLOT_PSEUDOBULK as PLOT_UNFILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
 include { PLOT_PSEUDOBULK as PLOT_FILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
@@ -302,10 +303,15 @@ workflow {
         enrichment_plot_inputs
     )
 
-    // A collected value also emits when SZBD is unavailable, preserving the spatialDLPFC comparison.
-    szbd_registration_reference = FORMAT_MARKER_ENRICHMENT.out.tables
+    szbd_enrichment_statistics = FORMAT_MARKER_ENRICHMENT.out.tables
         .filter { meta, t_csv, lf_csv, results_csv -> meta.source == 'SZBD_control' && meta.annotation == 'seurat_low.res' }
         .map { meta, t_csv, lf_csv, results_csv -> t_csv }
+    PLOT_ENRICHMENT_COMPARE_SN_SRT(
+        file("${rDir}/06_pseudobulk/plot_enrichment_compare-sn-srt.R",checkIfExists:true),
+        r_image, szbd_enrichment_statistics
+    )
+    // A collected value also emits when SZBD is unavailable, preserving the spatialDLPFC comparison.
+    szbd_registration_reference = szbd_enrichment_statistics
         .toList()
         .map { files -> [files:files] }
     registration_inputs = FORMAT_MARKER_ENRICHMENT.out.tables
@@ -332,6 +338,7 @@ workflow {
     marker_enrichment_top_genes = FORMAT_MARKER_ENRICHMENT.out.top_markers.map { meta, object -> object }
     marker_enrichment_volcano_plots = PLOT_ENRICHMENT_VOLCANO.out.plots.map { meta, plot -> plot }
     marker_enrichment_registration_plots = PLOT_ENRICHMENT_SPATIAL_REGISTRATION.out.plots.map { meta, plot -> plot }
+    reference_enrichment_comparison_plot = PLOT_ENRICHMENT_COMPARE_SN_SRT.out.plot
 }
 
 output {
@@ -369,6 +376,9 @@ output {
         path { "plots/${params.stage_subdir}/enrichment" }
     }
     marker_enrichment_registration_plots {
+        path { "plots/${params.stage_subdir}/enrichment" }
+    }
+    reference_enrichment_comparison_plot {
         path { "plots/${params.stage_subdir}/enrichment" }
     }
 }
