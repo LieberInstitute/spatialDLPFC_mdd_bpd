@@ -54,7 +54,7 @@ p1 <- ggplot(cdata,aes(x=nobs,y=dx_sex,fill=domain))+
     theme_bw()+theme(panel.grid.minor=element_blank(),panel.grid.major.y=element_blank(),
                      text=element_text(size=6),legend.position="none")
 
-pdf(paste0(output_prefix,"_domain-sp-ct_dx-sex_domain-distribution.pdf"),width=1.5,height=2)
+pdf(paste0(output_prefix,"_domain-sp-ct_domain-distribution_dx-sex.pdf"),width=1.5,height=2)
 print(p1)
 dev.off()
 

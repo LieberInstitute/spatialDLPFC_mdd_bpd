@@ -304,30 +304,30 @@ workflow {
 
 output {
     pseudobulk_objects {
-        path { "processed-data/${params.stage_subdir}" }
+        path { "processed-data/${params.stage_subdir}/raw" }
     }
     normalized_pseudobulk_objects {
-        path { "processed-data/${params.stage_subdir}" }
+        path { "processed-data/${params.stage_subdir}/normalized" }
     }
     filtered_pseudobulk_objects {
-        path { "processed-data/${params.stage_subdir}" }
+        path { "processed-data/${params.stage_subdir}/filtered" }
     }
     unfiltered_pseudobulk_plots {
-        path { "plots/${params.stage_subdir}" }
+        path { "plots/${params.stage_subdir}/unfiltered" }
     }
     per_sample_annotation_plots {
-        path { "plots/${params.stage_subdir}" }
+        path { "plots/${params.stage_subdir}/unfiltered" }
     }
     filtered_pseudobulk_plots {
-        path { "plots/${params.stage_subdir}" }
+        path { "plots/${params.stage_subdir}/filtered" }
     }
     dx_sex_annotation_plot {
-        path { "plots/${params.stage_subdir}" }
+        path { "plots/${params.stage_subdir}/filtered" }
     }
     marker_enrichment_fits {
-        path { "processed-data/${params.stage_subdir}" }
+        path { "processed-data/${params.stage_subdir}/enrichment" }
     }
     marker_enrichment_tables {
-        path { "processed-data/${params.stage_subdir}" }
+        path { "processed-data/${params.stage_subdir}/enrichment" }
     }
 }

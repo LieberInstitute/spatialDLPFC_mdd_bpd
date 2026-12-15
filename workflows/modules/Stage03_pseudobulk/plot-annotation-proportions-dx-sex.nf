@@ -9,7 +9,7 @@ process PLOT_ANNOTATION_PROPORTIONS_DX_SEX {
     tuple path(domain_sp), path(domain_ct)
 
     output:
-    path '*_dx-sex_domain-distribution.pdf', emit: plot
+    path '*_domain-distribution_dx-sex.pdf', emit: plot
 
     script:
     """

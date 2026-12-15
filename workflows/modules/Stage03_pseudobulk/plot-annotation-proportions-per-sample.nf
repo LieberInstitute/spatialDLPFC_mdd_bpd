@@ -10,7 +10,7 @@ process PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE {
     tuple val(meta), path(pseudobulk_file)
 
     output:
-    tuple val(meta), path('*_dx-sex-nobs-proportions.pdf'), emit: plots
+    tuple val(meta), path('*_domain-distribution_per-sample.pdf'), emit: plots
 
     script:
     """

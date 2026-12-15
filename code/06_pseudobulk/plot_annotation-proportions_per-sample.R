@@ -74,7 +74,7 @@ blist <- lapply(dx_levels,function(x) {
 })
 
 ## Preserve the 3-inch barplot width; use the lower half of the original 4-inch layout.
-pdf(paste0(output_prefix,"_dx-sex-nobs-proportions.pdf"),width=3,height=2)
+pdf(paste0(output_prefix,"_domain-distribution_per-sample.pdf"),width=3,height=2)
 for (p in blist) print(p)
 dev.off()
 
