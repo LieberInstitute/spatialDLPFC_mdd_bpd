@@ -6,6 +6,15 @@ annotation <- args[[3L]]
 output_prefix <- sub("^marker-enrichment_","",sub("_t-stat\\.csv$","",basename(args[[1L]])))
 options(device=function(...) grDevices::pdf(file=NULL,...))
 
+## Cache downloaded reference data within nextflow task.
+cache_dir <- file.path(getwd(), "ExperimentHub_cache")
+dir.create(cache_dir, recursive=TRUE, showWarnings=FALSE)
+Sys.setenv(
+    EXPERIMENT_HUB_CACHE=cache_dir,
+    ANNOTATION_HUB_CACHE=cache_dir,
+    BFC_CACHE=cache_dir
+)
+
 suppressPackageStartupMessages({
   library(spatialLIBD)
   library(dplyr)
