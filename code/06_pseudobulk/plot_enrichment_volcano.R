@@ -60,9 +60,8 @@ p1 <- ggplot(enrich.df, aes(x=logFC, y=-log10(adj.P.Val)))+
   theme_bw()+theme(panel.grid.minor=element_blank(), 
                    strip.text.y=element_text(angle=0))
 
-ggsave(file=paste0(output_prefix,"_volcano.pdf"), width=7, height=nlevels(enrich.df$annotation))
-print(rasterize(p1, layers="Point", dpi=300))
-dev.off()
+ggsave(file=paste0(output_prefix,"_volcano.pdf"), rasterize(p1, layers="Point", dpi=300),
+    width=5.5, height=nlevels(enrich.df$annotation))
 
 cat("\nReproducibility information:\n\n")
 print(sessioninfo::session_info(info = c("platform", "packages", "external")))
