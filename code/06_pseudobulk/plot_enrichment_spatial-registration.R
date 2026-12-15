@@ -94,5 +94,56 @@ pdf(paste0("spatial-registration_",gsub("[._]","-",annotation),"_MBv-markers-onl
 print(p1)
 dev.off()
 
+# BOTH REFERENCES TO ONE ANOTHER #
+
+if (!is.null(sn.mtx)) {
+    getTopGenes <- function(enrich_stats, top_n=100, return_matrix=FALSE) {
+        rank.mtx = apply(enrich_stats, 2, function(x) rank(-x, ties.method="first")) # new tie behavior to be consistent with dplyr filters
+        top.ranks = rank.mtx<=top_n
+        #warn if top genes include down-regulated genes
+        if(sum(enrich_stats[top.ranks]<0)>0) warning(paste("top_n =", top_n, "produces a gene set where some top genes have negative test statistics."))
+        #return rownames or matrix if requested (matrix allows to easily map top genes to cluster)
+        if(return_matrix) {
+            return(top.ranks)
+        } else {
+            top.genes = rownames(top.ranks)[rowSums(top.ranks)>0]
+            return(unique(top.genes))
+        }
+    }
+    top.spd.genes = getTopGenes(m1, top_n=100)
+    spd.df <- correlateEnrichment(sn.mtx, top.spd.genes, m1) %>%
+        mutate(ref_annotation=factor(ref_annotation, levels=c("Micro.Vasc","Astro","L2","L3","L4","Inhb","L5","L6","Oligo")),
+            #MBv_annotation=factor(MBv_annotation, levels=c("Mng","L1","L2","L3","L4","L5","L6","WM.1","WM.2")),
+            reference="spatialDLPFC genes", MBv_source="spatialDLPFC")
+    top.sn.genes = getTopGenes(sn.mtx, top_n=100)
+    sn.df <- correlateEnrichment(sn.mtx, top.sn.genes, m1) %>%
+        mutate(ref_annotation=factor(ref_annotation, levels=c("Micro.Vasc","Astro","L2","L3","L4","Inhb","L5","L6","Oligo")),
+            #MBv_annotation=factor(MBv_annotation, levels=colnames(t.mtx)),
+            reference="SZBDMulti-seq genes", MBv_source="spatialDLPFC")
+    cor.df = bind_rows(spd.df, sn.df) %>%
+        mutate(MBv_annotation= factor(MBv_annotation, levels=rev(c("Mng","L1","L2","L3","L4","L5","L6","WM.1","WM.2"))),
+            reference= factor(reference, levels=c("spatialDLPFC genes","SZBDMulti-seq genes")))
+    
+    p2 <- ggplot(cor.df, aes(x=ref_annotation, y=MBv_annotation, fill=pearson_r))+
+        geom_tile(color="grey50", linewidth=.1)+
+        scale_fill_gradientn("Pearson\nrho", 
+            colors=colorRampPalette(RColorBrewer::brewer.pal(n=7, "RdBu")[7:1])(20),
+            limits=c(-1, 1))+
+        facet_grid(cols=vars(reference), scales="free_x")+
+        theme_minimal()+theme(panel.grid= element_blank(), aspect.ratio=1,
+                        legend.key.width=unit(8,"pt"), legend.key.height=unit(10,"pt"),
+                        legend.title = element_text(size=7), legend.text = element_text(size=6),
+                        text=element_text(size=10),
+                        axis.title.x=element_blank(), axis.title.y=element_blank(),
+                        axis.ticks = element_line(color="grey50", linewidth=.3), axis.text.y=element_text(color="black"),
+                        axis.text.x= element_text(angle=90, hjust=1, vjust=.5, size=6, color="black"))
+} else {
+    p2 <- NULL
+}
+
+pdf("spatial-registration_sn-vs-SRT_ref-markers-only.pdf",width=3,height=2)
+print(p2)
+dev.off()
+
 cat("\nReproducibility information:\n\n")
 print(sessioninfo::session_info(info = c("platform", "packages", "external")))
