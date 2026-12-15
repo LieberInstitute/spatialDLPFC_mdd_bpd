@@ -66,5 +66,65 @@ write.csv(t.df,paste0("marker-enrichment_",output_prefix,"_t-stat.csv"),row.name
 write.csv(lf.df,paste0("marker-enrichment_",output_prefix,"_logFC.csv"),row.names=TRUE)
 write.csv(enrich.df,paste0("marker-enrichment_",output_prefix,"_all-results.csv"),row.names=FALSE)
 
+
+# IDENTIFY TOP MARKERS #
+
+## Process and save wide formatting that is compatible with spatialDLPFC for downstream.
+getTopGenes <- function(enrich_stats, top_n=100, return_matrix=FALSE) {
+  rank.mtx = apply(enrich_stats, 2, function(x) rank(-x, ties.method="first")) # new tie behavior to be consistent with dplyr filters
+  top.ranks = rank.mtx<=top_n
+  #warn if top genes include down-regulated genes
+  if(sum(enrich_stats[top.ranks]<0)>0) warning(paste("top_n =", top_n, "produces a gene set where some top genes have negative test statistics."))
+  #return rownames or matrix if requested (matrix allows to easily map top genes to cluster)
+  if(return_matrix) {
+    return(top.ranks)
+  } else {
+    top.genes = rownames(top.ranks)[rowSums(top.ranks)>0]
+    return(unique(top.genes))
+  }
+}
+
+t1 = as.matrix(t.df)
+top.t.mtx = getTopGenes(t1, top_n=75, return_matrix=T)
+top.t.genes = getTopGenes(t1, top_n=75)
+
+lf1 = as.matrix(lf.df)
+top.lf.mtx = getTopGenes(lf1, top_n=75, return_matrix=T)
+top.lf.genes = getTopGenes(lf1, top_n=75)
+
+top.mtx = top.t.mtx | top.lf.mtx
+top.genes = union(top.t.genes, top.lf.genes)
+cat("\nNumber of top marker genes:", length(top.genes), "\n")
+top.mtx = top.mtx[top.genes,,drop=FALSE]
+print(colSums(top.mtx))
+
+
+## Process full df with dplyr for plotting.
+#### Make sure that enrich.df row order matches gene_id/row order of t-stat and logFC matrices for identical treatment of ties.
+enrich.df = mutate(enrich.df, ordered.ids = factor(gene_id, levels=rownames(t1))) %>% arrange(ordered.ids)
+
+top.df = dplyr::union(group_by(enrich.df, annotation) %>% slice_max(n=75, t, with_ties = FALSE),
+    group_by(enrich.df, annotation) %>% slice_max(n=75, logFC, with_ties = FALSE))
+
+## Check that all top markers are significantly enriched at global adj. p<.05
+if(sum(top.df$adj.P.Val>=.05)>0) {
+    warning("Some genes identified as marker with top t-statistic or logFC are not statistically significant. Removing from top markers.")
+    remove.genes = top.df[top.df$adj.P.Val>=.05,]
+    top.df = top.df[top.df$adj.P.Val<.05,]
+    #### Check that gene to be removed isn't also top and sig for another label
+    if(nrow(filter(top.df, gene_id %in% remove.genes$gene_id, adj.P.Val<.05))>0) {
+        for(i in seq_len(nrow(remove.genes))) top.mtx[remove.genes$gene_id[[i]], as.character(remove.genes$annotation[[i]])] = FALSE
+        top.mtx = top.mtx[rowSums(top.mtx)>0,,drop=FALSE]
+        top.genes = rownames(top.mtx)
+    } else {
+        top.genes = setdiff(top.genes, remove.genes$gene_id)
+        top.mtx = top.mtx[top.genes,,drop=FALSE]
+    }
+    cat("\nRevised number of top marker genes:", length(top.genes), "\n")
+    print(colSums(top.mtx))
+}
+
+save(top.genes, top.mtx, top.df, file=paste0("marker-enrichment_",output_prefix,"_top-marker-genes.Rdata"))
+
 cat("\nReproducibility information:\n\n")
 print(sessioninfo::session_info(info = c("platform", "packages", "external")))

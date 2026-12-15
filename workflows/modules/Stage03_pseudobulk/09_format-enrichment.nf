@@ -10,6 +10,7 @@ process FORMAT_MARKER_ENRICHMENT {
 
     output:
     tuple val(meta), path('*_t-stat.csv'), path('*_logFC.csv'), path('*_all-results.csv'), emit: tables
+    tuple val(meta), path('*_top-marker-genes.Rdata'), emit: top_markers
 
     script:
     """

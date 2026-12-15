@@ -9,6 +9,7 @@ include { NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/06_normal
 include { FILTER_NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/07_filter-normalize-QC-pseudobulk.nf'
 include { MARKER_GENE_ENRICHMENT } from './modules/Stage03_pseudobulk/08_marker-gene-enrichment.nf'
 include { FORMAT_MARKER_ENRICHMENT } from './modules/Stage03_pseudobulk/09_format-enrichment.nf'
+include { PLOT_ENRICHMENT_VOLCANO } from './modules/Stage03_pseudobulk/plot-enrichment-volcano.nf'
 include { PLOT_PSEUDOBULK as PLOT_UNFILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
 include { PLOT_PSEUDOBULK as PLOT_FILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
 include { PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE } from './modules/Stage03_pseudobulk/plot-annotation-proportions-per-sample.nf'
@@ -290,6 +291,16 @@ workflow {
         r_image, enrichment_format_inputs
     )
 
+    enrichment_plot_inputs = FORMAT_MARKER_ENRICHMENT.out.tables
+        .map { meta, t_csv, lf_csv, results_csv -> tuple(meta.id,meta,results_csv) }
+        .join(FORMAT_MARKER_ENRICHMENT.out.top_markers.map { meta, object -> tuple(meta.id,object) },failOnDuplicate:true)
+        .map { id, meta, results_csv, object -> tuple(meta,results_csv,object) }
+    PLOT_ENRICHMENT_VOLCANO(
+        file("${rDir}/06_pseudobulk/plot_enrichment_volcano.R",checkIfExists:true),
+        r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
+        enrichment_plot_inputs
+    )
+
     publish:
     pseudobulk_objects = all_pseudobulk.map { meta, object -> object }
     normalized_pseudobulk_objects = NORMALIZE_QC_PSEUDOBULK.out.normalized.map { meta, object -> object }
@@ -300,6 +311,8 @@ workflow {
     dx_sex_annotation_plot = PLOT_ANNOTATION_PROPORTIONS_DX_SEX.out.plot
     marker_enrichment_fits = MARKER_GENE_ENRICHMENT.out.fits.map { meta, fits -> fits }
     marker_enrichment_tables = FORMAT_MARKER_ENRICHMENT.out.tables.flatMap { meta, t_csv, lf_csv, results_csv -> [t_csv,lf_csv,results_csv] }
+    marker_enrichment_top_genes = FORMAT_MARKER_ENRICHMENT.out.top_markers.map { meta, object -> object }
+    marker_enrichment_volcano_plots = PLOT_ENRICHMENT_VOLCANO.out.plots.map { meta, plot -> plot }
 }
 
 output {
@@ -329,5 +342,11 @@ output {
     }
     marker_enrichment_tables {
         path { "processed-data/${params.stage_subdir}/enrichment" }
+    }
+    marker_enrichment_top_genes {
+        path { "processed-data/${params.stage_subdir}/enrichment" }
+    }
+    marker_enrichment_volcano_plots {
+        path { "plots/${params.stage_subdir}/enrichment" }
     }
 }
