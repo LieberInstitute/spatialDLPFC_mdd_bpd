@@ -87,6 +87,7 @@ p1 <- ggplot(cor.df, aes(x=ref_annotation, y=query_annotation, fill=pearson_r))+
         colors=colorRampPalette(RColorBrewer::brewer.pal(n=7, "RdBu")[7:1])(20),
         limits=c(-1, 1))+
     facet_grid(cols=vars(reference), scales="free_x")+
+    labs(title="All genes present in both enrichment models")+
     theme_minimal()+theme(panel.grid= element_blank(), aspect.ratio=1,
                     legend.key.width=unit(8,"pt"), legend.key.height=unit(10,"pt"),
                     legend.title = element_text(size=7), legend.text = element_text(size=6),
