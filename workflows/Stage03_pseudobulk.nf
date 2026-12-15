@@ -8,6 +8,7 @@ include { CREATE_PSEUDOBULK } from './modules/Stage03_pseudobulk/05_create-pseud
 include { NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/06_normalize-QC-pseudobulk.nf'
 include { FILTER_NORMALIZE_QC_PSEUDOBULK } from './modules/Stage03_pseudobulk/07_filter-normalize-QC-pseudobulk.nf'
 include { MARKER_GENE_ENRICHMENT } from './modules/Stage03_pseudobulk/08_marker-gene-enrichment.nf'
+include { FORMAT_MARKER_ENRICHMENT } from './modules/Stage03_pseudobulk/09_format-enrichment.nf'
 include { PLOT_PSEUDOBULK as PLOT_UNFILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
 include { PLOT_PSEUDOBULK as PLOT_FILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
 include { PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE } from './modules/Stage03_pseudobulk/plot-annotation-proportions-per-sample.nf'
@@ -272,6 +273,22 @@ workflow {
         file("${rDir}/06_pseudobulk/08_marker-gene_enrichment.R",checkIfExists:true),
         r_image, FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered
     )
+    // Match each fit list to its filtered pseudobulk, preserving its gene metadata and factor levels.
+    enrichment_format_inputs = MARKER_GENE_ENRICHMENT.out.fits
+        .map { meta, fits -> tuple(meta.id,meta,fits) }
+        .join(FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered.map { meta, object -> tuple(meta.id,object) },failOnDuplicate:true)
+        .map { id, meta, fits, object -> tuple(meta,fits,object) }
+    reference_rowdata = file("${input_dir}/rowData_*.csv",checkIfExists:true)
+    if (reference_rowdata instanceof List) {
+        if (reference_rowdata.size()!=1) {
+            error "Expected one comprehensive Stage02 rowData CSV in ${input_dir}; found ${reference_rowdata.size()}."
+        }
+        reference_rowdata = reference_rowdata[0]
+    }
+    FORMAT_MARKER_ENRICHMENT(
+        file("${rDir}/06_pseudobulk/09_format_enrichment.R",checkIfExists:true),
+        r_image, reference_rowdata, enrichment_format_inputs
+    )
 
     publish:
     pseudobulk_objects = all_pseudobulk.map { meta, object -> object }
@@ -282,6 +299,7 @@ workflow {
     filtered_pseudobulk_plots = PLOT_FILTERED_PSEUDOBULK.out.plots.flatMap { meta, qc_pdf, pca_pdf -> [qc_pdf,pca_pdf] }
     dx_sex_annotation_plot = PLOT_ANNOTATION_PROPORTIONS_DX_SEX.out.plot
     marker_enrichment_fits = MARKER_GENE_ENRICHMENT.out.fits.map { meta, fits -> fits }
+    marker_enrichment_tables = FORMAT_MARKER_ENRICHMENT.out.tables.flatMap { meta, t_csv, lf_csv, results_csv -> [t_csv,lf_csv,results_csv] }
 }
 
 output {
@@ -307,6 +325,9 @@ output {
         path { "plots/${params.stage_subdir}" }
     }
     marker_enrichment_fits {
+        path { "processed-data/${params.stage_subdir}" }
+    }
+    marker_enrichment_tables {
         path { "processed-data/${params.stage_subdir}" }
     }
 }
