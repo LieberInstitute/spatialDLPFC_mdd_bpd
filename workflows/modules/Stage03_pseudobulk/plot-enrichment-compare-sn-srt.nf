@@ -8,7 +8,7 @@ process PLOT_ENRICHMENT_COMPARE_SN_SRT {
     tuple path(szbd_statistics), path(szbd_top_markers)
 
     output:
-    path('spatial-registration_sn-vs-SRT_ref-markers-only.pdf'), emit: plot
+    path('spatial-registration_sn-vs-SRT_ref-genes-only.pdf'), emit: plot
 
     script:
     """

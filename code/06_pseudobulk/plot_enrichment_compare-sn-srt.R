@@ -81,7 +81,7 @@ cor.df = bind_rows(spd.df, sn.df) %>%
         reference= factor(reference, levels=c("spatialDLPFC genes","SZBDMulti-seq genes"),
             labels=c("spatialDLPFC\nmarker genes","SZBDMulti-seq\nmarker genes")))
 
-p2 <- ggplot(cor.df, aes(x=ref_annotation, y=query_annotation, fill=pearson_r))+
+p1 <- ggplot(cor.df, aes(x=ref_annotation, y=query_annotation, fill=pearson_r))+
     geom_tile(color="grey50", linewidth=.1)+
     scale_fill_gradientn("Pearson\nrho", 
         colors=colorRampPalette(RColorBrewer::brewer.pal(n=7, "RdBu")[7:1])(20),
@@ -95,7 +95,19 @@ p2 <- ggplot(cor.df, aes(x=ref_annotation, y=query_annotation, fill=pearson_r))+
                     axis.ticks = element_line(color="grey50", linewidth=.3), axis.text.y=element_text(color="black"),
                     axis.text.x= element_text(angle=90, hjust=1, vjust=.5, size=6, color="black"))
 
-pdf("spatial-registration_sn-vs-SRT_ref-markers-only.pdf",width=3,height=2)
+# COMPARE REFERENCES USING ALL SHARED GENES #
+
+shared.genes = intersect(rownames(sn.mtx),rownames(m1))
+cat("\nNumber of shared reference genes:",length(shared.genes),"\n")
+full.df <- correlateEnrichment(sn.mtx, shared.genes, m1) %>%
+    mutate(ref_annotation=factor(ref_annotation, levels=c("Micro.Vasc","Astro","L2","L3","L4","Inhb","L5","L6","Oligo")),
+        query_annotation=factor(query_annotation, levels=rev(c("Mng","L1","L2","L3","L4","L5","L6","WM.1","WM.2"))))
+
+p2 <- p1+facet_null()
+p2$data <- full.df
+
+pdf("spatial-registration_sn-vs-SRT_ref-genes-only.pdf",width=3,height=2)
+print(p1)
 print(p2)
 dev.off()
 
