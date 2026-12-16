@@ -4,7 +4,7 @@ r_apptainer_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image
 # Each run expands to one independent task per input object / annotation pair.
 # annotations are paired with their own object, not crossed with other objects.
 de_runs:
-  - id: canonical # exact replication of original analysis, including 2 decimal age
+  - id: historical-reproduction # exact replication of original analysis, including 2 decimal age
     inputs:
       - id: mbv-sp
         pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-sp_norm-filt.Rdata
@@ -12,11 +12,12 @@ de_runs:
       - id: mbv-ct
         pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-ct_norm-filt.Rdata
         annotations: [domain_ct]
+    DE_gene_input: edgeR_generated
     covariates: [pc3, nobs, age]
     protected_covariates_path: /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/sample_info/n119_demographics.csv
     subset: {} 
 
-  - id: n109-canonical # replication of original analysis with sensitivity for excluding NPAS4 outlier donors
+  - id: n109-sensitivity # replication of original analysis with sensitivity for excluding NPAS4 outlier donors
     inputs:
       - id: mbv-sp
         pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-sp_norm-filt.Rdata
@@ -24,6 +25,7 @@ de_runs:
       - id: mbv-ct
         pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-ct_norm-filt.Rdata
         annotations: [domain_ct]
+    DE_gene_input: published
     covariates: [pc3, nobs, age]
     protected_covariates_path: /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/sample_info/n119_demographics.csv
     subset:
@@ -33,5 +35,8 @@ de_runs:
 # protected_covariates_path = requested file columns override colData after key matching
 # subset = column: {include: [values], exclude: [values]}; selections intersect across columns
 
-# No normalization, PCA or gene filtering is recomputed by preparation.
+# Preparation selects DE genes; normalization and PCA are not recomputed.
 # These initial definitions do not yet select/fill the two limma models.
+
+# DE_gene_input: published = historical gene set; edgeR_generated = derive for this analysis.
+# Gene selection is performed in input preparation after observation subsetting.

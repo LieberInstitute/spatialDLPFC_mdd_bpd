@@ -1,10 +1,11 @@
 args <- commandArgs(trailingOnly=TRUE)
 if (!length(args) %in% c(2L,3L)) {
-    stop("Usage: Rscript 00_prepare-DE-input.R <pseudobulk_file> <run_json> [protected_covariates_csv]")
+    stop("Usage: Rscript 01_prepare-DE-input.R <pseudobulk_file> <run_json> [protected_covariates_csv]")
 }
 suppressPackageStartupMessages({
     library(SingleCellExperiment)
     library(jsonlite)
+    library(edgeR)
 })
 run <- fromJSON(args[[2L]],simplifyVector=FALSE)
 covariates <- unlist(run$covariates,use.names=FALSE)
@@ -88,16 +89,79 @@ for (column in covariates) {
 }
 
 
+# SUBSET GENES FOR DE INPUT USING YAML-DEFINED METHOD #
 
-# RECORD PREPARATION WITHOUT RECALCULATING FILTERS, NORMALIZATION OR PCA #
+if (!run$DE_gene_input %in% c("edgeR_generated","published")) {
+    stop("DE_gene_input must be edgeR_generated or published.")
+}
+n_genes_before <- nrow(se_pseudo)
+
+## Load published gene sets for comparison against edgeR-generated or use directly for filtering.
+feature_file <- "GSE333974_MBv_n119_features.csv.gz"
+geo_url <- paste0("https://ftp.ncbi.nlm.nih.gov/geo/series/GSE333nnn/GSE333974/suppl/",feature_file)
+tmp_dir <- tempfile("DE-features",tmpdir=tempdir())
+dir.create(tmp_dir,showWarnings=FALSE)
+features_path <- file.path(tmp_dir,feature_file)
+if (download.file(geo_url,features_path,mode="wb")!=0L) stop("GEO download failed: ",geo_url)
+fdata <- read.csv(features_path,row.names=1,check.names=FALSE)
+
+## Published filters are annotation-specific, independent of the requested subset.
+annotation_name <- gsub("[_.]","-",run$annotation)
+filter_column <- switch(annotation_name,"domain-sp"="DE_domain.sp","domain-ct"="DE_domain.ct",NULL)
+published_genes <- NULL
+if (!is.null(filter_column) && filter_column %in% colnames(fdata)) {
+    published_filter <- fdata[[filter_column]]
+    if (!is.logical(published_filter) || anyNA(published_filter)) {
+        stop("Published gene filter must be a non-missing logical column: ",filter_column)
+    }
+    published_genes <- rownames(fdata)[published_filter]
+    if (!length(published_genes)) stop("The published gene set is empty: ",filter_column)
+} else {
+    warning("No published gene set from historical analysis matching ",run$annotation)
+    if (run$DE_gene_input!="edgeR_generated") {
+        stop("Please set DE_gene_input to 'edgeR_generated' to calculate a new gene set.")
+    }
+}
+published_match <- NA
+missing_published_genes <- if (is.null(published_genes)) character() else setdiff(published_genes,rownames(se_pseudo))
+if (run$DE_gene_input=="edgeR_generated") {
+    ## Recalculate both filters after observation subsetting, as in the original DE scripts.
+    rowData(se_pseudo)$high.expr_sample <- filterByExpr(se_pseudo,group=se_pseudo$sample_id)
+    rowData(se_pseudo)$high.expr_annot <- filterByExpr(se_pseudo,group=colData(se_pseudo)[[run$annotation]])
+    keep.genes <- rowData(se_pseudo)$high.expr_sample & rowData(se_pseudo)$high.expr_annot
+
+    if (!is.null(published_genes)) {
+        published_match <- setequal(rownames(se_pseudo)[keep.genes],published_genes)
+        if (!published_match) warning("edgeR-generated gene filter for DE does not match the published gene set from historical analysis. This behavior may be desired.")
+        else message("edgeR-generated gene filter for DE matches the published gene set from historical analysis.")
+    }
+} else {
+    if (length(missing_published_genes)) {
+        warning(length(missing_published_genes)," genes from the published gene set are missing from the current pseudobulk object.")
+    }
+    ## Select by membership to retain the input gene order.
+    keep.genes <- rownames(se_pseudo) %in% published_genes
+    published_match <- !length(missing_published_genes)
+}
+if (!any(keep.genes)) stop("No genes remain for DE input: ",run$id)
+se_pseudo <- se_pseudo[keep.genes,]
+cat("\nGenes selected for DE input:", nrow(se_pseudo), "\n")
+
+
+
+# RECORD PREPARATION WITHOUT RECALCULATING NORMALIZATION OR PCA #
 
 metadata(se_pseudo)$DE <- list(
-    id=run$id, analysis_id=run$analysis_id, input_id=run$input_id,
+    id=run$id, analysis_id=run$analysis_id, input_id=run$input_id, output_prefix=run$output_prefix,
     annotation=run$annotation, covariates=covariates,
     subset=run$subset, n_before=n_before, n_after=ncol(se_pseudo),
     pseudobulk_file=args[[1L]],
     protected_covariates_file=if (length(args)==3L) args[[3L]] else NA_character_,
-    protected_join_key=join_key, covariate_sources=sources
+    protected_join_key=join_key, covariate_sources=sources,
+    DE_gene_input=run$DE_gene_input, published_features_source=geo_url,
+    published_filter_column=filter_column, published_gene_set_match=published_match,
+    missing_published_genes=missing_published_genes,
+    n_genes_before=n_genes_before, n_genes_after=nrow(se_pseudo)
 )
 provenance <- data.frame(covariate=covariates,source=unname(sources),
                          join_key=ifelse(sources=="protected_metadata",join_key,NA_character_))
@@ -110,18 +174,24 @@ writeLines(c(
     "Covariate sources:",
     paste0("  ",provenance$covariate,": ",provenance$source,
            ifelse(is.na(provenance$join_key),"",paste0(" (matched by ",provenance$join_key,")"))),
-    "Gene filters, normalization and PCA were retained from the input object.",
+    paste0("DE gene input: ",run$DE_gene_input),
+    paste0("Published features source: ",geo_url),
+    paste0("Published filter column: ",if (is.null(filter_column)) "not available" else filter_column),
+    paste0("Retained genes: ",nrow(se_pseudo)," of ",n_genes_before),
+    paste0("Matches the full published gene set: ",if (is.na(published_match)) "not evaluated" else published_match),
+    paste0("Published genes absent from input: ",length(missing_published_genes)),
+    "Normalization and PCA were retained from the input object; gene selection did not recalculate them.",
     "Covariate values are not included in this provenance file."
-),paste0(run$id,"_provenance.txt"))
+),paste0(run$output_prefix,"_provenance.txt"))
 
 
 
 # SAVE PREPARED PSEUDOBULK OBJECT #
 
-output_file <- paste0(run$id,"_prepared.Rdata")
+output_file <- paste0(run$output_prefix,"_prepared.Rdata")
 save(se_pseudo,file=output_file)
 
-cat("\nPrepared",run$id,":",n_before,"->",ncol(se_pseudo),"pseudobulks;",nrow(se_pseudo),"genes unchanged.\n")
+cat("\nPrepared",run$id,":",n_before,"->",ncol(se_pseudo),"pseudobulks;",nrow(se_pseudo),"genes retained of",n_genes_before,"input genes.\n")
 print(provenance)
 
 cat("\nReproducibility information:\n\n")

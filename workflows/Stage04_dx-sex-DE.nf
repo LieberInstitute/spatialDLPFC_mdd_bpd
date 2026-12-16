@@ -1,4 +1,4 @@
-include { PREPARE_DE_INPUT } from './modules/Stage04_dx-sex-DE/00_prepare-DE-input.nf'
+include { PREPARE_DE_INPUT } from './modules/Stage04_dx-sex-DE/01_prepare-DE-input.nf'
 
 params {
     resource_stage: String = ''
@@ -29,6 +29,9 @@ workflow {
             !(run.get('subset',[:]) instanceof Map)) {
             error 'Each DE run requires a safe id, inputs list, distinct covariates, and a subset map.'
         }
+        if (!(run.DE_gene_input in ['edgeR_generated','published'])) {
+            error "Set DE_gene_input to edgeR_generated or published for ${run.id}."
+        }
         def protected_path = run.get('protected_covariates_path',null)
         if (protected_path != null && !(protected_path instanceof String)) error "Invalid protected_covariates_path for ${run.id}."
         def input_ids = run.inputs.collect { it.id }
@@ -43,15 +46,19 @@ workflow {
                 error "Each input for ${run.id} needs a safe id, pseudobulk_file, and distinct annotations."
             }
             input.annotations.collect { annotation ->
+                def output_prefix = "${run.id}_${input.id}" +
+                    (input.annotations.size()>1 ? "_${annotation.replaceAll('[_.]','-')}" : '')
                 def settings = [id:"${run.id}-${input.id}-${annotation.replaceAll('[_.]','-')}",
-                                analysis_id:run.id, input_id:input.id, annotation:annotation,
-                                covariates:run.covariates, subset:run.get('subset',[:])]
+                                analysis_id:run.id, input_id:input.id, annotation:annotation, output_prefix:output_prefix,
+                                covariates:run.covariates, subset:run.get('subset',[:]), DE_gene_input:run.DE_gene_input]
                 [settings:settings, pseudobulk_file:input.pseudobulk_file, protected_path:protected_path]
             }
         }
     }
     expanded_ids = expanded_runs.collect { it.settings.id }
     if (expanded_ids.unique(false).size()!=expanded_ids.size()) error 'Expanded DE IDs collide; choose distinct run/input IDs or annotations.'
+    output_prefixes = expanded_runs.collect { it.settings.output_prefix }
+    if (output_prefixes.unique(false).size()!=output_prefixes.size()) error 'Expanded DE output prefixes must be unique.'
     inputs = channel.fromList(expanded_runs).map { definition ->
         tuple(definition.settings, file(definition.pseudobulk_file,checkIfExists:true,glob:false),
               definition.protected_path ? file(definition.protected_path,checkIfExists:true,glob:false) : [])
@@ -59,13 +66,15 @@ workflow {
 
 
     PREPARE_DE_INPUT(
-        file("${launchDir}/code/07_dx-sex_DE/00_prepare-DE-input.R",checkIfExists:true),
+        file("${launchDir}/code/07_dx-sex_DE/01_prepare-DE-input.R",checkIfExists:true),
         "file://${params.r_apptainer_image}", inputs
     )
 
+    prepared_de_inputs = PREPARE_DE_INPUT.out.prepared
+
     publish:
-    prepared_pseudobulk = PREPARE_DE_INPUT.out.prepared.map { _run, object, _provenance -> object }
-    covariate_sources = PREPARE_DE_INPUT.out.prepared.map { _run, _object, provenance -> provenance }
+    prepared_pseudobulk = prepared_de_inputs.map { _run, object, _provenance -> object }
+    covariate_sources = prepared_de_inputs.map { _run, _object, provenance -> provenance }
 }
 
 output {
