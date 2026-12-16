@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=Stage03
+#SBATCH --job-name=Stage04-test
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=4G
 #SBATCH --time=24:00:00
@@ -47,3 +47,9 @@ export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
 #    -params-file Stage01-02-03.yaml \
 #    --annotation_mode published -o out-Stage03-published \
 #    -resume d322f9b3-27ea-49c2-adb8-a1ed8d711cd8
+
+# Stage04 launcher
+nextflow run workflows/Stage04_dx-sex-DE.nf \
+    -profile apptainer,stage04 \
+    -params-file Stage04.yaml \
+    -with-report workflows/reports/Stage04_apptainer-full-report.html
