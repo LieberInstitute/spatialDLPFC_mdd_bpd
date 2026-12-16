@@ -76,6 +76,8 @@ colData(se_pseudo)[[annotation]] <- factor(colData(se_pseudo)[[annotation]],leve
 if ("dx" %in% colnames(colData(se_pseudo))) {
     se_pseudo$dx <- factor(se_pseudo$dx,levels=c("NTC","MDD","BD"))
 }
+colnames(se_pseudo) <- paste(se_pseudo$sample_id,colData(se_pseudo)[[annotation]],sep="_")
+stopifnot(!anyDuplicated(colnames(se_pseudo)))
 
 ## Add pseudobulking to object metadata.
 metadata(se_pseudo) <- metadata(sce)

@@ -43,13 +43,6 @@ if (!is.logical(szbd_filter) || length(szbd_filter)!=nrow(se_pseudo) || anyNA(sz
     stop("rowData must contain a non-missing logical high_expr_SZBDMultiseq filter. Run Stage03 rowData preparation first.")
 }
 szbd_keep.genes <- rownames(se_pseudo)[szbd_filter]
-## Keep the historical order: native genes first, then additional SZBD genes
-## in their reference order. Membership remains defined by the rowData boolean.
-szbd_gene_order <- metadata(se_pseudo)$pseudobulk_gene_filter$gene_ids
-if (is.null(szbd_gene_order) || !all(szbd_keep.genes %in% szbd_gene_order)) {
-    stop("SZBD gene-filter metadata must preserve the eligible reference gene IDs and order.")
-}
-szbd_keep.genes <- intersect(szbd_gene_order,szbd_keep.genes)
 cat("Genes eligible from the inherited SZBD control filter:",length(szbd_keep.genes),"\n")
 
 keep.genes = union(pseudo_keep.genes, szbd_keep.genes)

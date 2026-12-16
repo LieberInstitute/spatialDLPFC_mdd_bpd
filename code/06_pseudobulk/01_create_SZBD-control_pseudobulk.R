@@ -125,6 +125,8 @@ if (!"nobs" %in% colnames(colData(se_pseudo)) && "ncells" %in% colnames(colData(
 colData(se_pseudo) <- colData(se_pseudo)[,c("sample_id",metadata_columns,annotation,"nobs"),drop=FALSE]
 se_pseudo$sex <- factor(se_pseudo$sex,levels=c("F","M"))
 colData(se_pseudo)[[annotation]] <- factor(colData(se_pseudo)[[annotation]],levels=annotation_levels)
+colnames(se_pseudo) <- paste(se_pseudo$sample_id,colData(se_pseudo)[[annotation]],sep="_")
+stopifnot(!anyDuplicated(colnames(se_pseudo)))
 metadata(se_pseudo)$pseudobulk <- list(
     source="SZBD_control",
     observation_unit="nucleus",

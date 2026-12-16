@@ -14,8 +14,8 @@ suppressPackageStartupMessages({
 spe <- readRDS(args[[1L]])
 gene_filter <- readRDS(args[[2L]])
 rowData(spe)$high_expr_SZBDMultiseq <- rownames(spe) %in% gene_filter$gene_ids
-## Retain reference gene order for the historical annotation-dependent union.
-metadata(spe)$pseudobulk_gene_filter <- gene_filter
+## Store filter provenance; gene membership is retained in rowData.
+metadata(spe)$pseudobulk_gene_filter <- gene_filter[setdiff(names(gene_filter),"gene_ids")]
 cat("\nSZBD eligible genes present in the SPE:",sum(rowData(spe)$high_expr_SZBDMultiseq),"\n")
 cat("SZBD eligible genes absent from the SPE:",length(setdiff(gene_filter$gene_ids,rownames(spe))),"\n")
 
