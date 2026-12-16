@@ -12,6 +12,9 @@ suppressPackageStartupMessages({
 # ADD THE SZBD FILTER WITHOUT LOADING OR REWRITING ASSAYS #
 
 spe <- readRDS(args[[1L]])
+if (!is.logical(rowData(spe)$SVG) || anyNA(rowData(spe)$SVG)) {
+    stop("Stage02 SPE rowData must contain non-missing logical SVG membership. Rerun the final Stage02 SPE update first.")
+}
 gene_filter <- readRDS(args[[2L]])
 rowData(spe)$high_expr_SZBDMultiseq <- rownames(spe) %in% gene_filter$gene_ids
 ## Store filter provenance; gene membership is retained in rowData.

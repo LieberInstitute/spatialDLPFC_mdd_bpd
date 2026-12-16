@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args)!=4L) {
-    stop("Usage: Rscript 07_filter-normalize-QC_pseudobulk.R <normalized_pseudobulk> <annotation> <svg_gene_list> <filter_json>")
+if (length(args)!=3L) {
+    stop("Usage: Rscript 07_filter-normalize-QC_pseudobulk.R <normalized_pseudobulk> <annotation> <filter_json>")
 }
 annotation <- args[[2L]]
 
@@ -16,9 +16,10 @@ suppressPackageStartupMessages({
 
 load(args[[1L]])
 assign(".Random.seed",RNG.seed,envir=.GlobalEnv)
-filter_settings <- fromJSON(args[[4L]])
+filter_settings <- fromJSON(args[[3L]])
 stopifnot(all(c(annotation,"detected") %in% colnames(colData(se_pseudo))),
-          !anyNA(se_pseudo$detected))
+          !anyNA(se_pseudo$detected),
+          is.logical(rowData(se_pseudo)$SVG),!anyNA(rowData(se_pseudo)$SVG))
 
 
 # FILTER OBSERVATIONS USING THE EXISTING QC METRICS #
@@ -45,8 +46,7 @@ if(min(x)>0) warning("Minimum logCPM value is positive, which may indicate an is
 dimnames(x) <- dimnames(se_pseudo)
 logcounts(se_pseudo) <- x
 
-geneList <- readRDS(args[[3L]])
-n1663.ids <- rownames(se_pseudo)[rownames(se_pseudo) %in% names(geneList$qual_genes)]
+n1663.ids <- rownames(se_pseudo)[rowData(se_pseudo)$SVG]
 se_pseudo <- runPCA(se_pseudo,subset_row=n1663.ids,exprs_values="logcounts",name="PCA_1663")
 RNG.seed <- .Random.seed
 

@@ -2,7 +2,6 @@ include { SUBSET_STAGE02_SPE } from './modules/Stage03_pseudobulk/00_subset-spe.
 include { CREATE_SZBD_CONTROL_PSEUDOBULK } from './modules/Stage03_pseudobulk/01_create-SZBD-control-pseudobulk.nf'
 include { FILTER_SZBD_CONTROL_GENES } from './modules/Stage03_pseudobulk/02_filter-SZBD-control-genes.nf'
 include { IMPORT_SZBD_GENE_FILTER } from './modules/Stage03_pseudobulk/import-SZBD-gene-filter.nf'
-include { RESOLVE_PSEUDOBULK_SVGS } from './modules/Stage03_pseudobulk/resolve-SVG-gene-list.nf'
 include { UPDATE_PSEUDOBULK_ROWDATA } from './modules/Stage03_pseudobulk/03_update-rowData.nf'
 include { EXPORT_PSEUDOBULK_ROWDATA } from './modules/Stage03_pseudobulk/TMP_export-rowData-GEO-reference.nf'
 include { UPDATE_SZBD_PSEUDOBULK_ROWDATA } from './modules/Stage03_pseudobulk/03_update-SZBD-rowData.nf'
@@ -97,28 +96,6 @@ workflow {
     if (use_szbd_control && (!reference_h5ad.isFile() || !reference_h5ad.canRead())) {
         error 'The supplied Synapse reference must be a readable file.'
     }
-    // Published Stage02 has SVG membership in rowData instead of a compiled nnSVG RDS.
-    source_svg_file = file("${input_dir}/nnSVG-eval_geneList.rds",glob:false)
-    reference_rowdata = null
-    if (use_szbd_control || !source_svg_file.isFile()) {
-        reference_rowdata = file("${input_dir}/rowData_*.csv",checkIfExists:true)
-        if (reference_rowdata instanceof List) {
-            if (reference_rowdata.size()!=1) {
-                error "Expected one comprehensive Stage02 rowData CSV in ${input_dir}; found ${reference_rowdata.size()}."
-            }
-            reference_rowdata = reference_rowdata[0]
-        }
-    }
-    if (source_svg_file.isFile()) {
-        svg_gene_list = source_svg_file
-    } else {
-        RESOLVE_PSEUDOBULK_SVGS(
-            file("${rDir}/06_pseudobulk/resolve_SVG-gene-list.R",checkIfExists:true),
-            r_image, reference_rowdata
-        )
-        svg_gene_list = RESOLVE_PSEUDOBULK_SVGS.out.gene_list
-    }
-
     szbd_pseudobulk = channel.empty()
     szbd_pseudobulk_with_filter = channel.empty()
     gene_filter_provenance = channel.empty()
@@ -143,9 +120,13 @@ workflow {
                 : []
             tuple(annotation,observations_file)
         }
+        // SZBD gene annotations use the complete table, including genes absent from MBv SPE.
+        reference_rowdata_files = files("${input_dir}/rowData_*.csv")
+        if (reference_rowdata_files.size()!=1) error "Expected one comprehensive Stage02 rowData CSV in ${input_dir}."
+        reference_rowdata_csv = reference_rowdata_files[0]
         CREATE_SZBD_CONTROL_PSEUDOBULK(
             file("${rDir}/06_pseudobulk/01_create_SZBD-control_pseudobulk.R",checkIfExists:true),
-            r_image, control_rdata, reference_rowdata, control_annotations
+            r_image, control_rdata, reference_rowdata_csv, control_annotations
         )
         szbd_pseudobulk = CREATE_SZBD_CONTROL_PSEUDOBULK.out.pseudobulk.map { annotation, object ->
             tuple([id: "SZBD_control_${annotation}", source: 'SZBD_control', annotation: annotation, unit: 'nucleus'],object)
@@ -274,7 +255,7 @@ workflow {
 
     NORMALIZE_QC_PSEUDOBULK(
         file("${rDir}/06_pseudobulk/06_normalize-QC_pseudobulk.R",checkIfExists:true),
-        r_image, svg_gene_list,
+        r_image,
         normalization_inputs
     )
     PLOT_UNFILTERED_PSEUDOBULK(
@@ -289,7 +270,7 @@ workflow {
         .map { id, meta, object, settings -> tuple(meta,object,settings) }
     FILTER_NORMALIZE_QC_PSEUDOBULK(
         file("${rDir}/06_pseudobulk/07_filter-normalize-QC_pseudobulk.R",checkIfExists:true),
-        r_image, svg_gene_list,
+        r_image,
         filtering_inputs
     )
     PLOT_FILTERED_PSEUDOBULK(

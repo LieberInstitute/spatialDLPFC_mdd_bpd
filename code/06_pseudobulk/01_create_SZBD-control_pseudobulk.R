@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
 if (!length(args) %in% c(3L,4L)) {
-    stop("Usage: Rscript 01_create_SZBD-control_pseudobulk.R <control_rdata> <annotation> <reference_rowdata> [observations_csv]")
+    stop("Usage: Rscript 01_create_SZBD-control_pseudobulk.R <control_rdata> <annotation> <reference_rowdata_csv> [observations_csv]")
 }
 annotation <- args[[2L]]
 
@@ -18,9 +18,11 @@ load(args[[1L]])
 stopifnot(exists("seu_con",inherits=FALSE))
 cdata <- seu_con[[]]
 
-## Control clustering labels are independent of the anchor-gene mode used for transfer.
+
+# RETRIEVE ANNOTATION AND ANNOTATION PROVENANCE #
+
 if (annotation == "seurat_low.res") {
-    if (length(args) != 4L || !nzchar(args[[4L]])) {
+    if (length(args) < 4L || !nzchar(args[[4L]])) {
         stop("seurat_low.res requires the Stage02 SZBD filtered observations CSV.")
     }
     mdata <- read.csv(args[[4L]],check.names=FALSE)
@@ -108,14 +110,17 @@ rowData(se_pseudo) <- rowData(sce)
 ## Append comprehensive Stage02 gene annotations by gene ID, preserving SZBD metadata.
 rdata <- read.csv(args[[3L]],row.names=1,check.names=FALSE)
 if (!"gene_id" %in% colnames(rdata)) rdata$gene_id <- rownames(rdata)
-stopifnot(all(c("gene_name","gene_type") %in% colnames(rdata)),
-          !anyNA(rdata$gene_id),!anyDuplicated(rdata$gene_id))
+stopifnot(all(c("gene_name","gene_type","SVG") %in% colnames(rdata)),
+          !anyNA(rdata$gene_id),!anyDuplicated(rdata$gene_id),
+          is.logical(rdata$SVG),!anyNA(rdata$SVG))
 gene_index <- match(rownames(se_pseudo),rdata$gene_id)
 for (column in setdiff(colnames(rdata),colnames(rowData(se_pseudo)))) {
     rowData(se_pseudo)[[column]] <- rdata[[column]][gene_index]
 }
+## SVG membership is FALSE for genes absent from the reference table.
+rowData(se_pseudo)$SVG <- rownames(se_pseudo) %in% rdata$gene_id[rdata$SVG]
 if (anyNA(gene_index)) {
-    warning(sum(is.na(gene_index))," SZBD genes are absent from the comprehensive rowData; added annotations will be NA.")
+    warning(sum(is.na(gene_index))," SZBD genes are absent from the comprehensive rowData; SVG membership is FALSE and other added annotations will be NA.")
 }
 
 ## Rename and refactor colData

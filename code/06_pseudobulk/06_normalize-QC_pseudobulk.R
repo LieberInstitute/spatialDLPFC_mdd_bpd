@@ -1,11 +1,10 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args)!=4L) {
-    stop("Usage: Rscript 06_normalize-QC_pseudobulk.R <pseudobulk_file> <annotation> <svg_gene_list> <edgeR_cluster>")
+if (length(args)!=3L) {
+    stop("Usage: Rscript 06_normalize-QC_pseudobulk.R <pseudobulk_file> <annotation> <edgeR_cluster>")
 }
 pseudobulk_file <- args[[1L]]
 annotation <- args[[2L]]
-gene_list_file <- args[[3L]]
-edgeR_cluster <- args[[4L]]
+edgeR_cluster <- args[[3L]]
 
 suppressPackageStartupMessages({
 	library(SingleCellExperiment)
@@ -16,7 +15,8 @@ suppressPackageStartupMessages({
 set.seed(123)
 
 load(pseudobulk_file)
-stopifnot(all(c("sample_id",annotation) %in% colnames(colData(se_pseudo))))
+stopifnot(all(c("sample_id",annotation) %in% colnames(colData(se_pseudo))),
+          is.logical(rowData(se_pseudo)$SVG),!anyNA(rowData(se_pseudo)$SVG))
 dim(se_pseudo)
 
 
@@ -73,8 +73,7 @@ dimnames(x) <- dimnames(se_pseudo)
 logcounts(se_pseudo) <- x
 
 #PCA before filtering reveals one component dominated by low detected genes samples
-geneList <- readRDS(gene_list_file)
-n1663.ids <- rownames(se_pseudo)[rownames(se_pseudo) %in% names(geneList$qual_genes)]
+n1663.ids <- rownames(se_pseudo)[rowData(se_pseudo)$SVG]
 length(n1663.ids)
 
 se_pseudo <- runPCA(se_pseudo, subset_row=n1663.ids, exprs_values="logcounts", name="PCA_1663")
