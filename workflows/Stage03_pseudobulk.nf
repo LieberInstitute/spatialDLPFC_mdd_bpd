@@ -135,8 +135,8 @@ workflow {
         }
         // Derive the filter once from the control seurat_low.res pseudobulk.
         szbd_filter_input = szbd_pseudobulk
-            .filter { meta, object -> meta.annotation == 'seurat_low.res' }
-            .map { meta, object -> object }
+            .filter { meta, _object -> meta.annotation == 'seurat_low.res' }
+            .map { _meta, object -> object }
             .first()
         FILTER_SZBD_CONTROL_GENES(
             file("${rDir}/06_pseudobulk/02_filter_SZBD-control_genes.R",checkIfExists:true),
@@ -164,7 +164,7 @@ workflow {
     // Both routes converge before preparing any MBv annotation runs.
     UPDATE_PSEUDOBULK_ROWDATA(
         file("${rDir}/06_pseudobulk/03_update-rowData.R",checkIfExists:true),
-        r_image, spe_files.map { h5, rds -> rds }, resolved_gene_filter
+        r_image, spe_files.map { _h5, rds -> rds }, resolved_gene_filter
     )
     rowdata_reference_out = channel.empty()
     if (use_szbd_control) {
@@ -243,7 +243,7 @@ workflow {
         r_image, UPDATE_PSEUDOBULK_ROWDATA.out.updated_rds, cluster_input, channel.fromList(runs)
     )
     prepared_inputs = PREPARE_PSEUDOBULK.out.prepared_rds
-        .combine(spe_files.map { h5, rds -> h5 })
+        .combine(spe_files.map { h5, _rds -> h5 })
         .map { run, prepared_rds, h5 -> tuple(run,h5,prepared_rds) }
     CREATE_PSEUDOBULK(
         file("${rDir}/06_pseudobulk/05_create_pseudobulk.R",checkIfExists:true),
@@ -260,7 +260,7 @@ workflow {
     normalization_inputs = all_pseudobulk
         .map { meta, object -> tuple(meta.id,meta,object) }
         .join(channel.fromList(normalization_rules))
-        .map { id, meta, object, edgeR_cluster -> tuple(meta,object,edgeR_cluster) }
+        .map { _id, meta, object, edgeR_cluster -> tuple(meta,object,edgeR_cluster) }
 
     NORMALIZE_QC_PSEUDOBULK(
         file("${rDir}/06_pseudobulk/06_normalize-QC_pseudobulk.R",checkIfExists:true),
@@ -271,8 +271,8 @@ workflow {
     filtering_inputs = NORMALIZE_QC_PSEUDOBULK.out.normalized
         .map { meta, object -> tuple(meta.id,meta,object) }
         .join(channel.fromList(filtering_rules))
-        .filter { id, meta, object, settings -> settings.enabled }
-        .map { id, meta, object, settings -> tuple(meta,object,settings) }
+        .filter { _id, _meta, _object, settings -> settings.enabled }
+        .map { _id, meta, object, settings -> tuple(meta,object,settings) }
     FILTER_NORMALIZE_QC_PSEUDOBULK(
         file("${rDir}/06_pseudobulk/07_filter-normalize-QC_pseudobulk.R",checkIfExists:true),
         r_image,
@@ -295,18 +295,18 @@ workflow {
     PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE(
         file("${rDir}/06_pseudobulk/plot_annotation-proportions_per-sample.R",checkIfExists:true),
         r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
-        mbv_pseudobulk.filter { meta, object -> meta.id in ['MBv_domain-sp','MBv_domain-ct'] }
+        mbv_pseudobulk.filter { meta, _object -> meta.id in ['MBv_domain-sp','MBv_domain-ct'] }
     )
 
     filtered_domain_sp = FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered
-        .filter { meta, object -> meta.source == 'MBv' && meta.annotation == 'domain_sp' }
-        .map { meta, object -> tuple('MBv',object) }
+        .filter { meta, _object -> meta.source == 'MBv' && meta.annotation == 'domain_sp' }
+        .map { _meta, object -> tuple('MBv',object) }
     filtered_domain_ct = FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered
-        .filter { meta, object -> meta.id == 'MBv_domain-ct' }
-        .map { meta, object -> tuple('MBv',object) }
+        .filter { meta, _object -> meta.id == 'MBv_domain-ct' }
+        .map { _meta, object -> tuple('MBv',object) }
     domain_distribution_inputs = filtered_domain_sp
         .join(filtered_domain_ct,failOnDuplicate:true)
-        .map { source, domain_sp, domain_ct -> tuple(domain_sp,domain_ct) }
+        .map { _source, domain_sp, domain_ct -> tuple(domain_sp,domain_ct) }
     PLOT_ANNOTATION_PROPORTIONS_DX_SEX(
         file("${rDir}/06_pseudobulk/plot_annotation-proportions_dx-sex.R",checkIfExists:true),
         r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
@@ -316,13 +316,13 @@ workflow {
     // RUN ENRICHMENT MODELS
     MARKER_GENE_ENRICHMENT(
         file("${rDir}/06_pseudobulk/08_marker-gene_enrichment.R",checkIfExists:true),
-        r_image, FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered.filter { meta, object -> meta.id != 'MBv_domain-ct-no-lowUMI' }
+        r_image, FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered.filter { meta, _object -> meta.id != 'MBv_domain-ct-no-lowUMI' }
     )
     // Match each fit list to its filtered pseudobulk, preserving its gene metadata and factor levels.
     enrichment_format_inputs = MARKER_GENE_ENRICHMENT.out.fits
         .map { meta, fits -> tuple(meta.id,meta,fits) }
         .join(FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered.map { meta, object -> tuple(meta.id,object) },failOnDuplicate:true)
-        .map { id, meta, fits, object -> tuple(meta,fits,object) }
+        .map { _id, meta, fits, object -> tuple(meta,fits,object) }
     FORMAT_MARKER_ENRICHMENT(
         file("${rDir}/06_pseudobulk/09_format_enrichment.R",checkIfExists:true),
         r_image, enrichment_format_inputs
@@ -330,9 +330,9 @@ workflow {
 
     // PLOTTING ENRICHMENT: volcanoes
     enrichment_plot_inputs = FORMAT_MARKER_ENRICHMENT.out.tables
-        .map { meta, t_csv, lf_csv, results_csv -> tuple(meta.id,meta,results_csv) }
+        .map { meta, _t_csv, _lf_csv, results_csv -> tuple(meta.id,meta,results_csv) }
         .join(FORMAT_MARKER_ENRICHMENT.out.top_markers.map { meta, object -> tuple(meta.id,object) },failOnDuplicate:true)
-        .map { id, meta, results_csv, object -> tuple(meta,results_csv,object) }
+        .map { _id, meta, results_csv, object -> tuple(meta,results_csv,object) }
     PLOT_ENRICHMENT_VOLCANO(
         file("${rDir}/06_pseudobulk/plot_enrichment_volcano.R",checkIfExists:true),
         r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
@@ -341,13 +341,13 @@ workflow {
 
     // PLOTTING ENRICHMENT: registration comparison
     szbd_enrichment_statistics = FORMAT_MARKER_ENRICHMENT.out.tables
-        .filter { meta, t_csv, lf_csv, results_csv -> meta.source == 'SZBD_control' && meta.annotation == 'seurat_low.res' }
-        .map { meta, t_csv, lf_csv, results_csv -> t_csv }
+        .filter { meta, _t_csv, _lf_csv, _results_csv -> meta.source == 'SZBD_control' && meta.annotation == 'seurat_low.res' }
+        .map { _meta, t_csv, _lf_csv, _results_csv -> t_csv }
     reference_comparison_inputs = FORMAT_MARKER_ENRICHMENT.out.tables
-        .filter { meta, t_csv, lf_csv, results_csv -> meta.source == 'SZBD_control' && meta.annotation == 'seurat_low.res' }
-        .map { meta, t_csv, lf_csv, results_csv -> tuple(meta.id,t_csv) }
+        .filter { meta, _t_csv, _lf_csv, _results_csv -> meta.source == 'SZBD_control' && meta.annotation == 'seurat_low.res' }
+        .map { meta, t_csv, _lf_csv, _results_csv -> tuple(meta.id,t_csv) }
         .join(FORMAT_MARKER_ENRICHMENT.out.top_markers.map { meta, object -> tuple(meta.id,object) },failOnDuplicate:true)
-        .map { id, t_csv, object -> tuple(t_csv,object) }
+        .map { _id, t_csv, object -> tuple(t_csv,object) }
     PLOT_ENRICHMENT_COMPARE_SN_SRT(
         file("${rDir}/06_pseudobulk/plot_enrichment_compare-sn-srt.R",checkIfExists:true),
         r_image, reference_comparison_inputs
@@ -357,11 +357,11 @@ workflow {
         .toList()
         .map { files -> [files:files] }
     registration_inputs = FORMAT_MARKER_ENRICHMENT.out.tables
-        .filter { meta, t_csv, lf_csv, results_csv -> meta.source == 'MBv' }
-        .map { meta, t_csv, lf_csv, results_csv -> tuple(meta.id,meta,t_csv) }
+        .filter { meta, _t_csv, _lf_csv, _results_csv -> meta.source == 'MBv' }
+        .map { meta, t_csv, _lf_csv, _results_csv -> tuple(meta.id,meta,t_csv) }
         .join(FORMAT_MARKER_ENRICHMENT.out.top_markers.map { meta, object -> tuple(meta.id,object) },failOnDuplicate:true)
         .combine(szbd_registration_reference)
-        .map { id, meta, t_csv, object, reference -> tuple(meta,t_csv,object,reference.files) }
+        .map { _id, meta, t_csv, object, reference -> tuple(meta,t_csv,object,reference.files) }
     PLOT_ENRICHMENT_SPATIAL_REGISTRATION(
         file("${rDir}/06_pseudobulk/plot_enrichment_spatial-registration.R",checkIfExists:true),
         r_image, registration_inputs
@@ -370,18 +370,18 @@ workflow {
     publish:
     pseudobulk_rowdata_reference = rowdata_reference_out
     pseudobulk_gene_filter_provenance = gene_filter_provenance
-    pseudobulk_objects = all_pseudobulk.map { meta, object -> object }
-    normalized_pseudobulk_objects = NORMALIZE_QC_PSEUDOBULK.out.normalized.map { meta, object -> object }
-    filtered_pseudobulk_objects = FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered.map { meta, object -> object }
-    unfiltered_pseudobulk_plots = PLOT_UNFILTERED_PSEUDOBULK.out.plots.flatMap { meta, qc_pdf, pca_pdf -> [qc_pdf,pca_pdf] }
-    per_sample_annotation_plots = PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE.out.plots.map { meta, plot -> plot }
-    filtered_pseudobulk_plots = PLOT_FILTERED_PSEUDOBULK.out.plots.flatMap { meta, qc_pdf, pca_pdf -> [qc_pdf,pca_pdf] }
+    pseudobulk_objects = all_pseudobulk.map { _meta, object -> object }
+    normalized_pseudobulk_objects = NORMALIZE_QC_PSEUDOBULK.out.normalized.map { _meta, object -> object }
+    filtered_pseudobulk_objects = FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered.map { _meta, object -> object }
+    unfiltered_pseudobulk_plots = PLOT_UNFILTERED_PSEUDOBULK.out.plots.flatMap { _meta, qc_pdf, pca_pdf -> [qc_pdf,pca_pdf] }
+    per_sample_annotation_plots = PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE.out.plots.map { _meta, plot -> plot }
+    filtered_pseudobulk_plots = PLOT_FILTERED_PSEUDOBULK.out.plots.flatMap { _meta, qc_pdf, pca_pdf -> [qc_pdf,pca_pdf] }
     dx_sex_annotation_plot = PLOT_ANNOTATION_PROPORTIONS_DX_SEX.out.plot
-    marker_enrichment_fits = MARKER_GENE_ENRICHMENT.out.fits.map { meta, fits -> fits }
-    marker_enrichment_tables = FORMAT_MARKER_ENRICHMENT.out.tables.flatMap { meta, t_csv, lf_csv, results_csv -> [t_csv,lf_csv,results_csv] }
-    marker_enrichment_top_genes = FORMAT_MARKER_ENRICHMENT.out.top_markers.map { meta, object -> object }
-    marker_enrichment_volcano_plots = PLOT_ENRICHMENT_VOLCANO.out.plots.map { meta, plot -> plot }
-    marker_enrichment_registration_plots = PLOT_ENRICHMENT_SPATIAL_REGISTRATION.out.plots.map { meta, plot -> plot }
+    marker_enrichment_fits = MARKER_GENE_ENRICHMENT.out.fits.map { _meta, fits -> fits }
+    marker_enrichment_tables = FORMAT_MARKER_ENRICHMENT.out.tables.flatMap { _meta, t_csv, lf_csv, results_csv -> [t_csv,lf_csv,results_csv] }
+    marker_enrichment_top_genes = FORMAT_MARKER_ENRICHMENT.out.top_markers.map { _meta, object -> object }
+    marker_enrichment_volcano_plots = PLOT_ENRICHMENT_VOLCANO.out.plots.map { _meta, plot -> plot }
+    marker_enrichment_registration_plots = PLOT_ENRICHMENT_SPATIAL_REGISTRATION.out.plots.map { _meta, plot -> plot }
     reference_enrichment_comparison_plot = PLOT_ENRICHMENT_COMPARE_SN_SRT.out.plot
 }
 
