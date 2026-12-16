@@ -1,4 +1,5 @@
 include { PREPARE_DE_INPUT } from './modules/Stage04_dx-sex-DE/01_prepare-DE-input.nf'
+include { WHOLE_TISSUE_MODEL } from './modules/Stage04_dx-sex-DE/02_whole-tissue-model.nf'
 
 params {
     resource_stage: String = ''
@@ -110,17 +111,24 @@ workflow {
     if (model_ids.unique(false).size()!=model_ids.size() || model_prefixes.unique(false).size()!=model_prefixes.size()) {
         error 'DE model IDs and output prefixes must be unique.'
     }
-    // Future model-fitting processes consume this metadata/file channel.
+    // Model fitting fans out while retaining shared prepared objects.
     modeling_inputs = prepared_de_inputs.flatMap { run, object, _provenance ->
         model_rules[run.id].collect { model_meta -> tuple(model_meta,object) }
     }
 
+    WHOLE_TISSUE_MODEL(
+        file("${launchDir}/code/07_dx-sex_DE/02_whole-tissue_model.R",checkIfExists:true),
+        "file://${params.r_apptainer_image}", modeling_inputs
+    )
+
     publish:
     prepared_pseudobulk = prepared_de_inputs.map { _run, object, _provenance -> object }
     covariate_sources = prepared_de_inputs.map { _run, _object, provenance -> provenance }
+    whole_tissue_fits = WHOLE_TISSUE_MODEL.out.fit.map { _run, fit -> fit }
 }
 
 output {
     prepared_pseudobulk { path { "processed-data/${params.stage_subdir}/DE-input" } }
     covariate_sources { path { "processed-data/${params.stage_subdir}/DE-input" } }
+    whole_tissue_fits { path { "processed-data/${params.stage_subdir}/fitted-models" } }
 }
