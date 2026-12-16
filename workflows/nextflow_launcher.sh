@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=Stage02
+#SBATCH --job-name=Stage03
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=4G
 #SBATCH --time=24:00:00
@@ -21,12 +21,12 @@ export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
 #    -profile apptainer,stage01 -params-file nextflow.yaml \
 #    -with-report workflows/reports/Stage01_apptainer-full-report.html
 
-# Stage02 launcher
-nextflow run workflows/Stage02_QC-annotation.nf \
-    -profile apptainer,stage02 \
-    -params-file nextflow.yaml \
-    -with-report workflows/reports/Stage02-rebuild_apptainer-full-report.html \
-    -resume d322f9b3-27ea-49c2-adb8-a1ed8d711cd8
+## Stage02 launcher
+#nextflow run workflows/Stage02_QC-annotation.nf \
+#    -profile apptainer,stage02 \
+#    -params-file nextflow.yaml \
+#    -with-report workflows/reports/Stage02-rebuild_apptainer-full-report.html \
+#    -resume d322f9b3-27ea-49c2-adb8-a1ed8d711cd8
 #### Stage02 with seurat_default anchor genes for reviewer
 #nextflow run workflows/Stage02_QC-annotation.nf \
 #    -profile apptainer,stage02 \
@@ -35,9 +35,9 @@ nextflow run workflows/Stage02_QC-annotation.nf \
 #    -resume d322f9b3-27ea-49c2-adb8-a1ed8d711cd8
 
 
-## Stage03 launcher
-#nextflow run workflows/Stage03_pseudobulk.nf \
-#    -profile apptainer,stage03 \
-#    -params-file nextflow.yaml \
-#    -with-report workflows/reports/Stage03_apptainer-full-report.html \
+# Stage03 launcher
+nextflow run workflows/Stage03_pseudobulk.nf \
+    -profile apptainer,stage03 \
+    -params-file nextflow.yaml \
+    -with-report workflows/reports/Stage03_apptainer-full-report.html
 #    -resume 5dc61873-8643-4f35-b1a5-277deb299bbd
