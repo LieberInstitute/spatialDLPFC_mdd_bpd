@@ -1,0 +1,11 @@
+DE run: canonical-mbv-ct-domain-ct
+Pseudobulk input: input/spe_n119_pseudo_sample-domain-ct_norm-filt.Rdata
+Annotation: domain_ct
+Pseudobulk observations retained: 942 of 942
+Protected metadata: metadata/n119_demographics.csv
+Covariate sources:
+  pc3: PCA_1663[,3]
+  nobs: colData
+  age: protected_metadata (matched by sample_id)
+Gene filters, normalization and PCA were retained from the input object.
+Covariate values are not included in this provenance file.
