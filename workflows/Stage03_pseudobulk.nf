@@ -1,7 +1,10 @@
 include { SUBSET_STAGE02_SPE } from './modules/Stage03_pseudobulk/00_subset-spe.nf'
 include { CREATE_SZBD_CONTROL_PSEUDOBULK } from './modules/Stage03_pseudobulk/01_create-SZBD-control-pseudobulk.nf'
 include { FILTER_SZBD_CONTROL_GENES } from './modules/Stage03_pseudobulk/02_filter-SZBD-control-genes.nf'
+include { IMPORT_SZBD_GENE_FILTER } from './modules/Stage03_pseudobulk/import-SZBD-gene-filter.nf'
+include { RESOLVE_PSEUDOBULK_SVGS } from './modules/Stage03_pseudobulk/resolve-SVG-gene-list.nf'
 include { UPDATE_PSEUDOBULK_ROWDATA } from './modules/Stage03_pseudobulk/03_update-rowData.nf'
+include { EXPORT_PSEUDOBULK_ROWDATA } from './modules/Stage03_pseudobulk/TMP_export-rowData-GEO-reference.nf'
 include { UPDATE_SZBD_PSEUDOBULK_ROWDATA } from './modules/Stage03_pseudobulk/03_update-SZBD-rowData.nf'
 include { PREPARE_PSEUDOBULK } from './modules/Stage03_pseudobulk/04_prepare-pseudobulk.nf'
 include { CREATE_PSEUDOBULK } from './modules/Stage03_pseudobulk/05_create-pseudobulk.nf'
@@ -79,9 +82,6 @@ workflow {
         error 'Set annotation_mode to rebuild or published.'
     }
     rebuild_annotations = params.annotation_mode == 'rebuild'
-    if (!rebuild_annotations) {
-        error 'Stage03 published-mode SZBD gene-filter retrieval is not available until the historical filter is included in the GEO features file. Use rebuild mode with the SZBD control reference.'
-    }
     if (!(params.domain_ct_source in ['auto', 'reference', 'published'])) {
         error 'Set domain_ct_source to auto, reference, or published.'
     }
@@ -89,9 +89,6 @@ workflow {
     reference_h5ad = params.synapse_reference_file ? file(params.synapse_reference_file,glob:false) : null
     reference_exists = reference_h5ad != null && reference_h5ad.exists()
     use_szbd_control = rebuild_annotations && params.domain_ct_source != 'published' && reference_exists
-    if (!use_szbd_control) {
-        error 'Stage03 rebuild requires SZBD control pseudobulk for the historical gene filter. Supply the Synapse reference and select domain_ct_source=auto or reference.'
-    }
     if (rebuild_annotations && params.domain_ct_source == 'reference' && !reference_exists) {
         error 'domain_ct_source=reference requires an existing synapse_reference_file, as in Stage02.'
     }
@@ -100,7 +97,32 @@ workflow {
     if (use_szbd_control && (!reference_h5ad.isFile() || !reference_h5ad.canRead())) {
         error 'The supplied Synapse reference must be a readable file.'
     }
+    // Published Stage02 has SVG membership in rowData instead of a compiled nnSVG RDS.
+    source_svg_file = file("${input_dir}/nnSVG-eval_geneList.rds",glob:false)
+    reference_rowdata = null
+    if (use_szbd_control || !source_svg_file.isFile()) {
+        reference_rowdata = file("${input_dir}/rowData_*.csv",checkIfExists:true)
+        if (reference_rowdata instanceof List) {
+            if (reference_rowdata.size()!=1) {
+                error "Expected one comprehensive Stage02 rowData CSV in ${input_dir}; found ${reference_rowdata.size()}."
+            }
+            reference_rowdata = reference_rowdata[0]
+        }
+    }
+    if (source_svg_file.isFile()) {
+        svg_gene_list = source_svg_file
+    } else {
+        RESOLVE_PSEUDOBULK_SVGS(
+            file("${rDir}/06_pseudobulk/resolve_SVG-gene-list.R",checkIfExists:true),
+            r_image, reference_rowdata
+        )
+        svg_gene_list = RESOLVE_PSEUDOBULK_SVGS.out.gene_list
+    }
+
     szbd_pseudobulk = channel.empty()
+    szbd_pseudobulk_with_filter = channel.empty()
+    gene_filter_provenance = channel.empty()
+    szbd_annotations = use_szbd_control ? params.szbd_control_pseudobulk_annotations : []
     if (use_szbd_control) {
         if (!params.szbd_control_pseudobulk_annotations ||
             params.szbd_control_pseudobulk_annotations.any { annotation -> !(annotation instanceof String) || !(annotation ==~ /[A-Za-z][A-Za-z0-9_.-]*/) } ||
@@ -115,13 +137,6 @@ workflow {
         if (!control_rdata.isFile() || !control_rdata.canRead()) {
             error "Complete Stage02 reference processing first; missing/unreadable control object: ${control_rdata}"
         }
-        reference_rowdata = file("${input_dir}/rowData_*.csv",checkIfExists:true)
-        if (reference_rowdata instanceof List) {
-            if (reference_rowdata.size()!=1) {
-                error "Expected one comprehensive Stage02 rowData CSV in ${input_dir}; found ${reference_rowdata.size()}."
-            }
-            reference_rowdata = reference_rowdata[0]
-        }
         control_annotations = channel.fromList(params.szbd_control_pseudobulk_annotations).map { annotation ->
             def observations_file = annotation == 'seurat_low.res'
                 ? file("${input_dir}/Seurat/SZBDMultiseq_control-BD_filtered_observations.csv",checkIfExists:true,glob:false)
@@ -135,28 +150,48 @@ workflow {
         szbd_pseudobulk = CREATE_SZBD_CONTROL_PSEUDOBULK.out.pseudobulk.map { annotation, object ->
             tuple([id: "SZBD_control_${annotation}", source: 'SZBD_control', annotation: annotation, unit: 'nucleus'],object)
         }
+        // Derive the filter once from the control seurat_low.res pseudobulk.
+        szbd_filter_input = szbd_pseudobulk
+            .filter { meta, object -> meta.annotation == 'seurat_low.res' }
+            .map { meta, object -> object }
+            .first()
+        FILTER_SZBD_CONTROL_GENES(
+            file("${rDir}/06_pseudobulk/02_filter_SZBD-control_genes.R",checkIfExists:true),
+            r_image, szbd_filter_input
+        )
+        resolved_gene_filter = FILTER_SZBD_CONTROL_GENES.out.gene_filter
+        UPDATE_SZBD_PSEUDOBULK_ROWDATA(
+            file("${rDir}/06_pseudobulk/03_update-SZBD-rowData.R",checkIfExists:true),
+            r_image, resolved_gene_filter, szbd_pseudobulk
+        )
+        szbd_pseudobulk_with_filter = UPDATE_SZBD_PSEUDOBULK_ROWDATA.out.pseudobulk
         log.info 'SZBD control pseudobulking enabled using the Stage02 QC-filtered control object.'
     } else {
-        log.info 'SZBD control pseudobulking skipped according to shared YAML Ruzicka/SZBD reference policy.'
+        // Check GEO first; stage the temporary full-rebuild CSV only when available.
+        rebuild_csv = file("${launchDir}/processed-data/Stage03_pseudobulk/rowData_pseudobulk.csv",glob:false)
+        IMPORT_SZBD_GENE_FILTER(
+            file("${rDir}/06_pseudobulk/import_SZBD-gene-filter.R",checkIfExists:true),
+            r_image, channel.value(tuple(rebuild_csv.isFile() ? rebuild_csv : [],rebuild_csv.toString()))
+        )
+        resolved_gene_filter = IMPORT_SZBD_GENE_FILTER.out.gene_filter
+        gene_filter_provenance = IMPORT_SZBD_GENE_FILTER.out.provenance
+        log.info 'SZBD control processing skipped; importing the SZBD edgeR filter from GEO or the temporary Stage03 rebuild CSV.'
     }
 
-    // Resolve the SZBD gene set once, before preparing any MBv annotation runs.
-    szbd_filter_input = szbd_pseudobulk
-        .filter { meta, object -> meta.annotation == 'seurat_low.res' }
-        .map { meta, object -> object }
-        .first()
-    FILTER_SZBD_CONTROL_GENES(
-        file("${rDir}/06_pseudobulk/02_filter_SZBD-control_genes.R",checkIfExists:true),
-        r_image, szbd_filter_input
-    )
+    // Both routes converge before preparing any MBv annotation runs.
     UPDATE_PSEUDOBULK_ROWDATA(
         file("${rDir}/06_pseudobulk/03_update-rowData.R",checkIfExists:true),
-        r_image, spe_files.map { h5, rds -> rds }, FILTER_SZBD_CONTROL_GENES.out.gene_filter
+        r_image, spe_files.map { h5, rds -> rds }, resolved_gene_filter
     )
-    UPDATE_SZBD_PSEUDOBULK_ROWDATA(
-        file("${rDir}/06_pseudobulk/03_update-SZBD-rowData.R",checkIfExists:true),
-        r_image, FILTER_SZBD_CONTROL_GENES.out.gene_filter, szbd_pseudobulk
-    )
+    rowdata_reference_out = channel.empty()
+    if (use_szbd_control) {
+        // Export only rebuilt membership; imported runs must not overwrite their fallback reference.
+        EXPORT_PSEUDOBULK_ROWDATA(
+            file("${rDir}/06_pseudobulk/TMP_export_rowData_GEO-reference.R",checkIfExists:true),
+            r_image, UPDATE_PSEUDOBULK_ROWDATA.out.updated_rds
+        )
+        rowdata_reference_out = EXPORT_PSEUDOBULK_ROWDATA.out.rowdata
+    }
 
     // Distinct run IDs allow different label selections for the same annotation.
     if (!params.pseudobulk_runs) error 'Set pseudobulk_runs in nextflow.yaml.'
@@ -199,10 +234,10 @@ workflow {
             error "Set edgeR_cluster to a column name or missing_column for ${definition.id}."
         }
         tuple("MBv_${definition.id}",edgeR_cluster)
-    } + params.szbd_control_pseudobulk_annotations.collect { annotation -> tuple("SZBD_control_${annotation}",annotation) }
+    } + szbd_annotations.collect { annotation -> tuple("SZBD_control_${annotation}",annotation) }
     filtering_rules = params.pseudobulk_runs.collect { definition ->
         tuple("MBv_${definition.id}",parse_filter.call(definition.filter,definition.id))
-    } + params.szbd_control_pseudobulk_annotations.collect { annotation ->
+    } + szbd_annotations.collect { annotation ->
         tuple("SZBD_control_${annotation}",parse_filter.call(params.szbd_control_pseudobulk_filter,"SZBD_control_${annotation}"))
     }
 
@@ -226,7 +261,7 @@ workflow {
         tuple([id: "MBv_${run.id}", source: 'MBv', annotation: run.annotation,
                keep_labels: run.keep_labels, unit: 'spot'],object)
     }
-    all_pseudobulk = mbv_pseudobulk.mix(UPDATE_SZBD_PSEUDOBULK_ROWDATA.out.pseudobulk)
+    all_pseudobulk = mbv_pseudobulk.mix(szbd_pseudobulk_with_filter)
     PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE(
         file("${rDir}/06_pseudobulk/plot_annotation-proportions_per-sample.R",checkIfExists:true),
         r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
@@ -239,7 +274,7 @@ workflow {
 
     NORMALIZE_QC_PSEUDOBULK(
         file("${rDir}/06_pseudobulk/06_normalize-QC_pseudobulk.R",checkIfExists:true),
-        r_image, file("${input_dir}/nnSVG-eval_geneList.rds",checkIfExists:true),
+        r_image, svg_gene_list,
         normalization_inputs
     )
     PLOT_UNFILTERED_PSEUDOBULK(
@@ -254,7 +289,7 @@ workflow {
         .map { id, meta, object, settings -> tuple(meta,object,settings) }
     FILTER_NORMALIZE_QC_PSEUDOBULK(
         file("${rDir}/06_pseudobulk/07_filter-normalize-QC_pseudobulk.R",checkIfExists:true),
-        r_image, file("${input_dir}/nnSVG-eval_geneList.rds",checkIfExists:true),
+        r_image, svg_gene_list,
         filtering_inputs
     )
     PLOT_FILTERED_PSEUDOBULK(
@@ -331,6 +366,8 @@ workflow {
     )
 
     publish:
+    pseudobulk_rowdata_reference = rowdata_reference_out
+    pseudobulk_gene_filter_provenance = gene_filter_provenance
     pseudobulk_objects = all_pseudobulk.map { meta, object -> object }
     normalized_pseudobulk_objects = NORMALIZE_QC_PSEUDOBULK.out.normalized.map { meta, object -> object }
     filtered_pseudobulk_objects = FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered.map { meta, object -> object }
@@ -347,6 +384,12 @@ workflow {
 }
 
 output {
+    pseudobulk_gene_filter_provenance {
+        path { "processed-data/${params.stage_subdir}" }
+    }
+    pseudobulk_rowdata_reference {
+        path { "processed-data/${params.stage_subdir}" }
+    }
     pseudobulk_objects {
         path { "processed-data/${params.stage_subdir}/raw" }
     }
