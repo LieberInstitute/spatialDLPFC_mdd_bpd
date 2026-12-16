@@ -1,5 +1,6 @@
 include { PREPARE_DE_INPUT } from './modules/Stage04_dx-sex-DE/01_prepare-DE-input.nf'
 include { WHOLE_TISSUE_MODEL } from './modules/Stage04_dx-sex-DE/02_whole-tissue-model.nf'
+include { FORMAT_DE_RESULTS } from './modules/Stage04_dx-sex-DE/03_format-DE-results.nf'
 
 params {
     resource_stage: String = ''
@@ -121,14 +122,28 @@ workflow {
         "file://${params.r_apptainer_image}", modeling_inputs
     )
 
+    // Pair each fit with the same shared object used for that model option.
+    // combine supports additional model types sharing the same option ID later.
+    formatting_inputs = WHOLE_TISSUE_MODEL.out.fit
+        .map { run, fit -> tuple(run.id,run,fit) }
+        .combine(modeling_inputs.map { run, object -> tuple(run.id,object) },by:0)
+        .map { _id, run, fit, object -> tuple(run,fit,object) }
+    FORMAT_DE_RESULTS(
+        file("${launchDir}/code/07_dx-sex_DE/03_format-DE_results.R",checkIfExists:true),
+        file("${launchDir}/code/07_dx-sex_DE/formatting_functions.R",checkIfExists:true),
+        "file://${params.r_apptainer_image}", formatting_inputs
+    )
+
     publish:
     prepared_pseudobulk = prepared_de_inputs.map { _run, object, _provenance -> object }
     covariate_sources = prepared_de_inputs.map { _run, _object, provenance -> provenance }
     whole_tissue_fits = WHOLE_TISSUE_MODEL.out.fit.map { _run, fit -> fit }
+    de_result_tables = FORMAT_DE_RESULTS.out.tables.flatMap { _run, f_csv, t_csv -> [f_csv,t_csv] }
 }
 
 output {
     prepared_pseudobulk { path { "processed-data/${params.stage_subdir}/DE-input" } }
     covariate_sources { path { "processed-data/${params.stage_subdir}/DE-input" } }
     whole_tissue_fits { path { "processed-data/${params.stage_subdir}/fitted-models" } }
+    de_result_tables { path { "processed-data/${params.stage_subdir}/DE-results" } }
 }
