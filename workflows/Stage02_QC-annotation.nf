@@ -442,7 +442,7 @@ workflow {
     UPDATE_DOMAIN_LABELS(
         file("${rDir}/05_clustering/02_update-spe.R",checkIfExists:true),
         r_image, params.n_samples, NORMALIZATION.out.spe_files, final_clusters,
-        use_synapse_reference ? 'reference' : 'published', params.annotation_mode
+        use_synapse_reference ? 'reference' : 'published', params.annotation_mode, final_rowdata
     )
 
     // Independent publication plots use the final SPE in either reference mode.

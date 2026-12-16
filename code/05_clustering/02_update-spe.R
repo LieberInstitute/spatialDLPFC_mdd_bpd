@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args) != 4L) {
-    stop("Usage: Rscript 02_update-spe.R <assay_h5> <cluster_coldata> <domain_ct_source> <annotation_mode>")
+if (length(args) != 5L) {
+    stop("Usage: Rscript 02_update-spe.R <assay_h5> <cluster_coldata> <domain_ct_source> <annotation_mode> <rowdata_csv>")
 }
 h5_prefix <- sub("assays\\.h5$", "", basename(args[[1L]]))
 domain_ct_source <- args[[3L]]
@@ -79,6 +79,14 @@ metadata(spe)$seurat <- list(
 )
 metadata(spe)[c("QC_filter_source","QC_reference","annotation_mode",
                 "domain_sp_source","domain_sp_reference","domain_ct_source","domain_ct_reference")] <- NULL
+
+
+# ADD SVG MEMBERSHIP FROM THE COMPREHENSIVE GENE TABLE #
+
+rdata <- read.csv(args[[5L]],row.names=1,check.names=FALSE)
+gene_index <- match(rownames(spe),rownames(rdata))
+stopifnot(!anyNA(gene_index),is.logical(rdata$SVG),!anyNA(rdata$SVG[gene_index]))
+rowData(spe)$SVG <- rdata$SVG[gene_index]
 
 
 # QUICK RESAVE: ASSAYS AND SPOT ORDER ARE UNCHANGED #
