@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=Stage03
+#SBATCH --job-name=Stage03-published-mode
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=4G
 #SBATCH --time=24:00:00
@@ -35,9 +35,15 @@ export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
 #    -resume d322f9b3-27ea-49c2-adb8-a1ed8d711cd8
 
 
-# Stage03 launcher
-nextflow run workflows/Stage03_pseudobulk.nf \
-    -profile apptainer,stage03 \
+## Stage03 launcher
+#nextflow run workflows/Stage03_pseudobulk.nf \
+#    -profile apptainer,stage03 \
+#    -params-file nextflow.yaml \
+#    -with-report workflows/reports/Stage03_apptainer-full-report.html \
+#    -resume dd93b0b0-bda6-424e-b785-332c899534ac
+### Stage03 with pwith seurat_default anchor genes for reviewer
+nextflow run workflows/Stage02_QC-annotation.nf \
+    -profile apptainer,stage02 \
     -params-file nextflow.yaml \
-    -with-report workflows/reports/Stage03_apptainer-full-report.html \
-    -resume dd93b0b0-bda6-424e-b785-332c899534ac
+    --annotation_mode published -o out-Stage03-published \
+    -resume d322f9b3-27ea-49c2-adb8-a1ed8d711cd8
