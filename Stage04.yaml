@@ -37,7 +37,7 @@ de_runs:
       - id: age
         covariates: [pc3, age]
       - id: chrM-ratio
-        covariates: [pc3, expr_chrM_ratio]
+        covariates: [pc3, subsets_mito_percent]
       - id: BMI
         covariates: [pc3, BMI]
       - id: smoking
