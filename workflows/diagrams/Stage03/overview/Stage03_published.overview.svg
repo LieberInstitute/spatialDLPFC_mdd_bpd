@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1215" viewBox="0 0 1280 1215" role="img" aria-labelledby="title desc">
+<title id="title">Stage03: published filter — overview</title>
+<desc id="desc">Analysis groups and final outputs. Plotting branches are summarized. Independent tasks may run concurrently; consult the detailed DAG for exact dependencies.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="#94a3b8"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/>
+<style>text{font-family:Inter,Arial,Helvetica,sans-serif;fill:#0f172a}.title{font-size:29px;font-weight:700}.sub{font-size:14px;fill:#475569}.heading{font-size:18px;font-weight:700}.label{font-size:16px;font-weight:600}.note{font-size:13px;fill:#475569}</style>
+<text x="40" y="49" class="title">Stage03: published filter</text>
+<text x="40" y="79" class="sub">Analysis overview · groups are aligned across modes · independent tasks may run concurrently</text>
+<rect x="30" y="110" width="1220" height="158" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+<rect x="30" y="123" width="5" height="32" rx="2" fill="#0f766e"/>
+<text x="49" y="141" class="heading">Resolve the SZBD expression filter</text>
+<text x="49" y="163" class="note">Import the GEO filter; use the completed rebuild CSV only when the column is absent</text>
+<rect x="49" y="180" width="430" height="65" rx="8" fill="white" stroke="#0f766e" stroke-width="1.5"/>
+<text x="62" y="206" class="label">Import SZBD filter</text>
+<text x="62" y="229" class="note">GEO; temporary CSV fallback</text>
+<rect x="496" y="180" width="430" height="65" rx="8" fill="white" stroke="#0f766e" stroke-width="1.5"/>
+<text x="509" y="206" class="label">Update MBv rowData</text>
+<text x="509" y="229" class="note">SZBD.filtered_genes membership</text>
+<path d="M480 212 H494" stroke="#94a3b8" marker-end="url(#arrow)"/>
+<rect x="959" y="180" width="270" height="65" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+<text x="974" y="206" class="label" style="fill:#64748b">Plots / status</text>
+<text x="974" y="229" class="note">Protected SZBD branch skipped</text>
+<rect x="30" y="284" width="1220" height="158" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+<rect x="30" y="297" width="5" height="32" rx="2" fill="#c76a10"/>
+<text x="49" y="315" class="heading">Create annotation-specific pseudobulks</text>
+<text x="49" y="337" class="note">MBv runs fan out independently; no SZBD pseudobulk object is added</text>
+<rect x="49" y="354" width="430" height="65" rx="8" fill="white" stroke="#c76a10" stroke-width="1.5"/>
+<text x="62" y="380" class="label">Prepare MBv annotations</text>
+<text x="62" y="403" class="note">SPE / cluster CSV labels + keep_labels</text>
+<rect x="496" y="354" width="430" height="65" rx="8" fill="white" stroke="#c76a10" stroke-width="1.5"/>
+<text x="509" y="380" class="label">Aggregate counts</text>
+<text x="509" y="403" class="note">sample_id x annotation; retain nobs</text>
+<path d="M480 386 H494" stroke="#94a3b8" marker-end="url(#arrow)"/>
+<rect x="959" y="354" width="270" height="65" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+<text x="974" y="380" class="label" style="fill:#64748b">Plots / status</text>
+<text x="974" y="403" class="note">MBv sample proportions</text>
+<rect x="30" y="458" width="1220" height="158" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+<rect x="30" y="471" width="5" height="32" rx="2" fill="#2563eb"/>
+<text x="49" y="489" class="heading">Unfiltered normalization and PCA</text>
+<text x="49" y="511" class="note">SVGs come from object rowData; Domain-SP retains the historical group=NULL edgeR behavior</text>
+<rect x="49" y="528" width="884" height="65" rx="8" fill="white" stroke="#2563eb" stroke-width="1.5"/>
+<text x="62" y="554" class="label">Expression filtering, QC, TMM logCPM and SVG PCA</text>
+<text x="62" y="577" class="note">(sample AND annotation) OR SZBD gene set; save the post-PCA RNG state</text>
+<rect x="959" y="528" width="270" height="65" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+<text x="974" y="554" class="label" style="fill:#64748b">Plots / status</text>
+<text x="974" y="577" class="note">QC / PCA / silhouette plots</text>
+<rect x="30" y="632" width="1220" height="158" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+<rect x="30" y="645" width="5" height="32" rx="2" fill="#2563eb"/>
+<text x="49" y="663" class="heading">Filter pseudobulk groups and recompute PCA</text>
+<text x="49" y="685" class="note">Only filter.enabled runs continue; the default smoothed low-UMI run stops at unfiltered QC</text>
+<rect x="49" y="702" width="884" height="65" rx="8" fill="white" stroke="#2563eb" stroke-width="1.5"/>
+<text x="62" y="728" class="label">Detected-gene filtering, renormalization and SVG PCA</text>
+<text x="62" y="751" class="note">Per-run / label thresholds; restore RNG state; retain the existing gene set</text>
+<rect x="959" y="702" width="270" height="65" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+<text x="974" y="728" class="label" style="fill:#64748b">Plots / status</text>
+<text x="974" y="751" class="note">Filtered QC / PCA + proportions</text>
+<rect x="30" y="806" width="1220" height="158" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+<rect x="30" y="819" width="5" height="32" rx="2" fill="#7c3aed"/>
+<text x="49" y="837" class="heading">Marker enrichment and comparisons</text>
+<text x="49" y="859" class="note">Filtered runs produce marker models; reference-to-reference plots require SZBD enrichment results</text>
+<rect x="49" y="876" width="430" height="65" rx="8" fill="white" stroke="#7c3aed" stroke-width="1.5"/>
+<text x="62" y="902" class="label">Fit marker models</text>
+<text x="62" y="925" class="note">Cluster vs rest; shared correlation</text>
+<rect x="496" y="876" width="430" height="65" rx="8" fill="white" stroke="#7c3aed" stroke-width="1.5"/>
+<text x="509" y="902" class="label">Format markers</text>
+<text x="509" y="925" class="note">eBayes, global BH and top markers</text>
+<path d="M480 908 H494" stroke="#94a3b8" marker-end="url(#arrow)"/>
+<rect x="959" y="876" width="270" height="65" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+<text x="974" y="902" class="label" style="fill:#64748b">Plots / status</text>
+<text x="974" y="925" class="note">Volcano / registration plots</text>
+<text x="40" y="1000" class="heading">Published outputs</text>
+<text x="40" y="1023" class="note">Each selected run publishes its own objects; plots and enrichment outputs follow separate branches</text>
+<rect x="40" y="1043" width="285" height="73" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+<text x="55" y="1071" class="label">Raw pseudobulks</text>
+<text x="55" y="1096" class="note">Counts + rowData + nobs</text>
+<rect x="345" y="1043" width="285" height="73" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+<text x="360" y="1071" class="label">Normalized / filtered</text>
+<text x="360" y="1096" class="note">QC, SVG PCs and RNG state</text>
+<rect x="650" y="1043" width="285" height="73" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+<text x="665" y="1071" class="label">Marker enrichment</text>
+<text x="665" y="1096" class="note">Fits, tables and top genes</text>
+<rect x="955" y="1043" width="285" height="73" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+<text x="970" y="1071" class="label">Plots / source notes</text>
+<text x="970" y="1096" class="note">QC, markers and registration</text>
+<text x="40" y="1165" class="note">Overview summarizes analysis groups; the detailed map preserves all converted process dependencies.</text>
+<text x="40" y="1188" class="note">Test profile optionally subsets the Stage02 SPE first; imported routes share the same MBv downstream processes.</text>
+</svg>

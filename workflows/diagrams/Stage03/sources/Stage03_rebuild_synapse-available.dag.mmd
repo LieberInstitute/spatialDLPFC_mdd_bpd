@@ -1,0 +1,230 @@
+flowchart TB
+    subgraph " "
+    v0["channel.empty"]
+    v2["channel.empty"]
+    v4["channel.empty"]
+    v6["channel.fromList"]
+    v8["pseudobulk_script"]
+    v9["r_image"]
+    v10["control_rdata"]
+    v11["reference_rowdata_csv"]
+    v17["filter_script"]
+    v18["r_image"]
+    v20["rowdata_script"]
+    v21["r_image"]
+    v23["spe_files"]
+    v25["rowdata_script"]
+    v26["r_image"]
+    v28["channel.empty"]
+    v30["export_script"]
+    v31["r_image"]
+    v34["channel.fromList"]
+    v35["preparation_script"]
+    v36["r_image"]
+    v37["cluster_coldata"]
+    v42["pseudobulk_script"]
+    v43["r_image"]
+    v44["n_samples"]
+    v49["plotting_script"]
+    v50["r_image"]
+    v51["color_palettes"]
+    v54["channel.fromList"]
+    v57["normalization_script"]
+    v58["r_image"]
+    v60["plotting_script"]
+    v61["r_image"]
+    v62["color_palettes"]
+    v63["filter_status"]
+    v66["channel.fromList"]
+    v70["filtering_script"]
+    v71["r_image"]
+    v73["plotting_script"]
+    v74["r_image"]
+    v75["color_palettes"]
+    v76["filter_status"]
+    v84["plotting_script"]
+    v85["r_image"]
+    v86["color_palettes"]
+    v89["enrichment_script"]
+    v90["r_image"]
+    v96["formatting_script"]
+    v97["r_image"]
+    v103["plotting_script"]
+    v104["r_image"]
+    v105["color_palettes"]
+    v114["plotting_script"]
+    v115["r_image"]
+    v126["plotting_script"]
+    v127["r_image"]
+    end
+    subgraph " "
+    v1["szbd_pseudobulk"]
+    v3["szbd_pseudobulk_with_filter"]
+    v5["gene_filter_provenance"]
+    v29["rowdata_reference_out"]
+    v33["rowdata_reference_out"]
+    v88[" "]
+    v117[" "]
+    v130[" "]
+    v132[" "]
+    v134[" "]
+    v136[" "]
+    v138[" "]
+    v140[" "]
+    v142[" "]
+    v144[" "]
+    v146[" "]
+    v148[" "]
+    v150[" "]
+    end
+    v12(["CREATE_SZBD_CONTROL_PSEUDOBULK"])
+    v19(["FILTER_SZBD_CONTROL_GENES"])
+    v22(["UPDATE_SZBD_PSEUDOBULK_ROWDATA"])
+    v27(["UPDATE_PSEUDOBULK_ROWDATA"])
+    v32(["EXPORT_PSEUDOBULK_ROWDATA"])
+    v38(["PREPARE_PSEUDOBULK"])
+    v45(["CREATE_PSEUDOBULK"])
+    v52(["PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE"])
+    v59(["NORMALIZE_QC_PSEUDOBULK"])
+    v64(["PLOT_UNFILTERED_PSEUDOBULK"])
+    v72(["FILTER_NORMALIZE_QC_PSEUDOBULK"])
+    v77(["PLOT_FILTERED_PSEUDOBULK"])
+    v87(["PLOT_ANNOTATION_PROPORTIONS_DX_SEX"])
+    v91(["MARKER_GENE_ENRICHMENT"])
+    v98(["FORMAT_MARKER_ENRICHMENT"])
+    v106(["PLOT_ENRICHMENT_VOLCANO"])
+    v116(["PLOT_ENRICHMENT_COMPARE_SN_SRT"])
+    v128(["PLOT_ENRICHMENT_SPATIAL_REGISTRATION"])
+    v7(( ))
+    v13(( ))
+    v24(( ))
+    v39(( ))
+    v46(( ))
+    v65(( ))
+    v78(( ))
+    v92(( ))
+    v99(( ))
+    v107(( ))
+    v109(( ))
+    v131(( ))
+    v133(( ))
+    v135(( ))
+    v137(( ))
+    v139(( ))
+    v141(( ))
+    v143(( ))
+    v145(( ))
+    v147(( ))
+    v149(( ))
+    v0 --> v1
+    v2 --> v3
+    v4 --> v5
+    v6 --> v7
+    v8 --> v12
+    v9 --> v12
+    v10 --> v12
+    v11 --> v12
+    v7 --> v12
+    v12 --> v13
+    v17 --> v19
+    v18 --> v19
+    v13 --> v19
+    v19 --> v22
+    v19 --> v27
+    v20 --> v22
+    v21 --> v22
+    v13 --> v22
+    v22 --> v46
+    v23 --> v24
+    v23 --> v39
+    v25 --> v27
+    v26 --> v27
+    v24 --> v27
+    v27 --> v32
+    v27 --> v38
+    v28 --> v29
+    v30 --> v32
+    v31 --> v32
+    v32 --> v33
+    v34 --> v38
+    v35 --> v38
+    v36 --> v38
+    v37 --> v38
+    v38 --> v39
+    v42 --> v45
+    v43 --> v45
+    v44 --> v45
+    v39 --> v45
+    v45 --> v46
+    v49 --> v52
+    v50 --> v52
+    v51 --> v52
+    v46 --> v52
+    v52 --> v137
+    v54 --> v46
+    v57 --> v59
+    v58 --> v59
+    v46 --> v59
+    v59 --> v64
+    v59 --> v65
+    v59 --> v131
+    v60 --> v64
+    v61 --> v64
+    v62 --> v64
+    v63 --> v64
+    v64 --> v135
+    v66 --> v65
+    v70 --> v72
+    v71 --> v72
+    v65 --> v72
+    v72 --> v77
+    v72 --> v91
+    v72 --> v78
+    v72 --> v92
+    v72 --> v133
+    v73 --> v77
+    v74 --> v77
+    v75 --> v77
+    v76 --> v77
+    v77 --> v139
+    v84 --> v87
+    v85 --> v87
+    v86 --> v87
+    v78 --> v87
+    v87 --> v88
+    v89 --> v91
+    v90 --> v91
+    v91 --> v92
+    v91 --> v141
+    v96 --> v98
+    v97 --> v98
+    v92 --> v98
+    v98 --> v99
+    v98 --> v107
+    v98 --> v109
+    v98 --> v143
+    v98 --> v145
+    v103 --> v106
+    v104 --> v106
+    v105 --> v106
+    v99 --> v106
+    v106 --> v147
+    v114 --> v116
+    v115 --> v116
+    v109 --> v116
+    v116 --> v117
+    v126 --> v128
+    v127 --> v128
+    v107 --> v128
+    v128 --> v149
+    v46 --> v130
+    v131 --> v132
+    v133 --> v134
+    v135 --> v136
+    v137 --> v138
+    v139 --> v140
+    v141 --> v142
+    v143 --> v144
+    v145 --> v146
+    v147 --> v148
+    v149 --> v150

@@ -72,6 +72,7 @@ graph LR
         filter_mbv_genes -->|dependencies| process_szbd_control
         filter_mbv_genes -->|dependencies| process_szbd_bipolar
         filter_mbv_genes -->|dependencies| process_mbv_seurat
+        filter_mbv_genes -->|dependencies| update_domain_labels
         process_szbd_control -->|dependencies| plot_szbd_control
         process_szbd_control -->|dependencies| find_szbd_bipolar_anchors
         process_szbd_control -->|dependencies| transfer_szbd_bipolar

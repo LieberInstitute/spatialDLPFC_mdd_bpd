@@ -51,6 +51,7 @@ graph LR
         smooth_precast -->|dependencies| update_domain_sp
         update_domain_sp -->|dependencies| domain_sp_example
         update_domain_sp -->|dependencies| update_domain_labels
+        filter_mbv_genes -->|dependencies| update_domain_labels
         update_domain_labels -->|dependencies| plot_samui_spots
         update_domain_labels -->|dependencies| plot_domain_spots
         update_domain_labels -->|dependencies| plot_domain_outline_fill

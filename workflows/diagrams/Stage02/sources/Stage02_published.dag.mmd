@@ -51,19 +51,19 @@ flowchart TB
     v83["channel.empty"]
     v85["import_script"]
     v86["r_image"]
-    v90["annotation_script"]
-    v91["r_image"]
-    v92["n_samples"]
-    v93["domain_ct_source"]
-    v94["annotation_mode"]
-    v96["plot_script"]
-    v97["r_image"]
-    v99["plot_script"]
-    v100["r_image"]
-    v103["plot_script"]
-    v104["r_image"]
-    v107["plot_script"]
-    v108["r_image"]
+    v89["annotation_script"]
+    v90["r_image"]
+    v91["n_samples"]
+    v92["domain_ct_source"]
+    v93["annotation_mode"]
+    v95["plot_script"]
+    v96["r_image"]
+    v98["plot_script"]
+    v99["r_image"]
+    v102["plot_script"]
+    v103["r_image"]
+    v106["plot_script"]
+    v107["r_image"]
     end
     subgraph " "
     v1["szbd_control"]
@@ -96,11 +96,10 @@ flowchart TB
     v82["precast_example_out"]
     v84["rowdata_provenance"]
     v88["rowdata_provenance"]
-    v89["final_rowdata"]
-    v102["domain_spots_out"]
-    v106["domain_outline_out"]
-    v110["domain_marker_out"]
-    v112["domain_samui_out"]
+    v101["domain_spots_out"]
+    v105["domain_outline_out"]
+    v109["domain_marker_out"]
+    v111["domain_samui_out"]
     end
     v34(["MAD_OUTLIER_DETECTION"])
     v38(["REVIEW_EDGES_OUTLIER_AREAS"])
@@ -110,12 +109,12 @@ flowchart TB
     v57(["ACTUALIZE_QC_FILTERS"])
     v62(["NORMALIZATION"])
     v87(["IMPORT_PUBLISHED_ANNOTATIONS"])
-    v95(["UPDATE_DOMAIN_LABELS"])
-    v98(["PLOT_SAMUI_SPOTS"])
-    v101(["PLOT_DOMAIN_SPOTS"])
-    v105(["PLOT_DOMAIN_OUTLINE_FILL"])
-    v109(["PLOT_DOMAIN_MARKER_DOTPLOT"])
-    v111(( ))
+    v94(["UPDATE_DOMAIN_LABELS"])
+    v97(["PLOT_SAMUI_SPOTS"])
+    v100(["PLOT_DOMAIN_SPOTS"])
+    v104(["PLOT_DOMAIN_OUTLINE_FILL"])
+    v108(["PLOT_DOMAIN_MARKER_DOTPLOT"])
+    v110(( ))
     v0 --> v1
     v2 --> v3
     v4 --> v5
@@ -150,10 +149,10 @@ flowchart TB
     v45 --> v47
     v46 --> v47
     v47 --> v50
-    v47 --> v98
-    v47 --> v101
-    v47 --> v105
-    v47 --> v109
+    v47 --> v97
+    v47 --> v100
+    v47 --> v104
+    v47 --> v108
     v48 --> v50
     v49 --> v50
     v50 --> v51
@@ -169,7 +168,7 @@ flowchart TB
     v60 --> v62
     v61 --> v62
     v62 --> v87
-    v62 --> v95
+    v62 --> v94
     v63 --> v64
     v65 --> v66
     v67 --> v68
@@ -183,28 +182,27 @@ flowchart TB
     v83 --> v84
     v85 --> v87
     v86 --> v87
-    v87 --> v95
-    v87 --> v89
+    v87 --> v94
     v87 --> v88
-    v90 --> v95
-    v91 --> v95
-    v92 --> v95
-    v93 --> v95
-    v94 --> v95
-    v95 --> v98
-    v95 --> v101
-    v95 --> v105
-    v95 --> v109
-    v96 --> v98
-    v97 --> v98
-    v98 --> v111
-    v99 --> v101
+    v89 --> v94
+    v90 --> v94
+    v91 --> v94
+    v92 --> v94
+    v93 --> v94
+    v94 --> v97
+    v94 --> v100
+    v94 --> v104
+    v94 --> v108
+    v95 --> v97
+    v96 --> v97
+    v97 --> v110
+    v98 --> v100
+    v99 --> v100
     v100 --> v101
-    v101 --> v102
-    v103 --> v105
+    v102 --> v104
+    v103 --> v104
     v104 --> v105
-    v105 --> v106
-    v107 --> v109
+    v106 --> v108
+    v107 --> v108
     v108 --> v109
-    v109 --> v110
-    v111 --> v112
+    v110 --> v111

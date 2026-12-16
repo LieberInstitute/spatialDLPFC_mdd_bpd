@@ -1,39 +1,43 @@
-# Stage02 workflow diagrams
+# Workflow diagrams
 
-Generate all three modes locally:
+Diagrams are grouped by stage. Each stage includes simplified overviews,
+detailed subway maps, Mermaid sources, and tools to regenerate them.
 
-```bash
-./workflows/diagrams/diagrams_launcher.sh
+| Stage | Guide | Regenerate from the repository root |
+|---|---|---|
+| Stage02: QC and annotation | [Browse diagrams](Stage02/README.md) | `./workflows/diagrams/Stage02/generate.sh` |
+| Stage03: pseudobulk processing | [Browse diagrams](Stage03/README.md) | `./workflows/diagrams/Stage03/generate.sh` |
+
+## Overview links
+
+| Route | Stage02 | Stage03 |
+|---|---|---|
+| Rebuild with Synapse | [Overview](Stage02/overview/Stage02_rebuild_synapse-available.overview.svg) | [Overview](Stage03/overview/Stage03_rebuild_synapse-available.overview.svg) |
+| Published | [Overview](Stage02/overview/Stage02_published.overview.svg) | [Overview](Stage03/overview/Stage03_published.overview.svg) |
+| Rebuild without Synapse | [Overview](Stage02/overview/Stage02_rebuild_synapse-unavailable.overview.svg) | [Overview](Stage03/overview/Stage03_rebuild_synapse-unavailable.overview.svg) |
+
+## Organization
+
+```text
+workflows/diagrams/
+├── README.md
+├── Stage02/
+│   ├── README.md
+│   ├── generate.sh
+│   ├── style_diagrams.py
+│   ├── overview/     # simplified SVGs
+│   ├── subway/       # detailed SVGs
+│   └── sources/      # raw DAGs and Mermaid sources
+└── Stage03/
+    ├── README.md
+    ├── generate.sh
+    ├── style_diagrams.py
+    ├── overview/
+    ├── subway/
+    └── sources/
 ```
 
-The launcher uses Nextflow `-preview` and temporary placeholder inputs. No analysis tasks, containers, or Slurm jobs run; Synapse data are not needed locally. It uses `nf-metro` on PATH, or automatically calls the `nf-metro` conda environment. Python 3 and Nextflow must be available.
-
-If the renderer environment is missing:
-
-```bash
-conda create -n nf-metro -c conda-forge -c bioconda nf-metro
-```
-
-## Which image to use
-
-**Use the overview SVGs in documentation or presentations.** Their five aligned bands show what each mode computes or imports, separate plotting/status panels from analysis, and end with the published SPE, rowData, colData, and plots. The bands summarize analysis groups; they do not imply that independent tasks must run sequentially.
-
-- [Published annotations](Stage02_published.overview.svg)
-- [Rebuild with Synapse reference](Stage02_rebuild_synapse-available.overview.svg)
-- [Rebuild without Synapse reference](Stage02_rebuild_synapse-unavailable.overview.svg)
-
-For each mode, the launcher creates:
-
-| Suffix | Purpose |
-|---|---|
-| `.overview.svg` | Compact reader-facing overview with consistent layout across modes |
-| `.overview.mmd` | Mermaid representation of the same overview groups and labels |
-| `.svg` | Detailed process map with full labels, category-colored stations, and gray dependency tracks |
-| `.mmd` | nf-metro process-level source for the detailed map |
-| `.dag.mmd` | Original unmodified Nextflow DAG, including channel/operator detail |
-
-Colors are consistent: blue QC, purple nnSVG, orange PRECAST, teal Seurat, slate gene metadata/final SPE, and gray plotting. The detailed map keeps every process and edge from `nf-metro convert`; its dense dependency graph remains wide, while the overview is compact. The SVGs use a light background and selectable text.
-
-`style_stage02_diagrams.py` owns the descriptive labels, categories, and overview layout. It checks overview process names against the generated DAG and fails on unrecognized new processes so a changing workflow cannot silently disappear from the diagrams. Raw DAGs remain available for auditing. Logs are under `.nextflow/logs/diagrams/`.
-
-The older `Stage02.mmd` and `Stage02.svg` are retained as historical files; the launcher generates the three mode-specific sets above.
+Generation uses Nextflow `-preview` and temporary placeholder inputs. It does
+not execute analysis tasks or submit Slurm jobs. Logs are under
+`.nextflow/logs/diagrams/`. See the stage guides for requirements and how to
+interpret conditional plotting processes.
