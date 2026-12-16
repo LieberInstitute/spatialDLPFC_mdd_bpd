@@ -17,7 +17,7 @@ rdata <- as.data.frame(rowData(spe))
 stopifnot(is.logical(rdata$SZBD.filtered_genes),
           length(rdata$SZBD.filtered_genes)==nrow(spe),
           !anyNA(rdata$SZBD.filtered_genes))
-write.csv(rdata,"rowData_pseudobulk.csv",row.names=TRUE)
+write.csv(rdata,"TMP_rowData_pseudobulk.csv",row.names=TRUE)
 cat("\nExported",nrow(rdata),"genes with SZBD edgeR filter membership.\n")
 
 cat("\nReproducibility information:\n\n")

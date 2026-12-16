@@ -8,7 +8,7 @@ process EXPORT_PSEUDOBULK_ROWDATA {
     path se_rds, stageAs: 'input/*'
 
     output:
-    path 'rowData_pseudobulk.csv', emit: rowdata
+    path 'TMP_rowData_pseudobulk.csv', emit: rowdata
 
     script:
     """

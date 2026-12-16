@@ -149,7 +149,7 @@ workflow {
         log.info 'SZBD control pseudobulking enabled using the Stage02 QC-filtered control object.'
     } else {
         // Check GEO first; stage the temporary full-rebuild CSV only when available.
-        rebuild_csv = file("${launchDir}/processed-data/Stage03_pseudobulk/rowData_pseudobulk.csv",glob:false)
+        rebuild_csv = file("${launchDir}/processed-data/Stage03_pseudobulk/TMP_rowData_pseudobulk.csv",glob:false)
         IMPORT_SZBD_GENE_FILTER(
             file("${rDir}/06_pseudobulk/02_import_SZBD-gene-filter.R",checkIfExists:true),
             r_image, channel.value(tuple(rebuild_csv.isFile() ? rebuild_csv : [],rebuild_csv.toString()))

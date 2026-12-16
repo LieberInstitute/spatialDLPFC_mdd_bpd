@@ -87,7 +87,6 @@ p1 <- ggplot(cor.df, aes(x=ref_annotation, y=query_annotation, fill=pearson_r))+
         colors=colorRampPalette(RColorBrewer::brewer.pal(n=7, "RdBu")[7:1])(20),
         limits=c(-1, 1))+
     facet_grid(cols=vars(reference), scales="free_x")+
-    labs(title="All genes present in both enrichment models")+
     theme_minimal()+theme(panel.grid= element_blank(), aspect.ratio=1,
                     legend.key.width=unit(8,"pt"), legend.key.height=unit(10,"pt"),
                     legend.title = element_text(size=7), legend.text = element_text(size=6),
@@ -104,7 +103,7 @@ full.df <- correlateEnrichment(sn.mtx, shared.genes, m1) %>%
     mutate(ref_annotation=factor(ref_annotation, levels=c("Micro.Vasc","Astro","L2","L3","L4","Inhb","L5","L6","Oligo")),
         query_annotation=factor(query_annotation, levels=rev(c("Mng","L1","L2","L3","L4","L5","L6","WM.1","WM.2"))))
 
-p2 <- p1+facet_null()+theme(aspect.ratio=1)
+p2 <- p1+facet_null()+theme(aspect.ratio=1)+labs(title="All genes present in both enrichment models")
 p2$data <- full.df
 
 pdf("spatial-registration_sn-vs-SRT_ref-genes-only.pdf",width=3,height=2)
