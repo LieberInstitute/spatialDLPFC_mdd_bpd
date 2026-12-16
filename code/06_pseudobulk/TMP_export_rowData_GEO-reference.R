@@ -14,9 +14,9 @@ suppressPackageStartupMessages({
 ## Read the metadata RDS without loading or rewriting the HDF5 assays.
 spe <- readRDS(args[[1L]])
 rdata <- as.data.frame(rowData(spe))
-stopifnot(is.logical(rdata$high_expr_SZBDMultiseq),
-          length(rdata$high_expr_SZBDMultiseq)==nrow(spe),
-          !anyNA(rdata$high_expr_SZBDMultiseq))
+stopifnot(is.logical(rdata$SZBD.filtered_genes),
+          length(rdata$SZBD.filtered_genes)==nrow(spe),
+          !anyNA(rdata$SZBD.filtered_genes))
 write.csv(rdata,"rowData_pseudobulk.csv",row.names=TRUE)
 cat("\nExported",nrow(rdata),"genes with SZBD edgeR filter membership.\n")
 

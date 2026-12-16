@@ -21,26 +21,26 @@ dim(se_pseudo)
 
 
 # FILTER PSEUDOBULK GENES BY EXPRESSION BEFORE NORMALIZATION #
-rowData(se_pseudo)$high_expr_group_sample_id <- filterByExpr(se_pseudo, group = se_pseudo$sample_id)
+rowData(se_pseudo)$high.expr_sample <- filterByExpr(se_pseudo, group = se_pseudo$sample_id)
 if (edgeR_cluster=="missing_column") {
     if (edgeR_cluster %in% colnames(colData(se_pseudo))) stop("The historical missing_column setting must refer to an absent column.")
     cat("\nHistorical edgeR compatibility: missing_column is absent; using group=NULL.\n")
 } else if (!edgeR_cluster %in% colnames(colData(se_pseudo))) {
     stop("Requested edgeR cluster column is absent: ",edgeR_cluster)
 }
-rowData(se_pseudo)$high_expr_group_cluster <- filterByExpr(se_pseudo, group = colData(se_pseudo)[[edgeR_cluster]])
+rowData(se_pseudo)$high.expr_annot <- filterByExpr(se_pseudo, group = colData(se_pseudo)[[edgeR_cluster]])
 metadata(se_pseudo)$pseudobulk$edgeR_cluster <- edgeR_cluster
 metadata(se_pseudo)$pseudobulk$edgeR_group_null <- edgeR_cluster=="missing_column"
 
-with(rowData(se_pseudo), table(high_expr_group_sample_id, high_expr_group_cluster))
+with(rowData(se_pseudo), table(high.expr_sample, high.expr_annot))
 
-pseudo_keep.genes = rownames(se_pseudo)[rowData(se_pseudo)$high_expr_group_sample_id & rowData(se_pseudo)$high_expr_group_cluster]
+pseudo_keep.genes = rownames(se_pseudo)[rowData(se_pseudo)$high.expr_sample & rowData(se_pseudo)$high.expr_annot]
 cat("\nGenes to keep from edgeR filtered pseudobulk gene set:", length(pseudo_keep.genes), "\n")
 
 ## The shared rowData filter is resolved before annotation-specific pseudobulking.
-szbd_filter <- rowData(se_pseudo)$high_expr_SZBDMultiseq
+szbd_filter <- rowData(se_pseudo)$SZBD.filtered_genes
 if (!is.logical(szbd_filter) || length(szbd_filter)!=nrow(se_pseudo) || anyNA(szbd_filter)) {
-    stop("rowData must contain a non-missing logical high_expr_SZBDMultiseq filter. Run Stage03 rowData preparation first.")
+    stop("rowData must contain a non-missing logical SZBD.filtered_genes filter. Run Stage03 rowData preparation first.")
 }
 szbd_keep.genes <- rownames(se_pseudo)[szbd_filter]
 cat("Genes eligible from the inherited SZBD control filter:",length(szbd_keep.genes),"\n")

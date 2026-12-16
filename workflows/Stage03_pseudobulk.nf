@@ -1,7 +1,7 @@
 include { SUBSET_STAGE02_SPE } from './modules/Stage03_pseudobulk/00_subset-spe.nf'
 include { CREATE_SZBD_CONTROL_PSEUDOBULK } from './modules/Stage03_pseudobulk/01_create-SZBD-control-pseudobulk.nf'
 include { FILTER_SZBD_CONTROL_GENES } from './modules/Stage03_pseudobulk/02_filter-SZBD-control-genes.nf'
-include { IMPORT_SZBD_GENE_FILTER } from './modules/Stage03_pseudobulk/import-SZBD-gene-filter.nf'
+include { IMPORT_SZBD_GENE_FILTER } from './modules/Stage03_pseudobulk/02_import-SZBD-gene-filter.nf'
 include { UPDATE_PSEUDOBULK_ROWDATA } from './modules/Stage03_pseudobulk/03_update-rowData.nf'
 include { EXPORT_PSEUDOBULK_ROWDATA } from './modules/Stage03_pseudobulk/TMP_export-rowData-GEO-reference.nf'
 include { UPDATE_SZBD_PSEUDOBULK_ROWDATA } from './modules/Stage03_pseudobulk/03_update-SZBD-rowData.nf'
@@ -151,7 +151,7 @@ workflow {
         // Check GEO first; stage the temporary full-rebuild CSV only when available.
         rebuild_csv = file("${launchDir}/processed-data/Stage03_pseudobulk/rowData_pseudobulk.csv",glob:false)
         IMPORT_SZBD_GENE_FILTER(
-            file("${rDir}/06_pseudobulk/import_SZBD-gene-filter.R",checkIfExists:true),
+            file("${rDir}/06_pseudobulk/02_import_SZBD-gene-filter.R",checkIfExists:true),
             r_image, channel.value(tuple(rebuild_csv.isFile() ? rebuild_csv : [],rebuild_csv.toString()))
         )
         resolved_gene_filter = IMPORT_SZBD_GENE_FILTER.out.gene_filter

@@ -16,10 +16,10 @@ if (!is.logical(rowData(spe)$SVG) || anyNA(rowData(spe)$SVG)) {
     stop("Stage02 SPE rowData must contain non-missing logical SVG membership. Rerun the final Stage02 SPE update first.")
 }
 gene_filter <- readRDS(args[[2L]])
-rowData(spe)$high_expr_SZBDMultiseq <- rownames(spe) %in% gene_filter$gene_ids
+rowData(spe)$SZBD.filtered_genes <- rownames(spe) %in% gene_filter$gene_ids
 ## Store filter provenance; gene membership is retained in rowData.
 metadata(spe)$pseudobulk_gene_filter <- gene_filter[setdiff(names(gene_filter),"gene_ids")]
-cat("\nSZBD eligible genes present in the SPE:",sum(rowData(spe)$high_expr_SZBDMultiseq),"\n")
+cat("\nSZBD eligible genes present in the SPE:",sum(rowData(spe)$SZBD.filtered_genes),"\n")
 cat("SZBD eligible genes absent from the SPE:",length(setdiff(gene_filter$gene_ids,rownames(spe))),"\n")
 
 

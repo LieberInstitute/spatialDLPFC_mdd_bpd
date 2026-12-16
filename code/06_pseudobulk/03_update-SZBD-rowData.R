@@ -12,7 +12,7 @@ suppressPackageStartupMessages({
 
 load(args[[1L]])
 gene_filter <- readRDS(args[[2L]])
-rowData(se_pseudo)$high_expr_SZBDMultiseq <- rownames(se_pseudo) %in% gene_filter$gene_ids
+rowData(se_pseudo)$SZBD.filtered_genes <- rownames(se_pseudo) %in% gene_filter$gene_ids
 ## Store filter provenance; gene membership is retained in rowData.
 metadata(se_pseudo)$pseudobulk_gene_filter <- gene_filter[setdiff(names(gene_filter),"gene_ids")]
 

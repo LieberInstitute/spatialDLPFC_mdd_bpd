@@ -12,11 +12,11 @@ suppressPackageStartupMessages({
 # IDENTIFY EXPRESSED GENES IN SZBD CONTROL PSEUDOBULK #
 
 load(args[[1L]])
-rowData(se_pseudo)$high_expr_group_sample_id <- filterByExpr(se_pseudo,group=se_pseudo$sample_id)
-rowData(se_pseudo)$high_expr_group_cluster <- filterByExpr(se_pseudo,group=se_pseudo$seurat_low.res)
-with(rowData(se_pseudo),table(high_expr_group_sample_id,high_expr_group_cluster))
-keep.genes <- rownames(se_pseudo)[rowData(se_pseudo)$high_expr_group_sample_id &
-                                rowData(se_pseudo)$high_expr_group_cluster]
+rowData(se_pseudo)$high.expr_sample <- filterByExpr(se_pseudo,group=se_pseudo$sample_id)
+rowData(se_pseudo)$high.expr_annot <- filterByExpr(se_pseudo,group=se_pseudo$seurat_low.res)
+with(rowData(se_pseudo),table(high.expr_sample,high.expr_annot))
+keep.genes <- rownames(se_pseudo)[rowData(se_pseudo)$high.expr_sample &
+                                rowData(se_pseudo)$high.expr_annot]
 cat("\nGenes passing both SZBD control edgeR filters:",length(keep.genes),"\n")
 
 ## Both annotation modes will supply this gene-ID/provenance object downstream.
