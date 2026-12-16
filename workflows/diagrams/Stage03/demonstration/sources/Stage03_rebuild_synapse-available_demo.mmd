@@ -1,0 +1,91 @@
+%%metro title: Stage03: rebuild with Synapse reference (demonstration)
+%%metro style: nfcore
+%%metro mode: light
+%%metro legend: none
+%%metro line_order: span
+%%metro line: dependencies | Dependencies | #94a3b8
+%%metro line: plot_17 | MBv spatial registration | #94a3b8
+%%metro line: plot_16 | Compare SZBD to spatialDLPFC | #94a3b8
+%%metro line: plot_15 | Enrichment volcano plots | #94a3b8
+%%metro line: plot_12 | Dx / sex annotation proportions | #94a3b8
+%%metro line: plot_11 | Filtered QC / PCA plots | #94a3b8
+%%metro line: plot_9 | Unfiltered QC / PCA plots | #94a3b8
+%%metro line: plot_7 | Per-sample annotation proportions | #94a3b8
+
+graph LR
+    subgraph pipeline [Process dependencies]
+        stage02_mbv_spe_input([Stage02 annotated MBv SPE])
+        create_szbd_control_pseudobulk([SZBD control pseudobulk])
+        filter_szbd_control_genes([SZBD edgeR gene filter])
+        update_szbd_pseudobulk_rowdata([Update SZBD gene metadata])
+        update_pseudobulk_rowdata([Update MBv gene metadata])
+        prepare_pseudobulk([Prepare annotation runs])
+        create_pseudobulk([MBv count aggregation])
+        plot_annotation_proportions_per_sample([Per-sample annotation proportions])
+        normalize_qc_pseudobulk([Normalize, QC and SVG PCA])
+        plot_unfiltered_pseudobulk([Unfiltered QC / PCA plots])
+        filter_normalize_qc_pseudobulk([Filter, renormalize and PCA])
+        plot_filtered_pseudobulk([Filtered QC / PCA plots])
+        plot_annotation_proportions_dx_sex([Dx / sex annotation proportions])
+        marker_gene_enrichment([Fit marker enrichment models])
+        format_marker_enrichment([Format enrichment and top markers])
+        plot_enrichment_volcano([Enrichment volcano plots])
+        plot_enrichment_compare_sn_srt([Compare SZBD to spatialDLPFC])
+        plot_enrichment_spatial_registration([MBv spatial registration])
+        create_szbd_control_pseudobulk -->|dependencies| filter_szbd_control_genes
+        create_szbd_control_pseudobulk -->|dependencies| update_szbd_pseudobulk_rowdata
+        filter_szbd_control_genes -->|dependencies| update_szbd_pseudobulk_rowdata
+        filter_szbd_control_genes -->|dependencies| update_pseudobulk_rowdata
+        update_szbd_pseudobulk_rowdata -->|dependencies| normalize_qc_pseudobulk
+        update_pseudobulk_rowdata -->|dependencies| prepare_pseudobulk
+        prepare_pseudobulk -->|dependencies| create_pseudobulk
+        create_pseudobulk -->|plot_7| plot_annotation_proportions_per_sample
+        create_pseudobulk -->|dependencies| normalize_qc_pseudobulk
+        normalize_qc_pseudobulk -->|plot_9| plot_unfiltered_pseudobulk
+        normalize_qc_pseudobulk -->|dependencies| filter_normalize_qc_pseudobulk
+        filter_normalize_qc_pseudobulk -->|plot_11| plot_filtered_pseudobulk
+        filter_normalize_qc_pseudobulk -->|plot_12| plot_annotation_proportions_dx_sex
+        filter_normalize_qc_pseudobulk -->|dependencies| marker_gene_enrichment
+        filter_normalize_qc_pseudobulk -->|dependencies| format_marker_enrichment
+        marker_gene_enrichment -->|dependencies| format_marker_enrichment
+        format_marker_enrichment -->|plot_15| plot_enrichment_volcano
+        format_marker_enrichment -->|plot_16| plot_enrichment_compare_sn_srt
+        format_marker_enrichment -->|plot_17| plot_enrichment_spatial_registration
+        stage02_mbv_spe_input -->|dependencies| update_pseudobulk_rowdata
+    end
+%%metro process: stage02_mbv_spe_input | ^STAGE02_MBV_SPE_INPUT$
+%% Stage03 station group: stage02_mbv_spe_input | reference | plotting=False
+%%metro process: create_szbd_control_pseudobulk | ^CREATE_SZBD_CONTROL_PSEUDOBULK$
+%% Stage03 station group: create_szbd_control_pseudobulk | reference | plotting=False
+%%metro process: filter_szbd_control_genes | ^FILTER_SZBD_CONTROL_GENES$
+%% Stage03 station group: filter_szbd_control_genes | reference | plotting=False
+%%metro process: update_szbd_pseudobulk_rowdata | ^UPDATE_SZBD_PSEUDOBULK_ROWDATA$
+%% Stage03 station group: update_szbd_pseudobulk_rowdata | reference | plotting=False
+%%metro process: update_pseudobulk_rowdata | ^UPDATE_PSEUDOBULK_ROWDATA$
+%% Stage03 station group: update_pseudobulk_rowdata | reference | plotting=False
+%%metro process: prepare_pseudobulk | ^PREPARE_PSEUDOBULK$
+%% Stage03 station group: prepare_pseudobulk | aggregate | plotting=False
+%%metro process: create_pseudobulk | ^CREATE_PSEUDOBULK$
+%% Stage03 station group: create_pseudobulk | aggregate | plotting=False
+%%metro process: plot_annotation_proportions_per_sample | ^PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE$
+%% Stage03 station group: plot_annotation_proportions_per_sample | aggregate | plotting=True
+%%metro process: normalize_qc_pseudobulk | ^NORMALIZE_QC_PSEUDOBULK$
+%% Stage03 station group: normalize_qc_pseudobulk | normalize | plotting=False
+%%metro process: plot_unfiltered_pseudobulk | ^PLOT_UNFILTERED_PSEUDOBULK$
+%% Stage03 station group: plot_unfiltered_pseudobulk | normalize | plotting=True
+%%metro process: filter_normalize_qc_pseudobulk | ^FILTER_NORMALIZE_QC_PSEUDOBULK$
+%% Stage03 station group: filter_normalize_qc_pseudobulk | normalize | plotting=False
+%%metro process: plot_filtered_pseudobulk | ^PLOT_FILTERED_PSEUDOBULK$
+%% Stage03 station group: plot_filtered_pseudobulk | normalize | plotting=True
+%%metro process: plot_annotation_proportions_dx_sex | ^PLOT_ANNOTATION_PROPORTIONS_DX_SEX$
+%% Stage03 station group: plot_annotation_proportions_dx_sex | normalize | plotting=True
+%%metro process: marker_gene_enrichment | ^MARKER_GENE_ENRICHMENT$
+%% Stage03 station group: marker_gene_enrichment | enrichment | plotting=False
+%%metro process: format_marker_enrichment | ^FORMAT_MARKER_ENRICHMENT$
+%% Stage03 station group: format_marker_enrichment | enrichment | plotting=False
+%%metro process: plot_enrichment_volcano | ^PLOT_ENRICHMENT_VOLCANO$
+%% Stage03 station group: plot_enrichment_volcano | enrichment | plotting=True
+%%metro process: plot_enrichment_compare_sn_srt | ^PLOT_ENRICHMENT_COMPARE_SN_SRT$
+%% Stage03 station group: plot_enrichment_compare_sn_srt | comparison | plotting=True
+%%metro process: plot_enrichment_spatial_registration | ^PLOT_ENRICHMENT_SPATIAL_REGISTRATION$
+%% Stage03 station group: plot_enrichment_spatial_registration | comparison | plotting=True

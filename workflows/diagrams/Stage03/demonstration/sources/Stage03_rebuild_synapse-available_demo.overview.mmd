@@ -1,0 +1,47 @@
+%% Stage03: rebuild with Synapse reference (demonstration) — simplified overview; group order is not every runtime dependency.
+flowchart TB
+    subgraph section0["Resolve the SZBD expression filter"]
+        direction LR
+        s0_0["SZBD pseudobulk<br/>Donor x annotation"]:::reference
+        s0_1["SZBD edgeR filter<br/>Sample AND annotation"]:::reference
+        s0_2["Update gene metadata<br/>MBv SPE + SZBD pseudobulk"]:::reference
+        s0_0 --> s0_1 --> s0_2
+    end
+    subgraph section1["Create annotation-specific pseudobulks"]
+        direction LR
+        s1_0["Prepare MBv annotations<br/>SPE / cluster CSV; select / exclude labels"]:::aggregate
+        s1_1["Aggregate counts<br/>sample_id x annotation; retain nobs"]:::aggregate
+        s1_0 --> s1_1
+    end
+    subgraph section2["Unfiltered normalization and PCA"]
+        direction LR
+        s2_0["Expression filtering, QC, TMM logCPM and SVG PCA<br/>(sample AND annotation) OR SZBD gene set; save the post-PCA RNG state"]:::normalize
+    end
+    subgraph section3["Filter pseudobulk groups and recompute PCA"]
+        direction LR
+        s3_0["Detected-gene filtering, renormalization and SVG PCA<br/>Per-run / label thresholds; restore RNG state; retain the existing gene set"]:::normalize
+    end
+    subgraph section4["Marker enrichment and comparisons"]
+        direction LR
+        s4_0["Fit marker models<br/>Cluster vs rest; shared correlation"]:::enrichment
+        s4_1["Format markers<br/>eBayes, global BH and top markers"]:::enrichment
+        s4_0 --> s4_1
+    end
+    subgraph outputs["Published outputs"]
+        direction LR
+        output0["Raw pseudobulks<br/>Counts + rowData + nobs"]:::final
+        output1["Normalized / filtered<br/>QC, SVG PCs and RNG state"]:::final
+        output2["Marker enrichment<br/>Fits, tables and top genes"]:::final
+        output3["Plots / source notes<br/>QC, markers and registration"]:::final
+    end
+    %% Invisible links align groups; they are not runtime dependencies.
+    section0 ~~~ section1
+    section1 ~~~ section2
+    section2 ~~~ section3
+    section3 ~~~ section4
+    section4 ~~~ outputs
+    classDef reference fill:#ffffff,stroke:#0f766e,stroke-width:2px,color:#0f172a
+    classDef aggregate fill:#ffffff,stroke:#c76a10,stroke-width:2px,color:#0f172a
+    classDef normalize fill:#ffffff,stroke:#2563eb,stroke-width:2px,color:#0f172a
+    classDef enrichment fill:#ffffff,stroke:#7c3aed,stroke-width:2px,color:#0f172a
+    classDef comparison fill:#ffffff,stroke:#475569,stroke-width:2px,color:#0f172a

@@ -63,3 +63,9 @@ Generation logs are under `.nextflow/logs/diagrams/Stage03*.log`. Stage02's gene
 - `generate.sh` and `style_diagrams.py`: generation and styling tools.
 
 [All workflow diagrams](../README.md)
+
+## Demonstration copy
+
+A [separate presentation copy](demonstration/README.md) omits TMP export and
+documents the Domain-CT no-low-UMI run. Its generator, styling helper, sources,
+and SVGs are isolated; the canonical views above remain unchanged.

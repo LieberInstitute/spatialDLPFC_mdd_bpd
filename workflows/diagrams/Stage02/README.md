@@ -46,3 +46,9 @@ The launcher generates the three mode-specific sets above.
 - `generate.sh` and `style_diagrams.py`: generation and styling tools.
 
 [All workflow diagrams](../README.md)
+
+## Demonstration copy
+
+A separate [rebuild/Synapse-available demonstration view](demonstration/README.md)
+groups related processes and omits secondary file dependencies to show the
+analysis paths more clearly. The canonical detailed diagrams remain unchanged.

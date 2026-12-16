@@ -1,0 +1,64 @@
+%%metro title: Stage02: rebuild with Synapse reference (demonstration)
+%%metro style: nfcore
+%%metro mode: light
+%%metro legend: none
+%%metro line_order: definition
+%%metro line: analysis | analysis | #94a3b8
+%%metro line: reference | reference | #0f766e
+%%metro line: plot_validation | plot validation | #94a3b8
+%%metro line: plot_control_plot | plot control plot | #94a3b8
+%%metro line: plot_qc_plots | plot qc plots | #94a3b8
+%%metro line: plot_svg_plots | plot svg plots | #94a3b8
+%%metro line: plot_sp_plots | plot sp plots | #94a3b8
+%%metro line: plot_final_plots | plot final plots | #94a3b8
+
+graph LR
+    subgraph pipeline [Analysis paths - grouped steps]
+        stage01([Stage01 MBv SPE])
+        qc([Spot QC and filter selection])
+        norm([Normalize counts])
+        svg([nnSVG and SVG compilation])
+        precast([Prepare and fit PRECAST])
+        domain_sp([Annotate and smooth Domain-SP])
+        mbv_genes([PRECAST-derived MBv gene filter])
+        synapse([Protected SZBD H5AD])
+        h5ad([Prepare SZBD reference data])
+        control([Process SZBD control reference])
+        mbv_query([Process MBv Seurat query])
+        anchors([Find control-to-MBv anchors])
+        transfer([Transfer labels using PRECAST embeddings])
+        domain_ct([Evaluate and assign Domain-CT])
+        final_spe([Update final MBv SPE])
+        qc_plots([QC plots])
+        svg_plots([SVG diagnostic plots])
+        sp_plots([PRECAST / Domain-SP plots])
+        bipolar([Process bipolar query and transfer labels])
+        validation([Bipolar transfer validation])
+        control_plot([Control UMAP])
+        ct_plots([Domain-CT plots and SP / CT comparisons])
+        final_plots([Final domain spot plots and marker dotplots])
+        stage01 -->|analysis| qc
+        qc -->|analysis| norm
+        norm -->|analysis| svg
+        svg -->|analysis| precast
+        precast -->|analysis| domain_sp
+        precast -->|analysis| mbv_genes
+        synapse -->|reference| h5ad
+        h5ad -->|reference| control
+        mbv_genes -->|analysis| control
+        mbv_genes -->|analysis| mbv_query
+        control -->|analysis| anchors
+        mbv_query -->|analysis| anchors
+        anchors -->|analysis| transfer
+        transfer -->|analysis| domain_ct
+        domain_sp -->|analysis| domain_ct
+        domain_ct -->|analysis| final_spe
+        control -->|analysis| bipolar
+        bipolar -->|plot_validation| validation
+        control -->|plot_control_plot| control_plot
+        qc -->|plot_qc_plots| qc_plots
+        svg -->|plot_svg_plots| svg_plots
+        domain_sp -->|plot_sp_plots| sp_plots
+        domain_ct -->|analysis| ct_plots
+        final_spe -->|plot_final_plots| final_plots
+    end
