@@ -23,11 +23,26 @@ workflow {
     expanded_runs = params.de_runs.collectMany { run ->
         if (!(run.id instanceof String) || !(run.id ==~ /[A-Za-z0-9][A-Za-z0-9-]*/) ||
             !(run.inputs instanceof List) || !run.inputs ||
-            !(run.covariates instanceof List) || !run.covariates ||
-            run.covariates.any { !(it instanceof String) || !it.trim() } ||
-            run.covariates.unique(false).size()!=run.covariates.size() ||
             !(run.get('subset',[:]) instanceof Map)) {
-            error 'Each DE run requires a safe id, inputs list, distinct covariates, and a subset map.'
+            error 'Each DE run requires a safe id, inputs list, and a subset map.'
+        }
+        // A flat covariates list is one analysis; named sets fan out independently.
+        if (run.containsKey('covariates') == run.containsKey('covariate_sets')) {
+            error "Set exactly one of covariates or covariate_sets for ${run.id}."
+        }
+        def named_sets = run.containsKey('covariate_sets')
+        def covariate_sets = named_sets ? run.covariate_sets : [[covariates:run.covariates]]
+        if (!(covariate_sets instanceof List) || !covariate_sets) error "Set a nonempty covariate_sets list for ${run.id}."
+        covariate_sets.each { selection ->
+            if (!(selection instanceof Map) || !(selection.covariates instanceof List) ||
+                selection.covariates.any { !(it instanceof String) || !it.trim() } ||
+                selection.covariates.unique(false).size()!=selection.covariates.size() ||
+                (named_sets && (!(selection.id instanceof String) || !(selection.id ==~ /[A-Za-z0-9][A-Za-z0-9-]*/)))) {
+                error "Covariate sets require a safe id and a list of distinct covariates (which may be empty) for ${run.id}."
+            }
+        }
+        if (named_sets && covariate_sets.collect { it.id }.unique(false).size()!=covariate_sets.size()) {
+            error "Covariate-set IDs must be unique within ${run.id}."
         }
         if (!(run.DE_gene_input in ['edgeR_generated','published'])) {
             error "Set DE_gene_input to edgeR_generated or published for ${run.id}."
@@ -48,10 +63,15 @@ workflow {
             input.annotations.collect { annotation ->
                 def output_prefix = "${run.id}_${input.id}" +
                     (input.annotations.size()>1 ? "_${annotation.replaceAll('[_.]','-')}" : '')
+                // Resolve all requested columns once; the model channel selects subsets later.
+                def preparation_covariates = named_sets
+                    ? covariate_sets.collectMany { it.covariates }.unique(false).sort(false)
+                    : run.covariates
                 def settings = [id:"${run.id}-${input.id}-${annotation.replaceAll('[_.]','-')}",
                                 analysis_id:run.id, input_id:input.id, annotation:annotation, output_prefix:output_prefix,
-                                covariates:run.covariates, subset:run.get('subset',[:]), DE_gene_input:run.DE_gene_input]
-                [settings:settings, pseudobulk_file:input.pseudobulk_file, protected_path:protected_path]
+                                covariates:preparation_covariates, subset:run.get('subset',[:]), DE_gene_input:run.DE_gene_input]
+                [settings:settings, pseudobulk_file:input.pseudobulk_file, protected_path:protected_path,
+                 model_sets:covariate_sets, named_sets:named_sets]
             }
         }
     }
@@ -65,12 +85,35 @@ workflow {
     }
 
 
+    // PREPARE PSEUDOBULK INPUT ACCORDING TO YAML DEFINITIONS
     PREPARE_DE_INPUT(
         file("${launchDir}/code/07_dx-sex_DE/01_prepare-DE-input.R",checkIfExists:true),
         "file://${params.r_apptainer_image}", inputs
     )
 
     prepared_de_inputs = PREPARE_DE_INPUT.out.prepared
+
+    // Reuse each prepared object across covariate options without serializing it again.
+    model_rules = expanded_runs.collectEntries { definition ->
+        [(definition.settings.id): definition.model_sets.collect { selection ->
+            def model_meta = definition.settings + [covariates:selection.covariates]
+            if (definition.named_sets) {
+                model_meta.id = "${definition.settings.id}-${selection.id}"
+                model_meta.covariate_set_id = selection.id
+                model_meta.output_prefix = "${definition.settings.output_prefix}_${selection.id}"
+            }
+            model_meta
+        }]
+    }
+    model_ids = model_rules.values().flatten().collect { it.id }
+    model_prefixes = model_rules.values().flatten().collect { it.output_prefix }
+    if (model_ids.unique(false).size()!=model_ids.size() || model_prefixes.unique(false).size()!=model_prefixes.size()) {
+        error 'DE model IDs and output prefixes must be unique.'
+    }
+    // Future model-fitting processes consume this metadata/file channel.
+    modeling_inputs = prepared_de_inputs.flatMap { run, object, _provenance ->
+        model_rules[run.id].collect { model_meta -> tuple(model_meta,object) }
+    }
 
     publish:
     prepared_pseudobulk = prepared_de_inputs.map { _run, object, _provenance -> object }

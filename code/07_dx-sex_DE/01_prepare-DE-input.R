@@ -8,7 +8,7 @@ suppressPackageStartupMessages({
     library(edgeR)
 })
 run <- fromJSON(args[[2L]],simplifyVector=FALSE)
-covariates <- unlist(run$covariates,use.names=FALSE)
+covariates <- as.character(unlist(run$covariates,use.names=FALSE))
 
 
 # LOAD PSEUDOBULK WITHOUT OVERWRITING RUN SETTINGS #
@@ -153,7 +153,7 @@ cat("\nGenes selected for DE input:", nrow(se_pseudo), "\n")
 
 metadata(se_pseudo)$DE <- list(
     id=run$id, analysis_id=run$analysis_id, input_id=run$input_id, output_prefix=run$output_prefix,
-    annotation=run$annotation, covariates=covariates,
+    annotation=run$annotation, covariate_set_id=run$covariate_set_id, covariates=covariates,
     subset=run$subset, n_before=n_before, n_after=ncol(se_pseudo),
     pseudobulk_file=args[[1L]],
     protected_covariates_file=if (length(args)==3L) args[[3L]] else NA_character_,
@@ -172,7 +172,7 @@ writeLines(c(
     paste0("Pseudobulk observations retained: ",ncol(se_pseudo)," of ",n_before),
     paste0("Protected metadata: ",if (length(args)==3L) args[[3L]] else "not supplied"),
     "Covariate sources:",
-    paste0("  ",provenance$covariate,": ",provenance$source,
+    if (!length(covariates)) "  None (no additional covariates)." else paste0("  ",provenance$covariate,": ",provenance$source,
            ifelse(is.na(provenance$join_key),"",paste0(" (matched by ",provenance$join_key,")"))),
     paste0("DE gene input: ",run$DE_gene_input),
     paste0("Published features source: ",geo_url),
