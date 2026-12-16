@@ -60,7 +60,7 @@ generate_diagram() {
     nextflow -log "$repo_dir/.nextflow/logs/diagrams/${name}.log" \
         run workflows/Stage02_QC-annotation.nf \
         -profile apptainer,stage02 \
-        -params-file nextflow.yaml \
+        -params-file Stage01-02-03.yaml \
         --n_samples 119 \
         --spe_dir "$preview_dir/spe" \
         --annotation_mode "$annotation_mode" \

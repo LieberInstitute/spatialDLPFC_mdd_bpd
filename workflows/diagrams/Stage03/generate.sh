@@ -64,7 +64,7 @@ generate_diagram() {
     nextflow -log "$repo_dir/.nextflow/logs/diagrams/${name}.log" \
         run workflows/Stage03_pseudobulk.nf \
         -profile apptainer,stage03 \
-        -params-file nextflow.yaml \
+        -params-file Stage01-02-03.yaml \
         --n_samples 119 \
         --pseudobulk_spe_dir "$preview_dir/stage02" \
         --annotation_mode "$annotation_mode" \

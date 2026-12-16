@@ -7,7 +7,7 @@ Generate the Stage03 diagrams from the repository root:
 ```
 
 The launcher uses Nextflow `-preview`, temporary placeholder inputs, and the
-shared `nextflow.yaml`. It does not run analysis tasks, submit Slurm jobs, read
+shared `Stage01-02-03.yaml`. It does not run analysis tasks, submit Slurm jobs, read
 protected reference data, or change published analysis outputs. It works locally
 with Nextflow, Python 3, and `nf-metro` on PATH or in the `nf-metro` conda environment.
 

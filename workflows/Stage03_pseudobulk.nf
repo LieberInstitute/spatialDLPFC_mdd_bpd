@@ -19,7 +19,7 @@ include { PLOT_PSEUDOBULK as PLOT_FILTERED_PSEUDOBULK } from './modules/Stage03_
 include { PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE } from './modules/Stage03_pseudobulk/plot-annotation-proportions-per-sample.nf'
 include { PLOT_ANNOTATION_PROPORTIONS_DX_SEX } from './modules/Stage03_pseudobulk/plot-annotation-proportions-dx-sex.nf'
 
-// Shared parameter file: -params-file nextflow.yaml
+// Shared parameter file: -params-file Stage01-02-03.yaml
 // pipeline parameters
 params {
     task_trace_file: String = ''
@@ -177,7 +177,7 @@ workflow {
     }
 
     // Distinct run IDs allow different label selections for the same annotation.
-    if (!params.pseudobulk_runs) error 'Set pseudobulk_runs in nextflow.yaml.'
+    if (!params.pseudobulk_runs) error 'Set pseudobulk_runs in Stage01-02-03.yaml.'
     runs = params.pseudobulk_runs.collect { definition ->
         if (!(definition instanceof Map) || !(definition.id instanceof String) ||
             !(definition.id ==~ /[A-Za-z0-9][A-Za-z0-9-]*/) ||
