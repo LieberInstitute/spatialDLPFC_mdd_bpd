@@ -55,6 +55,28 @@ if (length(keep_labels)) {
 } else if (is.null(annotation_levels)) {
     annotation_levels <- levels(factor(labels))
 }
+if (!is.null(run$exclude)) {
+    exclusion_annotation <- run$exclude$annotation
+    if (!exclusion_annotation %in% colnames(colData(spe))) {
+        if (length(args)!=3L) stop("Exclusion annotation requires the Stage02 cluster CSV: ",exclusion_annotation)
+        clus.df <- read.csv(args[[3L]],row.names=1,check.names=FALSE)
+        stopifnot(exclusion_annotation %in% colnames(clus.df), !anyDuplicated(clus.df$key))
+        spot_index <- match(spe$key,clus.df$key)
+        if (anyNA(spot_index)) stop("SPE spots are missing from the Stage02 cluster CSV.")
+        exclusion_labels <- clus.df[[exclusion_annotation]][spot_index]
+    } else {
+        exclusion_labels <- colData(spe)[[exclusion_annotation]]
+    }
+    normalize_exclusion <- function(x) {
+        x <- gsub("/",".",as.character(x),fixed=TRUE)
+        x[x %in% c("low UMI","lowUMI","low.UMI")] <- "low UMI"
+        x
+    }
+    if (anyNA(exclusion_labels)) stop("Missing exclusion labels for run ",run$id)
+    excluded <- normalize_exclusion(exclusion_labels) %in% normalize_exclusion(unlist(run$exclude$labels))
+    labels[excluded] <- NA
+    cat("\nSpots excluded by",exclusion_annotation,":",sum(excluded),"\n")
+}
 colData(spe)[[annotation]] <- factor(labels,levels=annotation_levels)
 if (all(is.na(colData(spe)[[annotation]]))) stop("No labeled observations remain for run ",run$id)
 print(table(colData(spe)[[annotation]],useNA="ifany"))
@@ -65,6 +87,7 @@ metadata(spe)$pseudobulk <- list(
     keep_labels=keep_labels
 )
 
+if (!is.null(run$exclude)) metadata(spe)$pseudobulk$exclude <- run$exclude
 
 # SAVE A TASK-LOCAL RDS, LEAVING THE UPSTREAM RDS AND HDF5 UNCHANGED #
 

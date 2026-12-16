@@ -188,7 +188,18 @@ workflow {
             keep_labels.unique(false).size() != keep_labels.size()) {
             error "keep_labels must be a list of distinct nonempty labels for run ${definition.id}."
         }
-        [id: definition.id, annotation: definition.annotation, keep_labels: keep_labels]
+        def run = [id: definition.id, annotation: definition.annotation, keep_labels: keep_labels]
+        if (definition.containsKey('exclude')) {
+            def exclusion = definition.exclude
+            if (!(exclusion instanceof Map) || !(exclusion.annotation instanceof String) ||
+                !(exclusion.annotation ==~ /[A-Za-z][A-Za-z0-9_.-]*/) ||
+                !(exclusion.labels instanceof List) || !exclusion.labels ||
+                exclusion.labels.any { !(it instanceof String) || !it.trim() }) {
+                error "Set exclude.annotation and a nonempty exclude.labels list for ${definition.id}."
+            }
+            run.exclude = [annotation: exclusion.annotation, labels: exclusion.labels]
+        }
+        run
     }
     if (runs.collect { it.id }.unique(false).size() != runs.size()) error 'Pseudobulk run IDs must be unique.'
 
@@ -246,7 +257,7 @@ workflow {
     PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE(
         file("${rDir}/06_pseudobulk/plot_annotation-proportions_per-sample.R",checkIfExists:true),
         r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
-        mbv_pseudobulk.filter { meta, object -> meta.annotation in ['domain_sp','domain_ct'] }
+        mbv_pseudobulk.filter { meta, object -> meta.id in ['MBv_domain-sp','MBv_domain-ct'] }
     )
     normalization_inputs = all_pseudobulk
         .map { meta, object -> tuple(meta.id,meta,object) }
@@ -261,7 +272,7 @@ workflow {
     PLOT_UNFILTERED_PSEUDOBULK(
         file("${rDir}/06_pseudobulk/plot_QC-PCA-silhouette.R",checkIfExists:true),
         r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
-        'unfiltered', NORMALIZE_QC_PSEUDOBULK.out.normalized
+        'unfiltered', NORMALIZE_QC_PSEUDOBULK.out.normalized.filter { meta, object -> meta.id != 'MBv_domain-ct-no-lowUMI' }
     )
     filtering_inputs = NORMALIZE_QC_PSEUDOBULK.out.normalized
         .map { meta, object -> tuple(meta.id,meta,object) }
@@ -284,7 +295,7 @@ workflow {
         .filter { meta, object -> meta.source == 'MBv' && meta.annotation == 'domain_sp' }
         .map { meta, object -> tuple('MBv',object) }
     filtered_domain_ct = FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered
-        .filter { meta, object -> meta.source == 'MBv' && meta.annotation == 'domain_ct' }
+        .filter { meta, object -> meta.id == 'MBv_domain-ct' }
         .map { meta, object -> tuple('MBv',object) }
     domain_distribution_inputs = filtered_domain_sp
         .join(filtered_domain_ct,failOnDuplicate:true)
@@ -297,7 +308,7 @@ workflow {
 
     MARKER_GENE_ENRICHMENT(
         file("${rDir}/06_pseudobulk/08_marker-gene_enrichment.R",checkIfExists:true),
-        r_image, FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered
+        r_image, FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered.filter { meta, object -> meta.id != 'MBv_domain-ct-no-lowUMI' }
     )
     // Match each fit list to its filtered pseudobulk, preserving its gene metadata and factor levels.
     enrichment_format_inputs = MARKER_GENE_ENRICHMENT.out.fits

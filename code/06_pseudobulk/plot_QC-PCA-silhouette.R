@@ -24,6 +24,9 @@ set.seed(123)
 
 # LOAD OBJECTS AND PALETTES #
 load(pseudobulk_file)
+if (identical(metadata(se_pseudo)$pseudobulk$id,"domain-ct-no-lowUMI")) {
+    output_prefix <- sub("_domain-ct$","_domain-ct-no-lowUMI",output_prefix)
+}
 stopifnot(all(c(annotation,"nobs","sum","detected","dx","sex") %in% colnames(colData(se_pseudo))))
 #### Dummy code annotation so it can be passed with dplyr
 se_pseudo$annotation = colData(se_pseudo)[[annotation]]

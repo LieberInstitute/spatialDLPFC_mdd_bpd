@@ -35,6 +35,15 @@ pseudobulk_runs:
       enabled: true
       min_detected: 8000
       min_detected_by_annotation: {M.V: 10000}
+  - id: domain-ct-no-lowUMI
+    annotation: domain_ct
+    exclude:
+      annotation: smoothed_k9_n1663_f
+      labels: ["low UMI"]
+    edgeR_cluster: domain_ct
+    filter:
+      enabled: true
+      min_detected: 7000
   - id: smoothed-precast-with-lowUMI
     annotation: smoothed_k9_n1663_f
     keep_labels: [L1, L2, L3.4, L5, L6, WM, "low UMI"]
