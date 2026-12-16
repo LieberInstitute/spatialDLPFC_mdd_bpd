@@ -100,6 +100,8 @@ workflow {
     szbd_pseudobulk_with_filter = channel.empty()
     gene_filter_provenance = channel.empty()
     szbd_annotations = use_szbd_control ? params.szbd_control_pseudobulk_annotations : []
+
+    // If available, build SZBD control pseudobulk
     if (use_szbd_control) {
         if (!params.szbd_control_pseudobulk_annotations ||
             params.szbd_control_pseudobulk_annotations.any { annotation -> !(annotation instanceof String) || !(annotation ==~ /[A-Za-z][A-Za-z0-9_.-]*/) } ||
@@ -203,7 +205,7 @@ workflow {
     }
     if (runs.collect { it.id }.unique(false).size() != runs.size()) error 'Pseudobulk run IDs must be unique.'
 
-    // Downstream settings are kept out of the preparation JSON and aggregation inputs.
+    // Downstream run settings are kept out of the preparation JSON and aggregation inputs.
     parse_filter = { definition, id ->
         if (!(definition instanceof Map) || !(definition.enabled instanceof Boolean)) {
             error "Set filter.enabled to true or false for ${id}."
@@ -248,17 +250,13 @@ workflow {
         r_image, params.n_samples, prepared_inputs
     )
 
-    // All downstream processing fans out over the same metadata/file contract.
+    // Downstream pseudobulk processing fans out over the same metadata/file contract.
     mbv_pseudobulk = CREATE_PSEUDOBULK.out.pseudobulk.map { run, object ->
         tuple([id: "MBv_${run.id}", source: 'MBv', annotation: run.annotation,
                keep_labels: run.keep_labels, unit: 'spot'],object)
     }
+    // If available, incorporate szbd control pseudobulk into all pseudobulk list for normalization
     all_pseudobulk = mbv_pseudobulk.mix(szbd_pseudobulk_with_filter)
-    PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE(
-        file("${rDir}/06_pseudobulk/plot_annotation-proportions_per-sample.R",checkIfExists:true),
-        r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
-        mbv_pseudobulk.filter { meta, object -> meta.id in ['MBv_domain-sp','MBv_domain-ct'] }
-    )
     normalization_inputs = all_pseudobulk
         .map { meta, object -> tuple(meta.id,meta,object) }
         .join(channel.fromList(normalization_rules))
@@ -269,11 +267,7 @@ workflow {
         r_image,
         normalization_inputs
     )
-    PLOT_UNFILTERED_PSEUDOBULK(
-        file("${rDir}/06_pseudobulk/plot_QC-PCA-silhouette.R",checkIfExists:true),
-        r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
-        'unfiltered', NORMALIZE_QC_PSEUDOBULK.out.normalized.filter { meta, object -> meta.id != 'MBv_domain-ct-no-lowUMI' }
-    )
+    // Refer to run definitions to select pseudobulk objects for filtering (excludes smoothed PRECAST with low UMI)
     filtering_inputs = NORMALIZE_QC_PSEUDOBULK.out.normalized
         .map { meta, object -> tuple(meta.id,meta,object) }
         .join(channel.fromList(filtering_rules))
@@ -284,13 +278,26 @@ workflow {
         r_image,
         filtering_inputs
     )
+
+    // PLOTTING PSEUDOBULK: all/any
+    PLOT_UNFILTERED_PSEUDOBULK(
+        file("${rDir}/06_pseudobulk/plot_QC-PCA-silhouette.R",checkIfExists:true),
+        r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
+        'unfiltered', NORMALIZE_QC_PSEUDOBULK.out.normalized
+    )
     PLOT_FILTERED_PSEUDOBULK(
         file("${rDir}/06_pseudobulk/plot_QC-PCA-silhouette.R",checkIfExists:true),
         r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
         'filtered', FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered
     )
 
-    // Pair the two filtered MBv annotations; skip the combined plot if either is absent.
+    // PLOTTING PSEUDOBULK: domain-sp and domain-ct only
+    PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE(
+        file("${rDir}/06_pseudobulk/plot_annotation-proportions_per-sample.R",checkIfExists:true),
+        r_image, file("${launchDir}/plots/colorPalettes.rds",checkIfExists:true),
+        mbv_pseudobulk.filter { meta, object -> meta.id in ['MBv_domain-sp','MBv_domain-ct'] }
+    )
+
     filtered_domain_sp = FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered
         .filter { meta, object -> meta.source == 'MBv' && meta.annotation == 'domain_sp' }
         .map { meta, object -> tuple('MBv',object) }
@@ -306,6 +313,7 @@ workflow {
         domain_distribution_inputs
     )
 
+    // RUN ENRICHMENT MODELS
     MARKER_GENE_ENRICHMENT(
         file("${rDir}/06_pseudobulk/08_marker-gene_enrichment.R",checkIfExists:true),
         r_image, FILTER_NORMALIZE_QC_PSEUDOBULK.out.filtered.filter { meta, object -> meta.id != 'MBv_domain-ct-no-lowUMI' }
@@ -320,6 +328,7 @@ workflow {
         r_image, enrichment_format_inputs
     )
 
+    // PLOTTING ENRICHMENT: volcanoes
     enrichment_plot_inputs = FORMAT_MARKER_ENRICHMENT.out.tables
         .map { meta, t_csv, lf_csv, results_csv -> tuple(meta.id,meta,results_csv) }
         .join(FORMAT_MARKER_ENRICHMENT.out.top_markers.map { meta, object -> tuple(meta.id,object) },failOnDuplicate:true)
@@ -330,6 +339,7 @@ workflow {
         enrichment_plot_inputs
     )
 
+    // PLOTTING ENRICHMENT: registration comparison
     szbd_enrichment_statistics = FORMAT_MARKER_ENRICHMENT.out.tables
         .filter { meta, t_csv, lf_csv, results_csv -> meta.source == 'SZBD_control' && meta.annotation == 'seurat_low.res' }
         .map { meta, t_csv, lf_csv, results_csv -> t_csv }
