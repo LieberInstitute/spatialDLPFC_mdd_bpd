@@ -2,6 +2,7 @@ include { PREPARE_DE_INPUT } from './modules/Stage04_dx-sex-DE/01_prepare-DE-inp
 include { FIT_DE_MODEL } from './modules/Stage04_dx-sex-DE/02_fit-DE-model.nf'
 include { FORMAT_DE_RESULTS } from './modules/Stage04_dx-sex-DE/03_format-DE-results.nf'
 
+include { PLOT_DE_COVARIATE_SENSITIVITY } from './modules/Stage04_dx-sex-DE/plot-DE-results-covariate-sensitivity.nf'
 include { PLOT_DE_PVAL_HISTOGRAM } from './modules/Stage04_dx-sex-DE/plot-DE-results-p-val-histogram.nf'
 include { PLOT_DE_VOLCANO } from './modules/Stage04_dx-sex-DE/plot-DE-results-volcano.nf'
 
@@ -42,9 +43,6 @@ workflow {
     }
     volcano_runs = plot_runs['volcano']
     histogram_runs = plot_runs['p-value-histogram']
-    // Retain the requested selectors while their historical scripts are adapted separately.
-    pending_plots = ['covariate-sensitivity'].findAll { plot_runs[it] }
-    if (pending_plots) log.warn "Plot selections pending Stage04 script integration (not generated): ${pending_plots.join(', ')}."
     ids = params.de_runs.collect { it.id }
     if (ids.unique(false).size()!=ids.size()) error 'DE run IDs must be unique.'
     expanded_runs = params.de_runs.collectMany { run ->
@@ -115,6 +113,14 @@ workflow {
             }
         }
     }
+    // This figure compares every covariate set, input annotation and model type for one analysis.
+    sensitivity_runs = params.de_runs.findAll { 'covariate-sensitivity' in it.get('plots',[]) }
+        .collectEntries { run ->
+            if (!run.containsKey('covariate_sets')) error "covariate-sensitivity plots require covariate_sets for ${run.id}."
+            def expected = expanded_runs.findAll { it.settings.analysis_id == run.id }
+                .collect { it.model_sets.size()*it.model_types.size() }.sum()
+            [(run.id): expected]
+        }
     expanded_ids = expanded_runs.collect { it.settings.id }
     if (expanded_ids.unique(false).size()!=expanded_ids.size()) error 'Expanded DE IDs collide; choose distinct run/input IDs or annotations.'
     output_prefixes = expanded_runs.collect { it.settings.output_prefix }
@@ -211,12 +217,31 @@ workflow {
         "file://${params.r_apptainer_image}", histogram_inputs
     )
 
+    sensitivity_inputs = FORMAT_DE_RESULTS.out.tables
+        .filter { run, _f_csv, _t_csv, _deg_csv -> sensitivity_runs.containsKey(run.analysis_id) }
+        .map { run, _f_csv, _t_csv, deg_csv ->
+            tuple(groupKey(run.analysis_id,sensitivity_runs[run.analysis_id]),run,deg_csv)
+        }
+        .groupTuple()
+        .map { key, runs, deg_csvs ->
+            def tables = (0..<runs.size()).collect { i ->
+                [file:deg_csvs[i].name,annotation:runs[i].annotation,
+                 model_type:runs[i].model_type,covariate_set_id:runs[i].covariate_set_id]
+            }
+            tuple([id:key.groupTarget,tables:tables],deg_csvs)
+        }
+    PLOT_DE_COVARIATE_SENSITIVITY(
+        file("${launchDir}/code/07_dx-sex_DE/plot_DE-results_covariate-sensitivity.R",checkIfExists:true),
+        "file://${params.r_apptainer_image}", sensitivity_inputs
+    )
+
     publish:
     prepared_pseudobulk = prepared_de_inputs.map { _run, object, _provenance -> object }
     covariate_sources = prepared_de_inputs.map { _run, _object, provenance -> provenance }
     de_model_fits = FIT_DE_MODEL.out.fit.map { _run, fit -> fit }
     de_result_tables = FORMAT_DE_RESULTS.out.tables.flatMap { _run, f_csv, t_csv, _deg_csv -> [f_csv,t_csv] }
     deg_tables = FORMAT_DE_RESULTS.out.tables.map { _run, _f_csv, _t_csv, deg_csv -> deg_csv }
+    de_covariate_sensitivity_plots = PLOT_DE_COVARIATE_SENSITIVITY.out.plots.flatMap { _run, similarity_pdf, counts_pdf -> [similarity_pdf,counts_pdf] }
     de_pval_histograms = PLOT_DE_PVAL_HISTOGRAM.out.plots.map { _run, pdf -> pdf }
     de_volcano_plots = PLOT_DE_VOLCANO.out.plots.map { _run, pdf -> pdf }
 }
@@ -227,6 +252,7 @@ output {
     de_model_fits { path { "processed-data/${params.stage_subdir}/fitted-models" } }
     de_result_tables { path { "processed-data/${params.stage_subdir}/DE-results" } }
     deg_tables { path { "processed-data/${params.stage_subdir}/DEG-summary" } }
+    de_covariate_sensitivity_plots { path { "plots/${params.stage_subdir}/covariate-sensitivity" } }
     de_pval_histograms { path { "plots/${params.stage_subdir}/p-value-histogram" } }
     de_volcano_plots { path { "plots/${params.stage_subdir}/volcano" } }
 }

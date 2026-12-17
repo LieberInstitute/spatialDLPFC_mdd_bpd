@@ -18,7 +18,7 @@ expression_summary_prefix: processed-data/Stage02_QC-annotation/summarized-expre
 # DE_gene_input = published: historical gene set; edgeR_generated: derive for this analysis.
 # plots = requested plotting steps; [] disables plots for this run.
 # Available selectors: p-value-histogram, volcano, covariate-sensitivity.
-# Covariate-sensitivity scripts are pending Stage04 integration.
+# covariate-sensitivity compares DEG sets across baseline and PC3-containing models.
 # subset = column: {include: [values], exclude: [values]}; selections intersect across columns
 
 de_runs:
