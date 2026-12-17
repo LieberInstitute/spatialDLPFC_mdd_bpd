@@ -37,7 +37,7 @@ de_runs:
     subset: {}
 
   - id: covariate-sensitivity
-    plots: [covariate-sensitivity]
+    plots: [p-value-histogram, covariate-sensitivity]
     inputs:
       - id: mbv-sp
         pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-sp_norm-filt.Rdata
