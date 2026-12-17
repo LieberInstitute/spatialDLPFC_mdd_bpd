@@ -4,6 +4,12 @@ r_apptainer_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image
 # Each run expands to one independent task per input object / annotation pair.
 # annotations are paired with their own object, not crossed with other objects.
 # covariate_sets share one preparation per input; model tasks fan out afterward.
+
+# Definitions
+# protected_covariates_path = requested file columns override colData after key matching
+# subset = column: {include: [values], exclude: [values]}; selections intersect across columns
+# DE_gene_input = published: historical gene set; edgeR_generated: derive for this analysis.
+
 de_runs:
   - id: historical-reproduction # exact replication of original analysis, including 2 decimal age
     inputs:
@@ -63,12 +69,3 @@ de_runs:
     subset:
       brnum:
         exclude: [Br5666, Br5594, Br5599, Br5448, Br6316, Br6021, Br5993, Br6192, Br5454, Br8073]
-
-# protected_covariates_path = requested file columns override colData after key matching
-# subset = column: {include: [values], exclude: [values]}; selections intersect across columns
-
-# Preparation selects DE genes; normalization and PCA are not recomputed.
-# These initial definitions do not yet select/fill the two limma models.
-
-# DE_gene_input: published = historical gene set; edgeR_generated = derive for this analysis.
-# Gene selection is performed in input preparation after observation subsetting.
