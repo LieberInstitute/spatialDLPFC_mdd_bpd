@@ -17,8 +17,8 @@ results_dir <- args[[2L]]
 # LOAD F-SIGNIFICANT GENES WITH AT LEAST ONE SIGNIFICANT T TEST #
 
 ## Keep the historical display names/order and include the additional PMI model.
-covars = c("none","pc3 only","nspots","chrM_ratio","age","BMI","Smoking","RIN","PMI")
-names(covars) <- c("baseline","pc3-only","nobs","chrM-ratio","age","BMI","smoking","RIN","PMI")
+covars = c("none","pc3 only","nspots","chrM_ratio","age","PMI","BMI","Smoking","RIN")
+names(covars) <- c("baseline","pc3-only","nobs","chrM-ratio","age","PMI","BMI","smoking","RIN")
 annotation_names = c("domain_sp"="domain-SP","domain_ct"="domain-CT")
 model_names = c("whole-tissue","domain-restricted")
 
@@ -73,7 +73,7 @@ dfList <- lapply(model_names,function(model_name) {
 })
 
 df.all = bind_rows(dfList) %>%
-    mutate(group=factor(group,levels=rev(c("all_models","pc3_models","none","pc3_only","age","nspots","BMI","chrM_ratio","Smoking","RIN","PMI"))),
+    mutate(group=factor(group,levels=rev(c("all_models","pc3_models","none","pc3_only","age","nspots","PMI","BMI","chrM_ratio","Smoking","RIN"))),
            annotation=factor(annotation,levels=rev(c("domain-SP","domain-CT"))),
            model=factor(model,levels=c("whole-tissue","domain-restricted")),
            type=factor(type,levels=c("overlaps","unique")))
@@ -87,7 +87,7 @@ p1 <- ggplot(df.all,aes(y=group,x=n_DEGs,fill=annotation))+
     facet_grid(rows=vars(type),cols=vars(model),scales="free_y",space="free")+
     theme_bw()+theme(text=element_text(size=6),legend.position="inside",legend.position.inside=c(.8,.2),
                     legend.key.size=unit(6,"pt"))
-pdf(file=paste0(run$id,"_DE-model_similarity-dissimilarity.pdf"),width=3.5,height=3.5)
+pdf(file=paste0(run$id,"_similarity-dissimilarity.pdf"),width=3.5,height=3.5)
 print(p1)
 dev.off()
 
@@ -105,8 +105,8 @@ p2 <- ggplot(deg.df,aes(x=covar,y=n,fill=annotation))+
     geom_bar(stat="identity",position="dodge")+
     scale_fill_manual(values=c("domain-SP"="black","domain-CT"="grey50"))+
     facet_wrap(vars(model),ncol=1)+
-    theme_bw()+theme(text=element_text(size=6),legend.position="bottom")
-pdf(file=paste0(run$id,"_number-F-sig-t-sig.pdf"),width=3,height=3)
+    theme_bw()+theme(text=element_text(size=6),legend.position="bottom",panel.grid.minor=element_blank())
+pdf(file=paste0(run$id,"_number-DEGs.pdf"),width=3,height=3)
 print(p2)
 dev.off()
 

@@ -9,7 +9,7 @@ process PLOT_DE_COVARIATE_SENSITIVITY {
     tuple val(run), path(deg_tables, stageAs: 'results/*')
 
     output:
-    tuple val(run), path('*_DE-model_similarity-dissimilarity.pdf'), path('*_number-F-sig-t-sig.pdf'), emit: plots
+    tuple val(run), path('*_similarity-dissimilarity.pdf'), path('*_number-DEGs.pdf'), emit: plots
 
     script:
     """
