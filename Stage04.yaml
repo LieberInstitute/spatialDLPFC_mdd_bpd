@@ -2,7 +2,8 @@
 r_apptainer_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image_build_test/apptainer/20261207T151001Z/r-jhpce/mbv-r-jhpce.sif'
 
 # protected_covariates_path = shared metadata CSV containing protected covariate variables and 2 decimal age (historical); requested columns override colData after key matching
-#### set to null or '' to run models using only covariates available in pseudobulk colData
+#### set to null or none or '' to run models using only covariates available in pseudobulk colData
+#### command-line override: --protected_covariates_path none (do not pass an empty CLI argument)
 protected_covariates_path: /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/sample_info/n119_demographics.csv
 
 # Each run expands to one independent task per input object / annotation pair.

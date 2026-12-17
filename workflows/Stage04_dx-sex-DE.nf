@@ -58,6 +58,13 @@ workflow {
         }
         def protected_path = run.containsKey('protected_covariates_path') ? run.protected_covariates_path : params.protected_covariates_path
         if (protected_path != null && !(protected_path instanceof String)) error "Invalid protected_covariates_path for ${run.id}."
+                // CLI empty arguments can become true; use an explicit none/null sentinel.
+        if (protected_path != null && protected_path.trim().toLowerCase() in ['', 'none', 'null']) {
+            protected_path = null
+        }
+        if (protected_path != null && protected_path.toLowerCase() in ['true','false']) {
+            error 'Use --protected_covariates_path none to disable protected metadata.'
+        }
         def input_ids = run.inputs.collect { it.id }
         if (input_ids.unique(false).size()!=input_ids.size()) error "Input IDs must be unique within ${run.id}."
         run.inputs.collectMany { input ->
