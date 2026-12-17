@@ -2,6 +2,7 @@ include { PREPARE_DE_INPUT } from './modules/Stage04_dx-sex-DE/01_prepare-DE-inp
 include { FIT_DE_MODEL } from './modules/Stage04_dx-sex-DE/02_fit-DE-model.nf'
 include { FORMAT_DE_RESULTS } from './modules/Stage04_dx-sex-DE/03_format-DE-results.nf'
 
+include { PLOT_DE_MODEL_COMPARISON } from './modules/Stage04_dx-sex-DE/plot-DE-results-model-correlation.nf'
 include { PLOT_DE_COVARIATE_SENSITIVITY } from './modules/Stage04_dx-sex-DE/plot-DE-results-covariate-sensitivity.nf'
 include { PLOT_DE_PVAL_HISTOGRAM } from './modules/Stage04_dx-sex-DE/plot-DE-results-p-val-histogram.nf'
 include { PLOT_DE_VOLCANO } from './modules/Stage04_dx-sex-DE/plot-DE-results-volcano.nf'
@@ -12,6 +13,7 @@ params {
     r_apptainer_image: String = ''
     protected_covariates_path: String = ''
     expression_summary_prefix: String = 'processed-data/Stage02_QC-annotation/summarized-expression/spe_n119_summarized'
+    de_comparisons: List = []
     de_runs: List
     stage_subdir: String = 'Stage04_dx-sex-DE'
 }
@@ -159,6 +161,42 @@ workflow {
     if (model_ids.unique(false).size()!=model_ids.size() || model_prefixes.unique(false).size()!=model_prefixes.size()) {
         error 'DE model IDs and output prefixes must be unique.'
     }
+    // Resolve comparison endpoints against the existing model channels, without changing their metadata.
+    comparison_ids = params.de_comparisons.collect { it.id }
+    if (comparison_ids.unique(false).size()!=comparison_ids.size()) error 'DE comparison IDs must be unique.'
+    comparison_rules = params.de_comparisons.collectMany { definition ->
+        if (!(definition instanceof Map) || !(definition.id instanceof String) ||
+            !(definition.id ==~ /[A-Za-z0-9][A-Za-z0-9-]*/) ||
+            !(definition.model_types instanceof List) || !definition.model_types ||
+            definition.model_types.any { !(it in ['whole-tissue','domain-restricted']) } ||
+            definition.model_types.unique(false).size()!=definition.model_types.size()) {
+            error 'Each DE comparison needs a safe id and distinct model_types.'
+        }
+        definition.model_types.collect { model_type ->
+            def selected = ['reference','query'].collectEntries { role ->
+                def endpoint = definition[role]
+                if (!(endpoint instanceof Map) || !endpoint.run || !endpoint.input || !endpoint.annotation ||
+                    (endpoint.containsKey('label') && (!(endpoint.label instanceof String) || !endpoint.label.trim()))) {
+                    error "Set run, input and annotation for ${definition.id} / ${role}."
+                }
+                def candidates = model_rules.values().flatten().findAll { model ->
+                    model.analysis_id == endpoint.run && model.input_id == endpoint.input &&
+                    model.annotation == endpoint.annotation && model.model_type == model_type &&
+                    (!endpoint.containsKey('covariate_set_id') || model.get('covariate_set_id') == endpoint.covariate_set_id)
+                }
+                if (candidates.size()!=1) error "Comparison ${definition.id} / ${role} must select exactly one ${model_type} result; add covariate_set_id when needed."
+                [(role): [id:candidates[0].id,annotation:candidates[0].annotation,
+                          label:endpoint.get('label',"${endpoint.run} / ${endpoint.input}")]]
+            }
+            [id:definition.id,model_type:model_type,reference:selected.reference,query:selected.query]
+        }
+    }
+    comparison_lookup = comparison_rules.collectMany { comparison ->
+        ['reference','query'].collect { role ->
+            [model_id:comparison[role].id,role:role,settings:comparison]
+        }
+    }.groupBy { it.model_id }
+
     // Model fitting fans out while retaining shared prepared objects.
     modeling_inputs = prepared_de_inputs.flatMap { run, object, _provenance ->
         model_rules[run.id].collect { model_meta -> tuple(model_meta,object) }
@@ -235,6 +273,24 @@ workflow {
         "file://${params.r_apptainer_image}", sensitivity_inputs
     )
 
+    comparison_inputs = FORMAT_DE_RESULTS.out.tables
+        .flatMap { run, f_csv, t_csv, _deg_csv ->
+            comparison_lookup.get(run.id,[]).collect { selection ->
+                tuple(groupKey("${selection.settings.id}-${selection.settings.model_type}",2),
+                      selection.role,selection.settings,f_csv,t_csv)
+            }
+        }
+        .groupTuple()
+        .map { _key, roles, settings, f_csvs, t_csvs ->
+            def reference = roles.indexOf('reference')
+            def query = roles.indexOf('query')
+            tuple(settings[0],f_csvs[reference],f_csvs[query],t_csvs[reference],t_csvs[query])
+        }
+    PLOT_DE_MODEL_COMPARISON(
+        file("${launchDir}/code/07_dx-sex_DE/plot_DE-results_model-correlation.R",checkIfExists:true),
+        "file://${params.r_apptainer_image}", comparison_inputs
+    )
+
     publish:
     prepared_pseudobulk = prepared_de_inputs.map { _run, object, _provenance -> object }
     covariate_sources = prepared_de_inputs.map { _run, _object, provenance -> provenance }
@@ -242,6 +298,8 @@ workflow {
     de_result_tables = FORMAT_DE_RESULTS.out.tables.flatMap { _run, f_csv, t_csv, _deg_csv -> [f_csv,t_csv] }
     deg_tables = FORMAT_DE_RESULTS.out.tables.map { _run, _f_csv, _t_csv, deg_csv -> deg_csv }
     de_covariate_sensitivity_plots = PLOT_DE_COVARIATE_SENSITIVITY.out.plots.flatMap { _run, similarity_pdf, counts_pdf -> [similarity_pdf,counts_pdf] }
+    de_comparison_plots = PLOT_DE_MODEL_COMPARISON.out.plots.map { _run, pdf, _summary -> pdf }
+    de_comparison_summaries = PLOT_DE_MODEL_COMPARISON.out.plots.map { _run, _pdf, summary -> summary }
     de_pval_histograms = PLOT_DE_PVAL_HISTOGRAM.out.plots.map { _run, pdf -> pdf }
     de_volcano_plots = PLOT_DE_VOLCANO.out.plots.map { _run, pdf -> pdf }
 }
@@ -253,6 +311,8 @@ output {
     de_result_tables { path { "processed-data/${params.stage_subdir}/DE-results" } }
     deg_tables { path { "processed-data/${params.stage_subdir}/DEG-summary" } }
     de_covariate_sensitivity_plots { path { "plots/${params.stage_subdir}/covariate-sensitivity" } }
+    de_comparison_plots { path { "plots/${params.stage_subdir}/model-comparison" } }
+    de_comparison_summaries { path { "processed-data/${params.stage_subdir}/model-comparison" } }
     de_pval_histograms { path { "plots/${params.stage_subdir}/p-value-histogram" } }
     de_volcano_plots { path { "plots/${params.stage_subdir}/volcano" } }
 }

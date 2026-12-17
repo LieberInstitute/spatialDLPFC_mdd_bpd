@@ -83,3 +83,20 @@ de_runs:
     subset:
       brnum:
         exclude: [Br5666, Br5594, Br5599, Br5448, Br6316, Br6021, Br5993, Br6192, Br5454, Br8073]
+
+# Cross-result plots are separate from scientific run definitions and do not affect model caches.
+# Endpoints select a run/input/annotation; add covariate_set_id for a named covariate set.
+# Use [] to disable these comparisons.
+de_comparisons:
+  - id: historical-domain-sp-vs-domain-ct
+    model_types: [whole-tissue, domain-restricted]
+    reference: {run: historical-reproduction, input: mbv-sp, annotation: domain_sp, label: 'PRECAST domains'}
+    query: {run: historical-reproduction, input: mbv-ct, annotation: domain_ct, label: 'Seurat labels'}
+  - id: historical-vs-n109-domain-sp
+    model_types: [whole-tissue, domain-restricted]
+    reference: {run: historical-reproduction, input: mbv-sp, annotation: domain_sp, label: 'Historical domain-SP'}
+    query: {run: n109-sensitivity, input: mbv-sp, annotation: domain_sp, label: 'n109 domain-SP'}
+  - id: historical-vs-n109-domain-ct
+    model_types: [whole-tissue, domain-restricted]
+    reference: {run: historical-reproduction, input: mbv-ct, annotation: domain_ct, label: 'Historical domain-CT'}
+    query: {run: n109-sensitivity, input: mbv-ct, annotation: domain_ct, label: 'n109 domain-CT'}
