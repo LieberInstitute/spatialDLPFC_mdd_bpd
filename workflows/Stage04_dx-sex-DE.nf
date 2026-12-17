@@ -311,8 +311,8 @@ output {
     de_result_tables { path { "processed-data/${params.stage_subdir}/DE-results" } }
     deg_tables { path { "processed-data/${params.stage_subdir}/DEG-summary" } }
     de_covariate_sensitivity_plots { path { "plots/${params.stage_subdir}/covariate-sensitivity" } }
-    de_correlation_plots { path { "plots/${params.stage_subdir}/model-correlation" } }
-    de_correlation_summaries { path { "processed-data/${params.stage_subdir}/model-correlation" } }
+    de_correlation_plots { path { "plots/${params.stage_subdir}/model-comparison" } }
+    de_correlation_summaries { path { "processed-data/${params.stage_subdir}/model-comparison" } }
     de_pval_histograms { path { "plots/${params.stage_subdir}/p-value-histogram" } }
     de_volcano_plots { path { "plots/${params.stage_subdir}/volcano" } }
 }

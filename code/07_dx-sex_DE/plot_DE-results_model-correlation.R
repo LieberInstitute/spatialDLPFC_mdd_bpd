@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
 if (length(args)!=5L) {
-    stop("Usage: Rscript plot_DE-results_model-correlations.R <comparison_json> <reference_F> <query_F> <reference_t> <query_t>")
+    stop("Usage: Rscript plot_DE-results_model-correlation.R <comparison_json> <reference_F> <query_F> <reference_t> <query_t>")
 }
 options(device=function(...) grDevices::pdf(file=NULL,...))
 suppressPackageStartupMessages({
@@ -98,7 +98,7 @@ getLogFC <- function(table,comparison) {
     values
 }
 
-if (run$model_type=="whole-tissue" || matched_domains) {
+if (run$model_type=="whole-tissue") {
     df1 <- bind_rows(lapply(comparisons,function(comparison) {
         ref <- getLogFC(reference.t,comparison)
         query <- getLogFC(query.t,comparison)
@@ -116,28 +116,25 @@ if (run$model_type=="whole-tissue" || matched_domains) {
         labs(x=paste("logFC",reference_label),y=paste("logFC",query_label))+
         theme_bw()+theme(panel.grid.minor=element_blank(),text=element_text(size=8),aspect.ratio=1,
                         strip.background=element_rect(fill="transparent",color=NA))
-    if (run$model_type=="whole-tissue") {
-        facet_labels <- distinct(df1,sex.group,rho)
-        labels <- paste(facet_labels$sex.group,"\nrho=",round(facet_labels$rho,2))
-        names(labels) <- as.character(facet_labels$sex.group)
-        p2 <- p2+facet_wrap(vars(sex.group),ncol=6,labeller=as_labeller(labels))
-    } else {
-        p2 <- p2+facet_grid(rows=vars(annotation),cols=vars(sex.group))+
-            geom_text(data=distinct(df1,annotation,sex.group,rho),
-                      aes(x=-Inf,y=Inf,label=paste0("rho= ",round(rho,2))),inherit.aes=FALSE,hjust=-.05,vjust=1.2,size=2)
-    }
+    facet_labels <- distinct(df1,sex.group,rho)
+    labels <- paste(facet_labels$sex.group,"\nrho=",round(facet_labels$rho,2))
+    names(labels) <- as.character(facet_labels$sex.group)
+    p2 <- p2+facet_wrap(vars(sex.group),ncol=6,labeller=as_labeller(labels))
     fc_limit = if (matched_domains) max(abs(c(df1$logFC_reference,df1$logFC_query)))*1.05 else 3
     if (fc_limit==0) fc_limit = 1
     p2 <- p2+coord_cartesian(xlim=c(-fc_limit,fc_limit),ylim=c(-fc_limit,fc_limit))
-    pdf_height <- if (run$model_type=="whole-tissue") 2.5 else max(2.5,nlevels(df1$annotation)+1)
-    pdf(file=paste0(output_prefix,"_F-stat-logFC_correlation.pdf"),width=6.5,height=pdf_height)
+    pdf(file=paste0(output_prefix,"_F-stat-logFC_correlation.pdf"),width=6.5,height=2.5)
     grid.arrange(p1,p2,ncol=2,widths=c(1.6,6))
     dev.off()
 } else {
-    ## Historical domain-SP versus domain-CT: all pairs of domain-specific logFC vectors.
+    ## All domain-restricted comparisons: all pairs of domain-specific logFC vectors.
     df2 <- bind_rows(lapply(comparisons,function(comparison) {
         ref <- getLogFC(reference.t,comparison)
         query <- getLogFC(query.t,comparison)
+        if (matched_domains) {
+            if (!setequal(colnames(ref),colnames(query))) stop("Matched-annotation comparisons require the same domain labels.")
+            query <- query[,colnames(ref),drop=FALSE]
+        }
         corr.m <- outer(seq_len(ncol(ref)),seq_len(ncol(query)),Vectorize(function(i,j) pearsonCor(ref[,i],query[,j])))
         cor.df <- expand.grid(reference_domain=colnames(ref),query_domain=colnames(query),stringsAsFactors=FALSE)
         cor.df$pearson_r <- as.vector(corr.m)
