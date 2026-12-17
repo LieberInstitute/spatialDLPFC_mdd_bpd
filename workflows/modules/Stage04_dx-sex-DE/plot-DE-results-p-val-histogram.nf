@@ -5,9 +5,9 @@ process PLOT_DE_PVAL_HISTOGRAM {
 
     input:
     path plotting_script
-    path formatting_functions
+    path loading_functions
     val r_image
-    tuple val(run), path(f_tables, stageAs: 'results/*'), path(model_fits, stageAs: 'fits/*')
+    tuple val(run), path(t_tables, stageAs: 'results/*'), path(deg_tables, stageAs: 'results/*')
 
     output:
     tuple val(run), path('*_p-val-histogram.pdf'), emit: plots
@@ -15,6 +15,6 @@ process PLOT_DE_PVAL_HISTOGRAM {
     script:
     """
     export TMPDIR=\$PWD
-    Rscript --vanilla "$plotting_script" "$formatting_functions" "${run.id}" "${run.annotation}" results fits
+    Rscript --vanilla "$plotting_script" "$loading_functions" "${run.id}" "${run.annotation}" results
     """
 }

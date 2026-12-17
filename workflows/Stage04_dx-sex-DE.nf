@@ -195,21 +195,19 @@ workflow {
         "file://${params.r_apptainer_image}", volcano_inputs
     )
 
-    // Overall F tables come from formatting; per-domain tests use the cached fit.
+    // Histograms use the same model pairing and layout as volcanoes, with raw t-test P values.
     histogram_inputs = FORMAT_DE_RESULTS.out.tables
         .filter { run, _f_csv, _t_csv, _deg_csv -> histogram_runs.containsKey(run.analysis_id) }
-        .map { run, f_csv, _t_csv, _deg_csv -> tuple(run.id,run,f_csv) }
-        .combine(FIT_DE_MODEL.out.fit.map { run, fit -> tuple(run.id,fit) },by:0)
-        .map { _id, run, f_csv, fit ->
-            tuple(groupKey(run.output_prefix,histogram_runs[run.analysis_id]),run,f_csv,fit)
+        .map { run, _f_csv, t_csv, deg_csv ->
+            tuple(groupKey(run.output_prefix,histogram_runs[run.analysis_id]),run,t_csv,deg_csv)
         }
         .groupTuple()
-        .map { key, runs, f_csvs, fits ->
-            tuple([id:key.groupTarget,annotation:runs[0].annotation],f_csvs,fits)
+        .map { key, runs, t_csvs, deg_csvs ->
+            tuple([id:key.groupTarget,annotation:runs[0].annotation],t_csvs,deg_csvs)
         }
     PLOT_DE_PVAL_HISTOGRAM(
         file("${launchDir}/code/07_dx-sex_DE/plot_DE-results_p-val-histogram.R",checkIfExists:true),
-        file("${launchDir}/code/07_dx-sex_DE/formatting_functions.R",checkIfExists:true),
+        file("${launchDir}/code/07_dx-sex_DE/load-DEGs_functions.R",checkIfExists:true),
         "file://${params.r_apptainer_image}", histogram_inputs
     )
 

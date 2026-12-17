@@ -1,10 +1,11 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args)!=5L) {
-    stop("Usage: Rscript plot_DE-results_p-val-histogram.R <formatting_functions> <output_prefix> <annotation> <results_dir> <fits_dir>")
+if (length(args)!=4L) {
+    stop("Usage: Rscript plot_DE-results_p-val-histogram.R <load_DEGs_functions> <output_prefix> <annotation> <results_dir>")
 }
+## Prevent an implicit graphics device from creating an empty Rplots.pdf.
 options(device=function(...) grDevices::pdf(file=NULL,...))
+
 suppressPackageStartupMessages({
-    library(limma)
     library(dplyr)
     library(ggplot2)
     library(gridExtra)
@@ -13,82 +14,55 @@ source(args[[1L]],local=TRUE)
 output_prefix <- args[[2L]]
 annotation <- args[[3L]]
 results_dir <- args[[4L]]
-fits_dir <- args[[5L]]
 
 
-# LOAD THE OVERALL F TESTS AND CALCULATE THE PER-DOMAIN F TESTS #
+# LOAD THE MATCHED MODEL RESULTS #
 
-f_files <- list.files(results_dir,pattern="_F-test\\.csv$",full.names=TRUE)
-if (!length(f_files)) stop("No F-test tables found in ",results_dir)
-fList <- lapply(f_files,function(file) read.csv(file,check.names=FALSE))
-names(fList) <- sub("^(whole-tissue|domain-restricted)-model_.*$","\\1",basename(f_files))
-stopifnot(!anyDuplicated(names(fList)),all(names(fList) %in% c("whole-tissue","domain-restricted")))
+t_files <- list.files(results_dir,pattern="_moderated-t-test\\.csv$",full.names=TRUE)
+deg_files <- list.files(results_dir,pattern="_degs-F-test-t-test\\.csv$",full.names=TRUE)
+if (!length(t_files) || !length(deg_files)) stop("No matched DE tables found in ",results_dir)
+deList <- load_DEG_tables(t_files,deg_files,source=annotation)
+de.df = bind_rows(deList)
 
-if ("domain-restricted" %in% names(fList)) {
-    ## Domain names are recorded in the contrast columns of the overall F-test CSV.
-    domain_names <- sub("_F_NTC\\.MDD$","",grep("_F_NTC\\.MDD$",colnames(fList[['domain-restricted']]),value=TRUE))
-    if (!length(domain_names)) stop("No domain contrast columns found in the F-test table.")
-    fit_file <- file.path(fits_dir,paste0("lmFit-voom_domain-restricted-model_",output_prefix,".rda"))
-    results <- readRDS(fit_file)
-    comparisons <- data.frame(
-        sex=rep(c("F","M"),each=3),
-        group=rep(c("NTC.MDD","NTC.BD","MDD.BD"),2),
-        dx_reference=rep(c("NTC","NTC","MDD"),2),
-        dx_comparison=rep(c("MDD","BD","BD"),2)
-    )
-    comparisons <- do.call(rbind,lapply(domain_names,function(x) {
-        tmp <- comparisons
-        tmp$annotation <- x
-        tmp$coef <- paste(x,tmp$sex,tmp$group,sep="_")
-        tmp$reference <- paste0("group",tmp$dx_reference,".",x,".",tmp$sex)
-        tmp$comparison <- paste0("group",tmp$dx_comparison,".",x,".",tmp$sex)
-        tmp
-    }))
-    eb <- eBayes(groupContrasts(results,comparisons),trend=TRUE,robust=TRUE)
-    ## Test the six diagnosis contrasts jointly within each domain, as historically.
-    domain.f <- bind_rows(lapply(domain_names,function(x) {
-        tmp <- topTable(eb,coef=comparisons$coef[comparisons$annotation==x],n=Inf,sort.by="none")
-        tmp$annotation <- x
-        tmp
-    }))
-    domain.f$annotation <- factor(domain.f$annotation,levels=domain_names)
+## Preserve domain order from the formatter and place whole-tissue results first.
+domain_levels = unique(as.character(de.df$annotation[de.df$model_type=="domain-restricted"]))
+de.df$annotation = factor(de.df$annotation,levels=c("all",domain_levels))
+if (any(!is.finite(de.df$P.Value)) || any(de.df$P.Value<0 | de.df$P.Value>1)) {
+    stop("P-value histograms require non-missing raw P values between 0 and 1.")
 }
 
-
-# PLOT RAW F-TEST P VALUES #
+# PLOT RAW MODERATED T-TEST P VALUES #
 
 pvalHistogram <- function(plot.df) {
     ggplot(plot.df,aes(x=P.Value))+
-        geom_histogram(bins=30)+scale_x_continuous(breaks=c(0,.5,1))+
+        geom_histogram(breaks=seq(0,1,length.out=31))+
+        facet_grid(cols=vars(sex.group),rows=vars(annotation),drop=FALSE)+
+        scale_x_continuous(breaks=c(0,.5,1))+
         coord_cartesian(xlim=c(0,1))+
-        labs(x="F test p value")+
-        theme_minimal()+theme(panel.grid.minor=element_blank())
+        labs(x="t test p value")+
+        theme_minimal()+theme(panel.grid.minor=element_blank(),panel.grid.major=element_line(linewidth=.3),
+            text=element_text(size=6),strip.text.y.right=element_text(angle=0),
+            panel.border=element_rect(fill=NA,color="grey"),axis.ticks=element_line(color="grey",linewidth=.3),
+            legend.position="none",plot.margin=margin(0,5.5,0,5.5,"pt"))
 }
 
+## One inch per annotation row and six one-inch comparison columns, as in the template.
 plotList <- list()
-if ("whole-tissue" %in% names(fList)) {
-    plotList[[length(plotList)+1L]] <- pvalHistogram(fList[['whole-tissue']])+
-        labs(subtitle=paste0("Whole-tissue (",annotation,")"),title="~ 0 + dx*sex")
+plot_heights <- numeric()
+if (any(de.df$model_type=="whole-tissue")) {
+    plot.df = filter(de.df,model_type=="whole-tissue")
+    plot.df$annotation = droplevels(plot.df$annotation)
+    plotList[[length(plotList)+1L]] <- pvalHistogram(plot.df)+theme(axis.title.x=element_blank())
+    plot_heights <- c(plot_heights,1)
 }
-if ("domain-restricted" %in% names(fList)) {
-    plotList[[length(plotList)+1L]] <- pvalHistogram(fList[['domain-restricted']])+
-        labs(subtitle=paste0("Domain-restricted (",annotation,")"),title="~ 0 + dx*sex*annotation")
+if (length(domain_levels)) {
+    plot.df = filter(de.df,model_type=="domain-restricted")
+    plot.df$annotation = droplevels(plot.df$annotation)
+    plotList[[length(plotList)+1L]] <- pvalHistogram(plot.df)
+    plot_heights <- c(plot_heights,length(domain_levels))
 }
-
-## Overall tests share the top row; domain-specific tests occupy two columns below.
-top_row <- arrangeGrob(grobs=plotList,ncol=length(plotList))
-if ("domain-restricted" %in% names(fList)) {
-    ph3 <- pvalHistogram(domain.f)+
-        facet_wrap(vars(annotation),ncol=2,scales="free_y")+
-        labs(subtitle=paste0("Domain-restricted (",annotation,")"),title="Within domain: ~ 0 + dx*sex")
-    domain_rows <- ceiling(length(domain_names)/2)
-    plot_grob <- arrangeGrob(top_row,ph3,ncol=1,heights=c(1,domain_rows))
-    pdf_height <- 2.75*(1+domain_rows)
-} else {
-    plot_grob <- top_row
-    pdf_height <- 2.75
-}
-pdf(file=paste0(output_prefix,"_p-val-histogram.pdf"),width=6,height=pdf_height)
+plot_grob <- arrangeGrob(grobs=plotList,ncol=1,heights=plot_heights)
+pdf(file=paste0(output_prefix,"_p-val-histogram.pdf"),width=6,height=sum(plot_heights))
 grid::grid.draw(plot_grob)
 dev.off()
 
