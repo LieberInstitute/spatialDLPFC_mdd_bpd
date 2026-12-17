@@ -63,7 +63,7 @@ f.df = data.frame(gene_id=both.genes,F_reference=reference.f$F,F_query=query.f$F
 f.corr = round(pearsonCor(f.df$F_reference,f.df$F_query),4)
 p1 <- ggplot(f.df,aes(x=F_reference,y=F_query))+
     rasterize(geom_point(size=.1),dpi=300)+
-    labs(title=paste0("rho= ",f.corr),
+    labs(title=paste0("F-statistic\nrho= ",f.corr),
          x=paste(strwrap(reference_label,width=12),collapse="\n"),
          y=paste(strwrap(query_label,width=12),collapse="\n"))+
     scale_x_continuous(n.breaks=3)+scale_y_continuous(n.breaks=3)+
@@ -115,7 +115,7 @@ if (run$model_type=="whole-tissue") {
         rasterize(geom_point(size=.1),dpi=300)+
         labs(x=paste("logFC",reference_label),y=paste("logFC",query_label))+
         theme_bw()+theme(panel.grid.minor=element_blank(),text=element_text(size=8),aspect.ratio=1,
-                        strip.background=element_rect(fill="transparent",color=NA))
+                         strip.background=element_rect(fill="transparent",color=NA))
     facet_labels <- distinct(df1,sex.group,rho)
     labels <- paste(facet_labels$sex.group,"\nrho=",round(facet_labels$rho,2))
     names(labels) <- as.character(facet_labels$sex.group)
@@ -150,7 +150,8 @@ if (run$model_type=="whole-tissue") {
         facet_wrap(vars(sex.group),ncol=6)+
         labs(x=paste("logFC",reference_label),y=paste("logFC",query_label),title="Domain-restricted logFC correlations")+
         theme_minimal()+theme(aspect.ratio=1,panel.grid=element_blank(),text=element_text(size=8),
-            plot.title=element_text(hjust=.5),axis.ticks=element_line(color="grey50",linewidth=.3),axis.text.y=element_text(color="black"))
+            axis.text.x=element_text(angle=90,hjust=1,vjust=.5),
+            plot.title=element_text(hjust=.5),axis.ticks=element_line(color="grey50",linewidth=.3))
     pdf(file=paste0(output_prefix,"_F-stat-logFC_correlation.pdf"),width=6.5,height=2.5)
     grid.arrange(p1,p4+theme(legend.position="none"),ncol=2,widths=c(1.6,6))
     grid.arrange(p1,p4,ncol=2,widths=c(1.6,6))
