@@ -27,8 +27,8 @@ if (length(missing_columns)) {
 }
 
 ids1 <- colData(spe)[,c("sample_id"),drop=FALSE]
-ids2 <- colData(spe)[,c("sample_id","domain_sp"),drop=FALSE]
-ids3 <- colData(spe)[,c("sample_id","domain_ct"),drop=FALSE]
+ids2 <- colData(spe)[,c("domain_sp"),drop=FALSE]
+ids3 <- colData(spe)[,c("domain_ct"),drop=FALSE]
 
 ## Convert to SingleCellExperiment for simpler pseudobulk aggregation.
 sce <- SingleCellExperiment(assays=list(logcounts=logcounts(spe)),
@@ -79,7 +79,7 @@ se_summ <- aggregateSCE(sce, ids2)
 cat("\nTotal spots aggregated:", sum(se_summ$nobs),"\n")
 print(dim(se_summ))
 print(colSums(!is.na(colData(se_summ))))
-save(se_summ,file=paste0(output_prefix,"summarized_sample-domain-sp.Rdata"))
+save(se_summ,file=paste0(output_prefix,"summarized_domain-sp.Rdata"))
 
 cat("\n\n")
 cat(format(Sys.time()),"Aggregate logcounts by:", paste(colnames(ids3), collapse=", "),"\n")
@@ -87,7 +87,7 @@ se_summ <- aggregateSCE(sce, ids3)
 cat("\nTotal spots aggregated:", sum(se_summ$nobs),"\n")
 print(dim(se_summ))
 print(colSums(!is.na(colData(se_summ))))
-save(se_summ,file=paste0(output_prefix,"summarized_sample-domain-ct.Rdata"))
+save(se_summ,file=paste0(output_prefix,"summarized_domain-ct.Rdata"))
 
 cat("\nReproducibility information:\n\n")
 print(sessioninfo::session_info(info = c("platform", "packages", "external")))

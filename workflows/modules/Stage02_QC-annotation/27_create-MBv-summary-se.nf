@@ -10,8 +10,8 @@ process CREATE_MBV_SUMMARY_SE {
 
     output:
     path "spe_n${n_samples}_summarized_sample.Rdata", emit: sample
-    path "spe_n${n_samples}_summarized_sample-domain-sp.Rdata", emit: domain_sp
-    path "spe_n${n_samples}_summarized_sample-domain-ct.Rdata", emit: domain_ct
+    path "spe_n${n_samples}_summarized_domain-sp.Rdata", emit: domain_sp
+    path "spe_n${n_samples}_summarized_domain-ct.Rdata", emit: domain_ct
 
     script:
     """

@@ -69,9 +69,9 @@ metadata_columns <- intersect(c("individualID","dx","sex","age","batch","Cohort"
 
 ## Setup ids for different aggregation schema
 ids1 <- S4Vectors::DataFrame(cdata[,c("sample_id"),drop=FALSE])
-ids2 <- S4Vectors::DataFrame(cdata[,c("sample_id","seurat_low.res"),drop=FALSE])
-ids3 <- S4Vectors::DataFrame(cdata[,c("sample_id","azimuth_broad"),drop=FALSE])
-ids4 <- S4Vectors::DataFrame(cdata[,c("sample_id","azimuth_super.broad"),drop=FALSE])
+ids2 <- S4Vectors::DataFrame(cdata[,c("seurat_low.res"),drop=FALSE])
+ids3 <- S4Vectors::DataFrame(cdata[,c("azimuth_broad"),drop=FALSE])
+ids4 <- S4Vectors::DataFrame(cdata[,c("azimuth_super.broad"),drop=FALSE])
 
 sce <- SingleCellExperiment(assays=list(counts=mtx),rowData=fdata,
     colData=cdata[,metadata_columns,drop=FALSE])
@@ -125,21 +125,21 @@ se_summ <- aggregateSCE(sce, ids2)
 cat("\nTotal nuclei aggregated:", sum(se_summ$nobs),"\n")
 print(dim(se_summ))
 print(colSums(!is.na(colData(se_summ))))
-save(se_summ,file="sce_SZBD-control_summarized_sample-seurat-low-res.Rdata")
+save(se_summ,file="sce_SZBD-control_summarized_seurat-low-res.Rdata")
 
 cat(format(Sys.time()),"Aggregate logcounts by:", paste(colnames(ids3), collapse=", "),"\n")
 se_summ <- aggregateSCE(sce, ids3)
 cat("\nTotal nuclei aggregated:", sum(se_summ$nobs),"\n")
 print(dim(se_summ))
 print(colSums(!is.na(colData(se_summ))))
-save(se_summ,file="sce_SZBD-control_summarized_sample-azimuth-broad.Rdata")
+save(se_summ,file="sce_SZBD-control_summarized_azimuth-broad.Rdata")
 
 cat(format(Sys.time()),"Aggregate logcounts by:", paste(colnames(ids4), collapse=", "),"\n")
 se_summ <- aggregateSCE(sce, ids4)
 cat("\nTotal nuclei aggregated:", sum(se_summ$nobs),"\n")
 print(dim(se_summ))
 print(colSums(!is.na(colData(se_summ))))
-save(se_summ,file="sce_SZBD-control_summarized_sample-azimuth-super-broad.Rdata")
+save(se_summ,file="sce_SZBD-control_summarized_azimuth-super-broad.Rdata")
 
 cat("\nReproducibility information:\n\n")
 print(sessioninfo::session_info(info = c("platform", "packages", "external")))

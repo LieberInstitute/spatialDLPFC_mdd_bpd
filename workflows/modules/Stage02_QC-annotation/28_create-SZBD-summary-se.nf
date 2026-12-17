@@ -10,9 +10,9 @@ process CREATE_SZBD_SUMMARY_SE {
 
     output:
     path 'sce_SZBD-control_summarized_sample.Rdata', emit: sample
-    path 'sce_SZBD-control_summarized_sample-seurat-low-res.Rdata', emit: seurat_low_res
-    path 'sce_SZBD-control_summarized_sample-azimuth-broad.Rdata', emit: azimuth_broad
-    path 'sce_SZBD-control_summarized_sample-azimuth-super-broad.Rdata', emit: azimuth_super_broad
+    path 'sce_SZBD-control_summarized_seurat-low-res.Rdata', emit: seurat_low_res
+    path 'sce_SZBD-control_summarized_azimuth-broad.Rdata', emit: azimuth_broad
+    path 'sce_SZBD-control_summarized_azimuth-super-broad.Rdata', emit: azimuth_super_broad
 
     script:
     """

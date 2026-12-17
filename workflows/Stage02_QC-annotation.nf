@@ -26,8 +26,8 @@ include { TRANSFER_MBV } from './modules/Stage02_QC-annotation/23_MBv-label-tran
 include { EVALUATE_MBV_TRANSFER } from './modules/Stage02_QC-annotation/24_MBv-evaluate-label-transfer.nf'
 include { IMPORT_PUBLISHED_ANNOTATIONS } from './modules/Stage02_QC-annotation/25_import-published-annotations.nf'
 include { UPDATE_DOMAIN_LABELS } from './modules/Stage02_QC-annotation/26_update-domain-labels.nf'
-include { CREATE_MBV_SUMMARY_SE } from './modules/Stage02_QC-annotation/27_create-per-sample-summary-se.nf'
-include { CREATE_SZBD_SUMMARY_SE } from './modules/Stage02_QC-annotation/28_create-SZBD-per-sample-summary-se.nf'
+include { CREATE_MBV_SUMMARY_SE } from './modules/Stage02_QC-annotation/27_create-MBv-summary-se.nf'
+include { CREATE_SZBD_SUMMARY_SE } from './modules/Stage02_QC-annotation/28_create-SZBD-summary-se.nf'
 
 // Independent plot-only processes.
 include { PLOT_PRECAST_ANNOTATION } from './modules/Stage02_QC-annotation/plot_PRECAST_annotation.nf'
@@ -368,7 +368,7 @@ workflow {
             szbd_metadata = TRANSFER_SZBD_BIPOLAR.out.metadata_csvs
             // Summarize QC-filtered control RNA with the completed control labels.
             CREATE_SZBD_SUMMARY_SE(
-                file("${rDir}/05_clustering/03_create_SZBD-per-sample_summary-se.R",checkIfExists:true),
+                file("${rDir}/05_clustering/03_create_SZBD_summary-se.R",checkIfExists:true),
                 r_image, PROCESS_SZBD_H5AD.out.control, TRANSFER_SZBD_BIPOLAR.out.metadata_csvs
             )
             szbd_summary_out = CREATE_SZBD_SUMMARY_SE.out.sample
@@ -459,7 +459,7 @@ workflow {
 
     // Expression summaries use the final normalized and domain-annotated SPE in every mode.
     CREATE_MBV_SUMMARY_SE(
-        file("${rDir}/05_clustering/03_create_per-sample_summary-se.R",checkIfExists:true),
+        file("${rDir}/05_clustering/03_create_MBv_summary-se.R",checkIfExists:true),
         r_image, params.n_samples, UPDATE_DOMAIN_LABELS.out.spe_files
     )
     mbv_summary_out = CREATE_MBV_SUMMARY_SE.out.sample
