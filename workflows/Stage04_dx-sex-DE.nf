@@ -2,6 +2,7 @@ include { PREPARE_DE_INPUT } from './modules/Stage04_dx-sex-DE/01_prepare-DE-inp
 include { FIT_DE_MODEL } from './modules/Stage04_dx-sex-DE/02_fit-DE-model.nf'
 include { FORMAT_DE_RESULTS } from './modules/Stage04_dx-sex-DE/03_format-DE-results.nf'
 
+include { PLOT_DE_MODEL_OVERLAP } from './modules/Stage04_dx-sex-DE/plot-DE-results-model-overlap.nf'
 include { PLOT_DE_MODEL_CORRELATION } from './modules/Stage04_dx-sex-DE/plot-DE-results-model-correlation.nf'
 include { PLOT_DE_COVARIATE_SENSITIVITY } from './modules/Stage04_dx-sex-DE/plot-DE-results-covariate-sensitivity.nf'
 include { PLOT_DE_PVAL_HISTOGRAM } from './modules/Stage04_dx-sex-DE/plot-DE-results-p-val-histogram.nf'
@@ -13,6 +14,7 @@ params {
     r_apptainer_image: String = ''
     protected_covariates_path: String = ''
     expression_summary_prefix: String = 'processed-data/Stage02_QC-annotation/summarized-expression/spe_n119_summarized'
+    color_palettes_file: String = 'plots/colorPalettes.rds'
     de_comparisons: List = []
     de_runs: List
     stage_subdir: String = 'Stage04_dx-sex-DE'
@@ -29,7 +31,7 @@ workflow {
     // parse run ids and definitions
     if (!params.de_runs) error 'Set de_runs in Stage04.yaml.'
     // Plot selection stays outside preparation/model metadata to preserve their caches.
-    plot_types = ['p-value-histogram','volcano','covariate-sensitivity']
+    plot_types = ['p-value-histogram','volcano','covariate-sensitivity','model-overlap']
     params.de_runs.each { run ->
         def plots = run.get('plots',[])
         if (!(plots instanceof List) || plots.any { !(it in plot_types) } ||
@@ -45,6 +47,12 @@ workflow {
     }
     volcano_runs = plot_runs['volcano']
     histogram_runs = plot_runs['p-value-histogram']
+    overlap_runs = params.de_runs.findAll { 'model-overlap' in it.get('plots',[]) }.collectEntries { run ->
+        if (!(run.get('model_types',['whole-tissue']).containsAll(['whole-tissue','domain-restricted']))) {
+            error "model-overlap requires whole-tissue and domain-restricted model_types for ${run.id}."
+        }
+        [(run.id): true]
+    }
     ids = params.de_runs.collect { it.id }
     if (ids.unique(false).size()!=ids.size()) error 'DE run IDs must be unique.'
     expanded_runs = params.de_runs.collectMany { run ->
@@ -298,6 +306,22 @@ workflow {
         "file://${params.r_apptainer_image}", comparison_inputs
     )
 
+    // Pair only the compact DEG summaries, in fixed whole-tissue/domain-restricted order.
+    model_overlap_inputs = FORMAT_DE_RESULTS.out.tables
+        .filter { run, _f_csv, _t_csv, _deg_csv -> overlap_runs.containsKey(run.analysis_id) }
+        .map { run, _f_csv, _t_csv, deg_csv -> tuple(groupKey(run.output_prefix,2),run,deg_csv) }
+        .groupTuple()
+        .map { key, runs, deg_csvs ->
+            def whole = runs.findIndexOf { it.model_type == 'whole-tissue' }
+            def domain = runs.findIndexOf { it.model_type == 'domain-restricted' }
+            tuple([id:key.groupTarget,annotation:runs[whole].annotation],deg_csvs[whole],deg_csvs[domain])
+        }
+    PLOT_DE_MODEL_OVERLAP(
+        file("${launchDir}/code/07_dx-sex_DE/plot_DE-results_model-overlap.R",checkIfExists:true),
+        overlap_runs ? file(params.color_palettes_file,checkIfExists:true,glob:false) : [],
+        "file://${params.r_apptainer_image}", model_overlap_inputs
+    )
+
     publish:
     prepared_pseudobulk = prepared_de_inputs.map { _run, object, _provenance -> object }
     covariate_sources = prepared_de_inputs.map { _run, _object, provenance -> provenance }
@@ -307,6 +331,8 @@ workflow {
     de_pval_histograms = PLOT_DE_PVAL_HISTOGRAM.out.plots.map { _run, pdf -> pdf }
     de_volcano_plots = PLOT_DE_VOLCANO.out.plots.map { _run, pdf -> pdf }
     de_covariate_sensitivity_plots = PLOT_DE_COVARIATE_SENSITIVITY.out.plots.flatMap { _run, similarity_pdf, counts_pdf -> [similarity_pdf,counts_pdf] }
+    de_model_overlap_plots = PLOT_DE_MODEL_OVERLAP.out.plots.map { _run, pdf, _summary -> pdf }
+    de_model_overlap_summaries = PLOT_DE_MODEL_OVERLAP.out.plots.map { _run, _pdf, summary -> summary }
     de_correlation_plots = PLOT_DE_MODEL_CORRELATION.out.plots.map { _run, pdf, _summary -> pdf }
     de_correlation_summaries = PLOT_DE_MODEL_CORRELATION.out.plots.map { _run, _pdf, summary -> summary }
 }
@@ -320,6 +346,8 @@ output {
     de_pval_histograms { path { "plots/${params.stage_subdir}/p-value-histogram" } }
     de_volcano_plots { path { "plots/${params.stage_subdir}/volcano" } }
     de_covariate_sensitivity_plots { path { "plots/${params.stage_subdir}/covariate-sensitivity" } }
+    de_model_overlap_plots { path { "plots/${params.stage_subdir}/model-comparison" } }
+    de_model_overlap_summaries { path { "processed-data/${params.stage_subdir}/model-comparison" } }
     de_correlation_plots { path { "plots/${params.stage_subdir}/model-comparison" } }
     de_correlation_summaries { path { "processed-data/${params.stage_subdir}/model-comparison" } }
 }

@@ -9,6 +9,8 @@ protected_covariates_path: /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100
 # Stage02 expression summaries; append _sample.Rdata or _<annotation>.Rdata.
 expression_summary_prefix: processed-data/Stage02_QC-annotation/summarized-expression/spe_n119_summarized
 
+color_palettes_file: plots/colorPalettes.rds
+
 # Each run expands to one independent task per input object / annotation pair.
 # annotations are paired with their own object, not crossed with other objects.
 # covariate_sets share one preparation per input; model tasks fan out afterward.
@@ -17,13 +19,14 @@ expression_summary_prefix: processed-data/Stage02_QC-annotation/summarized-expre
 # model_types = one or both limma models; fitting fans out after preparation.
 # DE_gene_input = published: historical gene set; edgeR_generated: derive for this analysis.
 # plots = requested plotting steps; [] disables plots for this run.
-# Available selectors: p-value-histogram, volcano, covariate-sensitivity.
+# Available selectors: p-value-histogram, volcano, covariate-sensitivity, model-overlap.
+# model-overlap compares whole-tissue and domain-restricted DEG summaries within each input.
 # covariate-sensitivity compares DEG sets across baseline and PC3-containing models.
 # subset = column: {include: [values], exclude: [values]}; selections intersect across columns
 
 de_runs:
   - id: historical-reproduction # exact replication of original analysis, including 2 decimal age
-    plots: [p-value-histogram, volcano]
+    plots: [p-value-histogram, volcano, model-overlap]
     inputs:
       - id: mbv-sp
         pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-sp_norm-filt.Rdata
