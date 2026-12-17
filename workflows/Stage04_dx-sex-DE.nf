@@ -231,7 +231,10 @@ workflow {
         }
         .groupTuple()
         .map { key, runs, t_csvs, deg_csvs ->
-            tuple([id:key.groupTarget,annotation:runs[0].annotation],t_csvs,deg_csvs)
+            // Sort paired inputs by model/run ID so arrival order cannot change the task hash.
+            def order = (0..<runs.size()).toList().sort { i -> runs[i].id }
+            tuple([id:key.groupTarget,annotation:runs[order[0]].annotation],
+                  order.collect { t_csvs[it] },order.collect { deg_csvs[it] })
         }
     PLOT_DE_VOLCANO(
         file("${launchDir}/code/07_dx-sex_DE/plot_DE-results_volcano.R",checkIfExists:true),
@@ -247,7 +250,10 @@ workflow {
         }
         .groupTuple()
         .map { key, runs, t_csvs, deg_csvs ->
-            tuple([id:key.groupTarget,annotation:runs[0].annotation],t_csvs,deg_csvs)
+            // Sort paired inputs by model/run ID so arrival order cannot change the task hash.
+            def order = (0..<runs.size()).toList().sort { i -> runs[i].id }
+            tuple([id:key.groupTarget,annotation:runs[order[0]].annotation],
+                  order.collect { t_csvs[it] },order.collect { deg_csvs[it] })
         }
     PLOT_DE_PVAL_HISTOGRAM(
         file("${launchDir}/code/07_dx-sex_DE/plot_DE-results_p-val-histogram.R",checkIfExists:true),
@@ -262,11 +268,12 @@ workflow {
         }
         .groupTuple()
         .map { key, runs, deg_csvs ->
-            def tables = (0..<runs.size()).collect { i ->
+            def order = (0..<runs.size()).toList().sort { i -> runs[i].id }
+            def tables = order.collect { i ->
                 [file:deg_csvs[i].name,annotation:runs[i].annotation,
                  model_type:runs[i].model_type,covariate_set_id:runs[i].covariate_set_id]
             }
-            tuple([id:key.groupTarget,tables:tables],deg_csvs)
+            tuple([id:key.groupTarget,tables:tables],order.collect { deg_csvs[it] })
         }
     PLOT_DE_COVARIATE_SENSITIVITY(
         file("${launchDir}/code/07_dx-sex_DE/plot_DE-results_covariate-sensitivity.R",checkIfExists:true),
@@ -297,11 +304,11 @@ workflow {
     de_model_fits = FIT_DE_MODEL.out.fit.map { _run, fit -> fit }
     de_result_tables = FORMAT_DE_RESULTS.out.tables.flatMap { _run, f_csv, t_csv, _deg_csv -> [f_csv,t_csv] }
     deg_tables = FORMAT_DE_RESULTS.out.tables.map { _run, _f_csv, _t_csv, deg_csv -> deg_csv }
+    de_pval_histograms = PLOT_DE_PVAL_HISTOGRAM.out.plots.map { _run, pdf -> pdf }
+    de_volcano_plots = PLOT_DE_VOLCANO.out.plots.map { _run, pdf -> pdf }
     de_covariate_sensitivity_plots = PLOT_DE_COVARIATE_SENSITIVITY.out.plots.flatMap { _run, similarity_pdf, counts_pdf -> [similarity_pdf,counts_pdf] }
     de_correlation_plots = PLOT_DE_MODEL_CORRELATION.out.plots.map { _run, pdf, _summary -> pdf }
     de_correlation_summaries = PLOT_DE_MODEL_CORRELATION.out.plots.map { _run, _pdf, summary -> summary }
-    de_pval_histograms = PLOT_DE_PVAL_HISTOGRAM.out.plots.map { _run, pdf -> pdf }
-    de_volcano_plots = PLOT_DE_VOLCANO.out.plots.map { _run, pdf -> pdf }
 }
 
 output {
@@ -310,9 +317,9 @@ output {
     de_model_fits { path { "processed-data/${params.stage_subdir}/fitted-models" } }
     de_result_tables { path { "processed-data/${params.stage_subdir}/DE-results" } }
     deg_tables { path { "processed-data/${params.stage_subdir}/DEG-summary" } }
+    de_pval_histograms { path { "plots/${params.stage_subdir}/p-value-histogram" } }
+    de_volcano_plots { path { "plots/${params.stage_subdir}/volcano" } }
     de_covariate_sensitivity_plots { path { "plots/${params.stage_subdir}/covariate-sensitivity" } }
     de_correlation_plots { path { "plots/${params.stage_subdir}/model-comparison" } }
     de_correlation_summaries { path { "processed-data/${params.stage_subdir}/model-comparison" } }
-    de_pval_histograms { path { "plots/${params.stage_subdir}/p-value-histogram" } }
-    de_volcano_plots { path { "plots/${params.stage_subdir}/volcano" } }
 }
