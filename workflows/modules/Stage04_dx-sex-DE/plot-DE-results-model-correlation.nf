@@ -9,7 +9,7 @@ process PLOT_DE_MODEL_CORRELATION {
     tuple val(run), path(reference_f, stageAs: 'reference/*'), path(query_f, stageAs: 'query/*'), path(reference_t, stageAs: 'reference/*'), path(query_t, stageAs: 'query/*')
 
     output:
-    tuple val(run), path('*_F-stat-logFC_correlation.pdf'), path('*_overlap-summary.txt'), emit: plots
+    tuple val(run), path('*_F-stat-t_correlation.pdf'), path('*_overlap-summary.txt'), emit: plots
 
     script:
     """

@@ -80,10 +80,10 @@ if (f_limit==0) f_limit = 1
 p1 <- p1+coord_cartesian(xlim=c(0,f_limit),ylim=c(0,f_limit))
 
 
-# MATCH LOGFCS BY GENE ID, SEX/DIAGNOSIS CONTRAST AND DOMAIN LABEL #
+# MATCH MODERATED T STATISTICS BY GENE ID, SEX/DIAGNOSIS CONTRAST AND DOMAIN LABEL #
 
-getLogFC <- function(table,comparison) {
-    stopifnot(all(c("gene_id","sex","group","logFC") %in% colnames(table)))
+getT <- function(table,comparison) {
+    stopifnot(all(c("gene_id","sex","group","t") %in% colnames(table)))
     if (run$model_type=="whole-tissue") table$annotation = "all"
     stopifnot("annotation" %in% colnames(table))
     table <- table[paste(table$sex,table$group,sep="_")==comparison,,drop=FALSE]
@@ -92,7 +92,7 @@ getLogFC <- function(table,comparison) {
     values <- vapply(domains,function(domain) {
         tmp <- table[table$annotation==domain,,drop=FALSE]
         if (anyDuplicated(tmp$gene_id) || !all(both.genes %in% tmp$gene_id)) stop("Missing or duplicated gene/contrast/domain keys.")
-        tmp$logFC[match(both.genes,tmp$gene_id)]
+        tmp$t[match(both.genes,tmp$gene_id)]
     },numeric(length(both.genes)))
     colnames(values) <- domains
     values
@@ -100,37 +100,37 @@ getLogFC <- function(table,comparison) {
 
 if (run$model_type=="whole-tissue") {
     df1 <- bind_rows(lapply(comparisons,function(comparison) {
-        ref <- getLogFC(reference.t,comparison)
-        query <- getLogFC(query.t,comparison)
+        ref <- getT(reference.t,comparison)
+        query <- getT(query.t,comparison)
         if (!setequal(colnames(ref),colnames(query))) stop("Matched-annotation comparisons require the same domain labels.")
         bind_rows(lapply(colnames(ref),function(domain) {
             data.frame(gene_id=both.genes,sex.group=comparison,annotation=domain,
-                       logFC_reference=ref[,domain],logFC_query=query[,domain],
+                       t_reference=ref[,domain],t_query=query[,domain],
                        rho=round(pearsonCor(ref[,domain],query[,domain]),4))
         }))
     }))
     df1$sex.group <- factor(df1$sex.group,levels=comparisons)
     df1$annotation <- factor(df1$annotation,levels=unique(df1$annotation))
-    p2 <- ggplot(df1,aes(x=logFC_reference,y=logFC_query))+
+    p2 <- ggplot(df1,aes(x=t_reference,y=t_query))+
         rasterize(geom_point(size=.1),dpi=300)+
-        labs(x=paste("logFC",reference_label),y=paste("logFC",query_label))+
+        labs(x=paste("t statistic",reference_label),y=paste("t statistic",query_label))+
         theme_bw()+theme(panel.grid.minor=element_blank(),text=element_text(size=8),aspect.ratio=1,
                          strip.background=element_rect(fill="transparent",color=NA))
     facet_labels <- distinct(df1,sex.group,rho)
     labels <- paste(facet_labels$sex.group,"\nrho=",round(facet_labels$rho,2))
     names(labels) <- as.character(facet_labels$sex.group)
     p2 <- p2+facet_wrap(vars(sex.group),ncol=6,labeller=as_labeller(labels))
-    fc_limit = if (matched_domains) max(abs(c(df1$logFC_reference,df1$logFC_query)))*1.05 else 3
-    if (fc_limit==0) fc_limit = 1
-    p2 <- p2+coord_cartesian(xlim=c(-fc_limit,fc_limit),ylim=c(-fc_limit,fc_limit))
-    pdf(file=paste0(output_prefix,"_F-stat-logFC_correlation.pdf"),width=6.5,height=2.5)
+    t_limit = max(abs(c(df1$t_reference,df1$t_query)))*1.05
+    if (t_limit==0) t_limit = 1
+    p2 <- p2+coord_cartesian(xlim=c(-t_limit,t_limit),ylim=c(-t_limit,t_limit))
+    pdf(file=paste0(output_prefix,"_F-stat-t_correlation.pdf"),width=6.5,height=2.5)
     grid.arrange(p1,p2,ncol=2,widths=c(1.6,6))
     dev.off()
 } else {
-    ## All domain-restricted comparisons: all pairs of domain-specific logFC vectors.
+    ## All domain-restricted comparisons: all pairs of domain-specific t-statistic vectors.
     df2 <- bind_rows(lapply(comparisons,function(comparison) {
-        ref <- getLogFC(reference.t,comparison)
-        query <- getLogFC(query.t,comparison)
+        ref <- getT(reference.t,comparison)
+        query <- getT(query.t,comparison)
         if (matched_domains) {
             if (!setequal(colnames(ref),colnames(query))) stop("Matched-annotation comparisons require the same domain labels.")
             query <- query[,colnames(ref),drop=FALSE]
@@ -148,11 +148,11 @@ if (run$model_type=="whole-tissue") {
         geom_tile(color="grey50",linewidth=.1)+
         scale_fill_gradientn("Pearson\nrho",colors=colorRampPalette(RColorBrewer::brewer.pal(n=7,"RdBu")[7:1])(20),limits=c(0,1))+
         facet_wrap(vars(sex.group),ncol=6)+
-        labs(x=paste("logFC",reference_label),y=paste("logFC",query_label),title="Domain-restricted logFC correlations")+
+        labs(x=paste("t statistic",reference_label),y=paste("t statistic",query_label),title="Domain-restricted t-statistic correlations")+
         theme_minimal()+theme(aspect.ratio=1,panel.grid=element_blank(),text=element_text(size=8),
             axis.text.x=element_text(angle=90,hjust=1,vjust=.5),
             plot.title=element_text(hjust=.5),axis.ticks=element_line(color="grey50",linewidth=.3))
-    pdf(file=paste0(output_prefix,"_F-stat-logFC_correlation.pdf"),width=6.5,height=2.5)
+    pdf(file=paste0(output_prefix,"_F-stat-t_correlation.pdf"),width=6.5,height=2.5)
     grid.arrange(p1,p4+theme(legend.position="none"),ncol=2,widths=c(1.6,6))
     grid.arrange(p1,p4,ncol=2,widths=c(1.6,6))
     dev.off()
