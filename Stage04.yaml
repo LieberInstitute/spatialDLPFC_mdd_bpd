@@ -6,6 +6,9 @@ r_apptainer_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image
 #### command-line override: --protected_covariates_path none (do not pass an empty CLI argument)
 protected_covariates_path: /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/sample_info/n119_demographics.csv
 
+# Stage02 expression summaries; append _sample.Rdata or _<annotation>.Rdata.
+expression_summary_prefix: processed-data/Stage02_QC-annotation/summarized-expression/spe_n119_summarized
+
 # Each run expands to one independent task per input object / annotation pair.
 # annotations are paired with their own object, not crossed with other objects.
 # covariate_sets share one preparation per input; model tasks fan out afterward.

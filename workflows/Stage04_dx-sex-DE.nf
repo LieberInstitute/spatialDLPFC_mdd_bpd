@@ -7,6 +7,7 @@ params {
     container_runtime: String = ''
     r_apptainer_image: String = ''
     protected_covariates_path: String = ''
+    expression_summary_prefix: String = 'processed-data/Stage02_QC-annotation/summarized-expression/spe_n119_summarized'
     de_runs: List
     stage_subdir: String = 'Stage04_dx-sex-DE'
 }
@@ -144,7 +145,10 @@ workflow {
     formatting_inputs = FIT_DE_MODEL.out.fit
         .map { run, fit -> tuple(run.id,run,fit) }
         .combine(modeling_inputs.map { run, object -> tuple(run.id,object) },by:0)
-        .map { _id, run, fit, object -> tuple(run,fit,object) }
+        .map { _id, run, fit, object ->
+            def summary_group = run.model_type == 'whole-tissue' ? 'sample' : run.annotation.replaceAll('_','-')
+            tuple(run,fit,object,file("${params.expression_summary_prefix}_${summary_group}.Rdata",checkIfExists:true,glob:false))
+        }
     FORMAT_DE_RESULTS(
         file("${launchDir}/code/07_dx-sex_DE/03_format-DE_results.R",checkIfExists:true),
         file("${launchDir}/code/07_dx-sex_DE/formatting_functions.R",checkIfExists:true),
@@ -155,7 +159,7 @@ workflow {
     prepared_pseudobulk = prepared_de_inputs.map { _run, object, _provenance -> object }
     covariate_sources = prepared_de_inputs.map { _run, _object, provenance -> provenance }
     de_model_fits = FIT_DE_MODEL.out.fit.map { _run, fit -> fit }
-    de_result_tables = FORMAT_DE_RESULTS.out.tables.flatMap { _run, f_csv, t_csv -> [f_csv,t_csv] }
+    de_result_tables = FORMAT_DE_RESULTS.out.tables.flatMap { _run, f_csv, t_csv, deg_csv -> [f_csv,t_csv,deg_csv] }
 }
 
 output {
