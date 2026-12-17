@@ -2,6 +2,7 @@ include { PREPARE_DE_INPUT } from './modules/Stage04_dx-sex-DE/01_prepare-DE-inp
 include { FIT_DE_MODEL } from './modules/Stage04_dx-sex-DE/02_fit-DE-model.nf'
 include { FORMAT_DE_RESULTS } from './modules/Stage04_dx-sex-DE/03_format-DE-results.nf'
 
+include { PLOT_DE_PVAL_HISTOGRAM } from './modules/Stage04_dx-sex-DE/plot-DE-results-p-val-histogram.nf'
 include { PLOT_DE_VOLCANO } from './modules/Stage04_dx-sex-DE/plot-DE-results-volcano.nf'
 
 params {
@@ -40,8 +41,9 @@ workflow {
             .collectEntries { [(it.id): it.get('model_types',['whole-tissue']).size()] }]
     }
     volcano_runs = plot_runs['volcano']
+    histogram_runs = plot_runs['p-value-histogram']
     // Retain the requested selectors while their historical scripts are adapted separately.
-    pending_plots = ['p-value-histogram','covariate-sensitivity'].findAll { plot_runs[it] }
+    pending_plots = ['covariate-sensitivity'].findAll { plot_runs[it] }
     if (pending_plots) log.warn "Plot selections pending Stage04 script integration (not generated): ${pending_plots.join(', ')}."
     ids = params.de_runs.collect { it.id }
     if (ids.unique(false).size()!=ids.size()) error 'DE run IDs must be unique.'
@@ -193,12 +195,31 @@ workflow {
         "file://${params.r_apptainer_image}", volcano_inputs
     )
 
+    // Overall F tables come from formatting; per-domain tests use the cached fit.
+    histogram_inputs = FORMAT_DE_RESULTS.out.tables
+        .filter { run, _f_csv, _t_csv, _deg_csv -> histogram_runs.containsKey(run.analysis_id) }
+        .map { run, f_csv, _t_csv, _deg_csv -> tuple(run.id,run,f_csv) }
+        .combine(FIT_DE_MODEL.out.fit.map { run, fit -> tuple(run.id,fit) },by:0)
+        .map { _id, run, f_csv, fit ->
+            tuple(groupKey(run.output_prefix,histogram_runs[run.analysis_id]),run,f_csv,fit)
+        }
+        .groupTuple()
+        .map { key, runs, f_csvs, fits ->
+            tuple([id:key.groupTarget,annotation:runs[0].annotation],f_csvs,fits)
+        }
+    PLOT_DE_PVAL_HISTOGRAM(
+        file("${launchDir}/code/07_dx-sex_DE/plot_DE-results_p-val-histogram.R",checkIfExists:true),
+        file("${launchDir}/code/07_dx-sex_DE/formatting_functions.R",checkIfExists:true),
+        "file://${params.r_apptainer_image}", histogram_inputs
+    )
+
     publish:
     prepared_pseudobulk = prepared_de_inputs.map { _run, object, _provenance -> object }
     covariate_sources = prepared_de_inputs.map { _run, _object, provenance -> provenance }
     de_model_fits = FIT_DE_MODEL.out.fit.map { _run, fit -> fit }
     de_result_tables = FORMAT_DE_RESULTS.out.tables.flatMap { _run, f_csv, t_csv, _deg_csv -> [f_csv,t_csv] }
     deg_tables = FORMAT_DE_RESULTS.out.tables.map { _run, _f_csv, _t_csv, deg_csv -> deg_csv }
+    de_pval_histograms = PLOT_DE_PVAL_HISTOGRAM.out.plots.map { _run, pdf -> pdf }
     de_volcano_plots = PLOT_DE_VOLCANO.out.plots.map { _run, pdf -> pdf }
 }
 
@@ -208,5 +229,6 @@ output {
     de_model_fits { path { "processed-data/${params.stage_subdir}/fitted-models" } }
     de_result_tables { path { "processed-data/${params.stage_subdir}/DE-results" } }
     deg_tables { path { "processed-data/${params.stage_subdir}/DEG-summary" } }
+    de_pval_histograms { path { "plots/${params.stage_subdir}/p-value-histogram" } }
     de_volcano_plots { path { "plots/${params.stage_subdir}/volcano" } }
 }
