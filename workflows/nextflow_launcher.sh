@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=Stage04-public-covars
+#SBATCH --job-name=Stage02
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=4G
 #SBATCH --time=24:00:00
@@ -22,11 +22,11 @@ export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
 #    -with-report workflows/reports/Stage01_apptainer-full-report.html
 
 ## Stage02 launcher
-#nextflow run workflows/Stage02_QC-annotation.nf \
-#    -profile apptainer,stage02 \
-#    -params-file Stage01-02-03.yaml \
-#    -with-report workflows/reports/Stage02-rebuild_apptainer-full-report.html \
-#    -resume d322f9b3-27ea-49c2-adb8-a1ed8d711cd8
+nextflow run workflows/Stage02_QC-annotation.nf \
+    -profile apptainer,stage02 \
+    -params-file Stage01-02-03.yaml \
+    -with-report workflows/reports/Stage02_apptainer-full-report.html \
+    -resume d322f9b3-27ea-49c2-adb8-a1ed8d711cd8
 #### Stage02 with seurat_default anchor genes for reviewer
 #nextflow run workflows/Stage02_QC-annotation.nf \
 #    -profile apptainer,stage02 \
@@ -48,15 +48,16 @@ export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
 #    --annotation_mode published -o out-Stage03-published \
 #    -resume d322f9b3-27ea-49c2-adb8-a1ed8d711cd8
 
-# Stage04 launcher
+## Stage04 launcher
 #nextflow run workflows/Stage04_dx-sex-DE.nf \
 #    -profile apptainer,stage04 \
 #    -params-file Stage04.yaml \
 #    -with-report workflows/reports/Stage04_apptainer-full-report.html \
 #    -resume 44879815-a3a0-497d-bdbf-6d1f9e2f55b4
-# Stage04 launcher
-nextflow run workflows/Stage04_dx-sex-DE.nf \
-    -profile apptainer,stage04 \
-    -params-file Stage04_public.yaml \
-    -o out-Stage04-public-covars \
-    -with-report workflows/reports/Stage04-public-covars_apptainer-full-report.html
+## Stage04 launcher
+#nextflow run workflows/Stage04_dx-sex-DE.nf \
+#    -profile apptainer,stage04 \
+#    -params-file Stage04_public.yaml \
+#    -o out-Stage04-public-covars \
+#    -with-report workflows/reports/Stage04-public-covars_apptainer-full-report.html \
+#    -resume cd4209f2-f854-43c0-97c8-eeec13593298
