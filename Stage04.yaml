@@ -88,15 +88,15 @@ de_runs:
 # Endpoints select a run/input/annotation; add covariate_set_id for a named covariate set.
 # Use [] to disable these comparisons.
 de_comparisons:
-  - id: historical-domain-sp-vs-domain-ct
+  - id: n119-domain-sp-vs-domain-ct
     model_types: [whole-tissue, domain-restricted]
-    reference: {run: historical-reproduction, input: mbv-sp, annotation: domain_sp, label: 'PRECAST domains'}
-    query: {run: historical-reproduction, input: mbv-ct, annotation: domain_ct, label: 'Seurat labels'}
-  - id: historical-vs-n109-domain-sp
+    reference: {run: historical-reproduction, input: mbv-sp, annotation: domain_sp, label: 'domain-SP'}
+    query: {run: historical-reproduction, input: mbv-ct, annotation: domain_ct, label: 'domain-CT'}
+  - id: n119-vs-n109-domain-sp
     model_types: [whole-tissue, domain-restricted]
-    reference: {run: historical-reproduction, input: mbv-sp, annotation: domain_sp, label: 'Historical domain-SP'}
+    reference: {run: historical-reproduction, input: mbv-sp, annotation: domain_sp, label: 'n119 domain-SP'}
     query: {run: n109-sensitivity, input: mbv-sp, annotation: domain_sp, label: 'n109 domain-SP'}
-  - id: historical-vs-n109-domain-ct
+  - id: n119-vs-n109-domain-ct
     model_types: [whole-tissue, domain-restricted]
-    reference: {run: historical-reproduction, input: mbv-ct, annotation: domain_ct, label: 'Historical domain-CT'}
+    reference: {run: historical-reproduction, input: mbv-ct, annotation: domain_ct, label: 'n119 domain-CT'}
     query: {run: n109-sensitivity, input: mbv-ct, annotation: domain_ct, label: 'n109 domain-CT'}

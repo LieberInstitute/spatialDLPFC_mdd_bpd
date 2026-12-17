@@ -2,7 +2,7 @@ include { PREPARE_DE_INPUT } from './modules/Stage04_dx-sex-DE/01_prepare-DE-inp
 include { FIT_DE_MODEL } from './modules/Stage04_dx-sex-DE/02_fit-DE-model.nf'
 include { FORMAT_DE_RESULTS } from './modules/Stage04_dx-sex-DE/03_format-DE-results.nf'
 
-include { PLOT_DE_MODEL_COMPARISON } from './modules/Stage04_dx-sex-DE/plot-DE-results-model-correlation.nf'
+include { PLOT_DE_MODEL_CORRELATION } from './modules/Stage04_dx-sex-DE/plot-DE-results-model-correlation.nf'
 include { PLOT_DE_COVARIATE_SENSITIVITY } from './modules/Stage04_dx-sex-DE/plot-DE-results-covariate-sensitivity.nf'
 include { PLOT_DE_PVAL_HISTOGRAM } from './modules/Stage04_dx-sex-DE/plot-DE-results-p-val-histogram.nf'
 include { PLOT_DE_VOLCANO } from './modules/Stage04_dx-sex-DE/plot-DE-results-volcano.nf'
@@ -286,7 +286,7 @@ workflow {
             def query = roles.indexOf('query')
             tuple(settings[0],f_csvs[reference],f_csvs[query],t_csvs[reference],t_csvs[query])
         }
-    PLOT_DE_MODEL_COMPARISON(
+    PLOT_DE_MODEL_CORRELATION(
         file("${launchDir}/code/07_dx-sex_DE/plot_DE-results_model-correlation.R",checkIfExists:true),
         "file://${params.r_apptainer_image}", comparison_inputs
     )
@@ -298,8 +298,8 @@ workflow {
     de_result_tables = FORMAT_DE_RESULTS.out.tables.flatMap { _run, f_csv, t_csv, _deg_csv -> [f_csv,t_csv] }
     deg_tables = FORMAT_DE_RESULTS.out.tables.map { _run, _f_csv, _t_csv, deg_csv -> deg_csv }
     de_covariate_sensitivity_plots = PLOT_DE_COVARIATE_SENSITIVITY.out.plots.flatMap { _run, similarity_pdf, counts_pdf -> [similarity_pdf,counts_pdf] }
-    de_comparison_plots = PLOT_DE_MODEL_COMPARISON.out.plots.map { _run, pdf, _summary -> pdf }
-    de_comparison_summaries = PLOT_DE_MODEL_COMPARISON.out.plots.map { _run, _pdf, summary -> summary }
+    de_correlation_plots = PLOT_DE_MODEL_CORRELATION.out.plots.map { _run, pdf, _summary -> pdf }
+    de_correlation_summaries = PLOT_DE_MODEL_CORRELATION.out.plots.map { _run, _pdf, summary -> summary }
     de_pval_histograms = PLOT_DE_PVAL_HISTOGRAM.out.plots.map { _run, pdf -> pdf }
     de_volcano_plots = PLOT_DE_VOLCANO.out.plots.map { _run, pdf -> pdf }
 }
@@ -311,8 +311,8 @@ output {
     de_result_tables { path { "processed-data/${params.stage_subdir}/DE-results" } }
     deg_tables { path { "processed-data/${params.stage_subdir}/DEG-summary" } }
     de_covariate_sensitivity_plots { path { "plots/${params.stage_subdir}/covariate-sensitivity" } }
-    de_comparison_plots { path { "plots/${params.stage_subdir}/model-comparison" } }
-    de_comparison_summaries { path { "processed-data/${params.stage_subdir}/model-comparison" } }
+    de_correlation_plots { path { "plots/${params.stage_subdir}/model-correlation" } }
+    de_correlation_summaries { path { "processed-data/${params.stage_subdir}/model-correlation" } }
     de_pval_histograms { path { "plots/${params.stage_subdir}/p-value-histogram" } }
     de_volcano_plots { path { "plots/${params.stage_subdir}/volcano" } }
 }

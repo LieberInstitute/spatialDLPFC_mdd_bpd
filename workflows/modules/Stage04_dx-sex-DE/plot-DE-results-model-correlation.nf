@@ -1,4 +1,4 @@
-process PLOT_DE_MODEL_COMPARISON {
+process PLOT_DE_MODEL_CORRELATION {
     tag "${run.id}: ${run.model_type}"
     label 'mbv_r'
     container r_image
