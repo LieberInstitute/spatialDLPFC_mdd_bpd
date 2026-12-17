@@ -197,9 +197,9 @@ workflow {
     prepared_pseudobulk = prepared_de_inputs.map { _run, object, _provenance -> object }
     covariate_sources = prepared_de_inputs.map { _run, _object, provenance -> provenance }
     de_model_fits = FIT_DE_MODEL.out.fit.map { _run, fit -> fit }
-    de_volcano_plots = PLOT_DE_VOLCANO.out.plots.map { _run, pdf -> pdf }
     de_result_tables = FORMAT_DE_RESULTS.out.tables.flatMap { _run, f_csv, t_csv, _deg_csv -> [f_csv,t_csv] }
     deg_tables = FORMAT_DE_RESULTS.out.tables.map { _run, _f_csv, _t_csv, deg_csv -> deg_csv }
+    de_volcano_plots = PLOT_DE_VOLCANO.out.plots.map { _run, pdf -> pdf }
 }
 
 output {
