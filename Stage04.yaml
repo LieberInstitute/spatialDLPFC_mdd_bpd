@@ -1,16 +1,18 @@
 # Stage04 has its own scientific run definitions; execution uses -profile apptainer,stage04.
 r_apptainer_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image_build_test/apptainer/20261207T151001Z/r-jhpce/mbv-r-jhpce.sif'
 
+# protected_covariates_path = shared metadata CSV containing protected covariate variables and 2 decimal age (historical); requested columns override colData after key matching
+#### set to null or '' to run models using only covariates available in pseudobulk colData
+protected_covariates_path: /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/sample_info/n119_demographics.csv
+
 # Each run expands to one independent task per input object / annotation pair.
 # annotations are paired with their own object, not crossed with other objects.
 # covariate_sets share one preparation per input; model tasks fan out afterward.
 
 # Definitions
-# protected_covariates_path = requested file columns override colData after key matching
-# subset = column: {include: [values], exclude: [values]}; selections intersect across columns
-# DE_gene_input = published: historical gene set; edgeR_generated: derive for this analysis.
 # model_types = one or both limma models; fitting fans out after preparation.
-# Preparation selects DE genes after observation subsetting; normalization and PCA are not recomputed.
+# DE_gene_input = published: historical gene set; edgeR_generated: derive for this analysis.
+# subset = column: {include: [values], exclude: [values]}; selections intersect across columns
 
 de_runs:
   - id: historical-reproduction # exact replication of original analysis, including 2 decimal age
@@ -24,7 +26,6 @@ de_runs:
     model_types: [whole-tissue, domain-restricted]
     DE_gene_input: edgeR_generated
     covariates: [pc3, nobs, age]
-    protected_covariates_path: /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/sample_info/n119_demographics.csv
     subset: {}
 
   - id: covariate-sensitivity
@@ -56,7 +57,6 @@ de_runs:
         covariates: [pc3, PMI]
       - id: RIN
         covariates: [pc3, RIN]
-    protected_covariates_path: /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/sample_info/n119_demographics.csv
     subset: {}
 
   - id: n109-sensitivity # replication of original analysis with sensitivity for excluding NPAS4 outlier donors
@@ -70,7 +70,6 @@ de_runs:
     model_types: [whole-tissue, domain-restricted]
     DE_gene_input: published
     covariates: [pc3, nobs, age]
-    protected_covariates_path: /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/sample_info/n119_demographics.csv
     subset:
       brnum:
         exclude: [Br5666, Br5594, Br5599, Br5448, Br6316, Br6021, Br5993, Br6192, Br5454, Br8073]

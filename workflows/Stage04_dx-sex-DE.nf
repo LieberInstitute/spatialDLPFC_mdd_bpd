@@ -6,6 +6,7 @@ params {
     resource_stage: String = ''
     container_runtime: String = ''
     r_apptainer_image: String = ''
+    protected_covariates_path: String = ''
     de_runs: List
     stage_subdir: String = 'Stage04_dx-sex-DE'
 }
@@ -55,7 +56,7 @@ workflow {
             model_types.unique(false).size()!=model_types.size()) {
             error "Set distinct model_types (whole-tissue and/or domain-restricted) for ${run.id}."
         }
-        def protected_path = run.get('protected_covariates_path',null)
+        def protected_path = run.containsKey('protected_covariates_path') ? run.protected_covariates_path : params.protected_covariates_path
         if (protected_path != null && !(protected_path instanceof String)) error "Invalid protected_covariates_path for ${run.id}."
         def input_ids = run.inputs.collect { it.id }
         if (input_ids.unique(false).size()!=input_ids.size()) error "Input IDs must be unique within ${run.id}."
