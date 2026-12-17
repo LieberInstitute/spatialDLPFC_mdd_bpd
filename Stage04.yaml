@@ -9,6 +9,8 @@ r_apptainer_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image
 # protected_covariates_path = requested file columns override colData after key matching
 # subset = column: {include: [values], exclude: [values]}; selections intersect across columns
 # DE_gene_input = published: historical gene set; edgeR_generated: derive for this analysis.
+# model_types = one or both limma models; fitting fans out after preparation.
+# Preparation selects DE genes after observation subsetting; normalization and PCA are not recomputed.
 
 de_runs:
   - id: historical-reproduction # exact replication of original analysis, including 2 decimal age
@@ -19,6 +21,7 @@ de_runs:
       - id: mbv-ct
         pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-ct_norm-filt.Rdata
         annotations: [domain_ct]
+    model_types: [whole-tissue, domain-restricted]
     DE_gene_input: edgeR_generated
     covariates: [pc3, nobs, age]
     protected_covariates_path: /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/sample_info/n119_demographics.csv
@@ -32,6 +35,7 @@ de_runs:
       - id: mbv-ct
         pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-ct_norm-filt.Rdata
         annotations: [domain_ct]
+    model_types: [whole-tissue, domain-restricted]
     DE_gene_input: published
     covariate_sets:
       - id: baseline
@@ -63,6 +67,7 @@ de_runs:
       - id: mbv-ct
         pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-ct_norm-filt.Rdata
         annotations: [domain_ct]
+    model_types: [whole-tissue, domain-restricted]
     DE_gene_input: published
     covariates: [pc3, nobs, age]
     protected_covariates_path: /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/sample_info/n119_demographics.csv

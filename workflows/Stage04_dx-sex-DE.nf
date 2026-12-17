@@ -1,5 +1,5 @@
 include { PREPARE_DE_INPUT } from './modules/Stage04_dx-sex-DE/01_prepare-DE-input.nf'
-include { WHOLE_TISSUE_MODEL } from './modules/Stage04_dx-sex-DE/02_whole-tissue-model.nf'
+include { FIT_DE_MODEL } from './modules/Stage04_dx-sex-DE/02_fit-DE-model.nf'
 include { FORMAT_DE_RESULTS } from './modules/Stage04_dx-sex-DE/03_format-DE-results.nf'
 
 params {
@@ -49,6 +49,12 @@ workflow {
         if (!(run.DE_gene_input in ['edgeR_generated','published'])) {
             error "Set DE_gene_input to edgeR_generated or published for ${run.id}."
         }
+        def model_types = run.get('model_types',['whole-tissue'])
+        if (!(model_types instanceof List) || !model_types ||
+            model_types.any { !(it in ['whole-tissue','domain-restricted']) } ||
+            model_types.unique(false).size()!=model_types.size()) {
+            error "Set distinct model_types (whole-tissue and/or domain-restricted) for ${run.id}."
+        }
         def protected_path = run.get('protected_covariates_path',null)
         if (protected_path != null && !(protected_path instanceof String)) error "Invalid protected_covariates_path for ${run.id}."
         def input_ids = run.inputs.collect { it.id }
@@ -73,7 +79,7 @@ workflow {
                                 analysis_id:run.id, input_id:input.id, annotation:annotation, output_prefix:output_prefix,
                                 covariates:preparation_covariates, subset:run.get('subset',[:]), DE_gene_input:run.DE_gene_input]
                 [settings:settings, pseudobulk_file:input.pseudobulk_file, protected_path:protected_path,
-                 model_sets:covariate_sets, named_sets:named_sets]
+                 model_sets:covariate_sets, named_sets:named_sets, model_types:model_types]
             }
         }
     }
@@ -97,18 +103,21 @@ workflow {
 
     // Reuse each prepared object across covariate options without serializing it again.
     model_rules = expanded_runs.collectEntries { definition ->
-        [(definition.settings.id): definition.model_sets.collect { selection ->
-            def model_meta = definition.settings + [covariates:selection.covariates]
-            if (definition.named_sets) {
-                model_meta.id = "${definition.settings.id}-${selection.id}"
-                model_meta.covariate_set_id = selection.id
-                model_meta.output_prefix = "${definition.settings.output_prefix}_${selection.id}"
+        [(definition.settings.id): definition.model_sets.collectMany { selection ->
+            definition.model_types.collect { model_type ->
+                def model_meta = definition.settings + [covariates:selection.covariates, model_type:model_type]
+                if (definition.named_sets) {
+                    model_meta.id = "${definition.settings.id}-${selection.id}"
+                    model_meta.covariate_set_id = selection.id
+                    model_meta.output_prefix = "${definition.settings.output_prefix}_${selection.id}"
+                }
+                model_meta.id = "${model_meta.id}-${model_type}"
+                model_meta
             }
-            model_meta
         }]
     }
     model_ids = model_rules.values().flatten().collect { it.id }
-    model_prefixes = model_rules.values().flatten().collect { it.output_prefix }
+    model_prefixes = model_rules.values().flatten().collect { "${it.model_type}-model_${it.output_prefix}" }
     if (model_ids.unique(false).size()!=model_ids.size() || model_prefixes.unique(false).size()!=model_prefixes.size()) {
         error 'DE model IDs and output prefixes must be unique.'
     }
@@ -117,14 +126,14 @@ workflow {
         model_rules[run.id].collect { model_meta -> tuple(model_meta,object) }
     }
 
-    WHOLE_TISSUE_MODEL(
-        file("${launchDir}/code/07_dx-sex_DE/02_whole-tissue_model.R",checkIfExists:true),
+    FIT_DE_MODEL(
+        file("${launchDir}/code/07_dx-sex_DE/02_fit-DE_model.R",checkIfExists:true),
         "file://${params.r_apptainer_image}", modeling_inputs
     )
 
     // Pair each fit with the same shared object used for that model option.
     // combine supports additional model types sharing the same option ID later.
-    formatting_inputs = WHOLE_TISSUE_MODEL.out.fit
+    formatting_inputs = FIT_DE_MODEL.out.fit
         .map { run, fit -> tuple(run.id,run,fit) }
         .combine(modeling_inputs.map { run, object -> tuple(run.id,object) },by:0)
         .map { _id, run, fit, object -> tuple(run,fit,object) }
@@ -137,13 +146,13 @@ workflow {
     publish:
     prepared_pseudobulk = prepared_de_inputs.map { _run, object, _provenance -> object }
     covariate_sources = prepared_de_inputs.map { _run, _object, provenance -> provenance }
-    whole_tissue_fits = WHOLE_TISSUE_MODEL.out.fit.map { _run, fit -> fit }
+    de_model_fits = FIT_DE_MODEL.out.fit.map { _run, fit -> fit }
     de_result_tables = FORMAT_DE_RESULTS.out.tables.flatMap { _run, f_csv, t_csv -> [f_csv,t_csv] }
 }
 
 output {
     prepared_pseudobulk { path { "processed-data/${params.stage_subdir}/DE-input" } }
     covariate_sources { path { "processed-data/${params.stage_subdir}/DE-input" } }
-    whole_tissue_fits { path { "processed-data/${params.stage_subdir}/fitted-models" } }
+    de_model_fits { path { "processed-data/${params.stage_subdir}/fitted-models" } }
     de_result_tables { path { "processed-data/${params.stage_subdir}/DE-results" } }
 }
