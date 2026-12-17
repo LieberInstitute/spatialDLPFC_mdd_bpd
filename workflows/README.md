@@ -198,37 +198,24 @@ This label can be derived from the provided domain_sp column in the observations
 Simply remove 'dropped.' from before the entries 'dropped.Mng' (or dropped.Vasc), 
 'dropped.GABA', 'dropped.lowUMI' and conver 'lowUMI' to 'low UMI'. 
 
-# Tests completed
+# Runs completed
 
 **01_create-spe**
 
 - Successful Apptainer full run on JHPCE with updated R container for Seurat UMAP (12-9-2026): `trusting_shaw`
-The true run used workflows/nextflow_launcher.sh
-```bash
-srun --mem 4G --pty bash # previously had nextflow success but OOM runner with 1GB
-module load nextflow/26.10.6
-export NXF_JVM_ARGS="-Xms256m -Xmx2g"
-export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
-nextflow run workflows/Stage01_create-spe.nf -profile apptainer -params-file nextflow.yaml \
-  -with-report workflows/Stage01_apptainer-full-report.html
-```
 
 **02_QC-annotation**
 
-- Apptainer full run on JHPCE (12-13-2026): `voluminous_curran`
-The true run used workflows/nextflow_launcher.sh 
-```bash
-srun --mem 4G --pty bash # previously had nextflow success but OOM runner with 1GB
-module load nextflow/26.10.6
-export NXF_JVM_ARGS="-Xms256m -Xmx2g"
-export NXF_LOG_FILE="$PWD/.nextflow/logs/.nextflow.log"
-nextflow run workflows/Stage02_QC-annotation.nf -profile apptainer -params-file nextflow.yaml \
-  -with-report workflows/reports/Stage02_apptainer-full-report.html \
-  --spe_dir processed-data/Stage01_create-spe -resume
-```
+- Apptainer full run (rebuild) on JHPCE (12-15-2026): `cheeky_hodgkin`, `d322f9b3-27ea-49c2-adb8-a1ed8d711cd8`
+- Apptainer full run (seurat_default anchors) on JHPCE(12-13-2025): `pensive_church`
 
 **03_pseudobulk**
-- Apptainer full run on JHPCE (12-14-2026): `adoring_swartz`
+- Apptainer full run on JHPCE (12-16-2026): `focused_wozniak`, `dd93b0b0-bda6-424e-b785-332c899534ac`
+- Apptainer full run with published-mode (12-16-2026): `scruffy_curry`, `e5bec895-2789-4075-9434-274260bb6711`
+
+**04_dx-sex-DE**
+- Apptainer full run with on JHPCE (12-17-2026): `romantic_gates`, `44879815-a3a0-497d-bdbf-6d1f9e2f55b4`
+- Apptainer full run with publicly available covariate values on JHPCE (12-17-2026): `amazing_rosalind`, `cd4209f2-f854-43c0-97c8-eeec13593298`
 
 ## Live nnSVG run report
 
