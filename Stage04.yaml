@@ -16,10 +16,14 @@ expression_summary_prefix: processed-data/Stage02_QC-annotation/summarized-expre
 # Definitions
 # model_types = one or both limma models; fitting fans out after preparation.
 # DE_gene_input = published: historical gene set; edgeR_generated: derive for this analysis.
+# plots = requested plotting steps; [] disables plots for this run.
+# Available selectors: p-value-histogram, volcano, covariate-sensitivity.
+# Histogram and covariate-sensitivity scripts are pending Stage04 integration.
 # subset = column: {include: [values], exclude: [values]}; selections intersect across columns
 
 de_runs:
   - id: historical-reproduction # exact replication of original analysis, including 2 decimal age
+    plots: [p-value-histogram, volcano]
     inputs:
       - id: mbv-sp
         pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-sp_norm-filt.Rdata
@@ -33,6 +37,7 @@ de_runs:
     subset: {}
 
   - id: covariate-sensitivity
+    plots: [covariate-sensitivity]
     inputs:
       - id: mbv-sp
         pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-sp_norm-filt.Rdata
@@ -64,6 +69,7 @@ de_runs:
     subset: {}
 
   - id: n109-sensitivity # replication of original analysis with sensitivity for excluding NPAS4 outlier donors
+    plots: [p-value-histogram, volcano]
     inputs:
       - id: mbv-sp
         pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-sp_norm-filt.Rdata

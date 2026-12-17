@@ -2,6 +2,8 @@ include { PREPARE_DE_INPUT } from './modules/Stage04_dx-sex-DE/01_prepare-DE-inp
 include { FIT_DE_MODEL } from './modules/Stage04_dx-sex-DE/02_fit-DE-model.nf'
 include { FORMAT_DE_RESULTS } from './modules/Stage04_dx-sex-DE/03_format-DE-results.nf'
 
+include { PLOT_DE_VOLCANO } from './modules/Stage04_dx-sex-DE/plot-DE-results-volcano.nf'
+
 params {
     resource_stage: String = ''
     container_runtime: String = ''
@@ -22,6 +24,25 @@ workflow {
 
     // parse run ids and definitions
     if (!params.de_runs) error 'Set de_runs in Stage04.yaml.'
+    // Plot selection stays outside preparation/model metadata to preserve their caches.
+    plot_types = ['p-value-histogram','volcano','covariate-sensitivity']
+    params.de_runs.each { run ->
+        def plots = run.get('plots',[])
+        if (!(plots instanceof List) || plots.any { !(it in plot_types) } ||
+            plots.unique(false).size()!=plots.size()) {
+            error "plots must be a list of distinct plot names (${plot_types.join(', ')}) for ${run.id}; use [] for none."
+        }
+        if (run.containsKey('plot_volcano')) error "Replace plot_volcano with plots: [volcano] (or []) for ${run.id}."
+    }
+    // Each selector has its own run lookup for dispatch to one or more plotting processes.
+    plot_runs = plot_types.collectEntries { plot ->
+        [(plot): params.de_runs.findAll { plot in it.get('plots',[]) }
+            .collectEntries { [(it.id): it.get('model_types',['whole-tissue']).size()] }]
+    }
+    volcano_runs = plot_runs['volcano']
+    // Retain the requested selectors while their historical scripts are adapted separately.
+    pending_plots = ['p-value-histogram','covariate-sensitivity'].findAll { plot_runs[it] }
+    if (pending_plots) log.warn "Plot selections pending Stage04 script integration (not generated): ${pending_plots.join(', ')}."
     ids = params.de_runs.collect { it.id }
     if (ids.unique(false).size()!=ids.size()) error 'DE run IDs must be unique.'
     expanded_runs = params.de_runs.collectMany { run ->
@@ -155,11 +176,30 @@ workflow {
         "file://${params.r_apptainer_image}", formatting_inputs
     )
 
+    // Pair available model types for the same run/input/covariate option.
+    // groupKey releases each plot as soon as its expected model tables are ready.
+    volcano_inputs = FORMAT_DE_RESULTS.out.tables
+        .filter { run, _f_csv, _t_csv, _deg_csv -> volcano_runs.containsKey(run.analysis_id) }
+        .map { run, _f_csv, t_csv, deg_csv ->
+            tuple(groupKey(run.output_prefix,volcano_runs[run.analysis_id]),run,t_csv,deg_csv)
+        }
+        .groupTuple()
+        .map { key, runs, t_csvs, deg_csvs ->
+            tuple([id:key.groupTarget,annotation:runs[0].annotation],t_csvs,deg_csvs)
+        }
+    PLOT_DE_VOLCANO(
+        file("${launchDir}/code/07_dx-sex_DE/plot_DE-results_volcano.R",checkIfExists:true),
+        file("${launchDir}/code/07_dx-sex_DE/load-DEGs_functions.R",checkIfExists:true),
+        "file://${params.r_apptainer_image}", volcano_inputs
+    )
+
     publish:
     prepared_pseudobulk = prepared_de_inputs.map { _run, object, _provenance -> object }
     covariate_sources = prepared_de_inputs.map { _run, _object, provenance -> provenance }
     de_model_fits = FIT_DE_MODEL.out.fit.map { _run, fit -> fit }
-    de_result_tables = FORMAT_DE_RESULTS.out.tables.flatMap { _run, f_csv, t_csv, deg_csv -> [f_csv,t_csv,deg_csv] }
+    de_volcano_plots = PLOT_DE_VOLCANO.out.plots.map { _run, pdf -> pdf }
+    de_result_tables = FORMAT_DE_RESULTS.out.tables.flatMap { _run, f_csv, t_csv, _deg_csv -> [f_csv,t_csv] }
+    deg_tables = FORMAT_DE_RESULTS.out.tables.map { _run, _f_csv, _t_csv, deg_csv -> deg_csv }
 }
 
 output {
@@ -167,4 +207,6 @@ output {
     covariate_sources { path { "processed-data/${params.stage_subdir}/DE-input" } }
     de_model_fits { path { "processed-data/${params.stage_subdir}/fitted-models" } }
     de_result_tables { path { "processed-data/${params.stage_subdir}/DE-results" } }
+    deg_tables { path { "processed-data/${params.stage_subdir}/DEG-summary" } }
+    de_volcano_plots { path { "plots/${params.stage_subdir}/volcano" } }
 }
