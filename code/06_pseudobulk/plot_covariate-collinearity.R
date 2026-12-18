@@ -31,7 +31,7 @@ report <- unlist(lapply(names(corList),function(annotation) {
     })),"")
 }))
 writeLines(c("Covariate collinearity; protected columns are used only when supplied.",
-             "NA denotes a perfect correlation or an undefined correlation for a constant covariate.","",report),"collinearity.txt")
+             "NA denotes a perfect correlation or an undefined correlation for a constant covariate.","",report),"covariate-selection_collinearity.txt")
 cat(report,sep="\n")
 pdf(file="covariate-selection_collinearity.pdf",width=6,height=5)
 for (group in c("donor","pseudobulk","selected")) {

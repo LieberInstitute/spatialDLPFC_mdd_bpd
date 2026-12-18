@@ -1,0 +1,24 @@
+Annotation: domain_sp
+Protected metadata: covariates/n119_demographics.csv
+Metadata join key: sample_id
+  age: protected_metadata
+  RIN: protected_metadata
+  pc3: PCA_1663[,3]
+  BMI: protected_metadata
+  Smoking: protected_metadata
+  PMI: protected_metadata
+nobs is the historical nspots variable; batch replaces the historical seq field.
+Covariates are modified in memory for these diagnostics only; published pseudobulk objects are unchanged.
+
+Annotation: domain_ct
+Protected metadata: covariates/n119_demographics.csv
+Metadata join key: sample_id
+  age: protected_metadata
+  RIN: protected_metadata
+  pc3: PCA_1663[,3]
+  BMI: protected_metadata
+  Smoking: protected_metadata
+  PMI: protected_metadata
+nobs is the historical nspots variable; batch replaces the historical seq field.
+Covariates are modified in memory for these diagnostics only; published pseudobulk objects are unchanged.
+
