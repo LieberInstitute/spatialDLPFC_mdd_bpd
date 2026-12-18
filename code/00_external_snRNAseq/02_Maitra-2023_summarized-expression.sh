@@ -15,8 +15,8 @@ set -eo pipefail
 repo_dir=$(git -C "${SLURM_SUBMIT_DIR:-$PWD}" rev-parse --show-toplevel)
 cd "$repo_dir"
 
-input_dir="raw-data/Maitra-2023"
-features_file="processed-data/93_globus/MBv_n119_features.csv.gz"
+input_dir="/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/Maitra-2023"
+features_file="/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/processed-data/93_globus/MBv_n119_features.csv.gz"
 out_dir="processed-data/00_external_snRNAseq"
 aggregation_functions="code/05_clustering/aggregation_functions.R"
 
