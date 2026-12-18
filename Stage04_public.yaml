@@ -25,7 +25,7 @@ color_palettes_file: plots/colorPalettes.rds
 # subset = column: {include: [values], exclude: [values]}; selections intersect across columns
 
 de_runs:
-  - id: historical-reproduction # exact replication of original analysis, including 2 decimal age
+  - id: age-decimal-sensitivity # exact replication of original analysis, except for  1 decimal age
     plots: [p-value-histogram, volcano, model-overlap]
     inputs:
       - id: mbv-sp
@@ -87,13 +87,13 @@ de_runs:
 de_comparisons:
   - id: n119-domain-sp-vs-domain-ct
     model_types: [whole-tissue, domain-restricted]
-    reference: {run: historical-reproduction, input: mbv-sp, annotation: domain_sp, label: 'domain-SP'}
-    query: {run: historical-reproduction, input: mbv-ct, annotation: domain_ct, label: 'domain-CT'}
+    reference: {run: age-decimal-sensitivity, input: mbv-sp, annotation: domain_sp, label: 'domain-SP'}
+    query: {run: age-decimal-sensitivity, input: mbv-ct, annotation: domain_ct, label: 'domain-CT'}
   - id: n119-vs-n109-domain-sp
     model_types: [whole-tissue, domain-restricted]
-    reference: {run: historical-reproduction, input: mbv-sp, annotation: domain_sp, label: 'n119 domain-SP'}
+    reference: {run: age-decimal-sensitivity, input: mbv-sp, annotation: domain_sp, label: 'n119 domain-SP'}
     query: {run: n109-sensitivity, input: mbv-sp, annotation: domain_sp, label: 'n109 domain-SP'}
   - id: n119-vs-n109-domain-ct
     model_types: [whole-tissue, domain-restricted]
-    reference: {run: historical-reproduction, input: mbv-ct, annotation: domain_ct, label: 'n119 domain-CT'}
+    reference: {run: age-decimal-sensitivity, input: mbv-ct, annotation: domain_ct, label: 'n119 domain-CT'}
     query: {run: n109-sensitivity, input: mbv-ct, annotation: domain_ct, label: 'n109 domain-CT'}
