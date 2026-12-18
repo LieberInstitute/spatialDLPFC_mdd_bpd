@@ -49,6 +49,7 @@ include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_
 
 // pipeline parameters
 params {
+    protected_covariates_path: String = '' // Stage03 covariate-selection plots only
     task_trace_file: String = '' // internal execution trace used for run reporting
     // global workflow parameters
     resource_stage: String = '' // selected by the corresponding stage resource profile

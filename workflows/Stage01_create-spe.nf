@@ -5,6 +5,7 @@ include { GENE_REF } from './modules/Stage01_create-spe/03_spe_update-rowData.nf
 
 // pipeline parameters
 params {
+    protected_covariates_path: String = '' // Stage03 covariate-selection plots only
     task_trace_file: String = '' // internal execution trace used for run reporting
     // global workflow parameters
     resource_stage: String = '' // selected by the corresponding stage resource profile
