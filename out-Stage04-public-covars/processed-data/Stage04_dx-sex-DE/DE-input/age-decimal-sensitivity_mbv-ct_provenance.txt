@@ -1,0 +1,17 @@
+DE run: age-decimal-sensitivity-mbv-ct-domain-ct
+Pseudobulk input: input/spe_n119_pseudo_sample-domain-ct_norm-filt.Rdata
+Annotation: domain_ct
+Pseudobulk observations retained: 942 of 942
+Protected metadata: not supplied
+Covariate sources:
+  pc3: PCA_1663[,3]
+  nobs: colData
+  age: colData
+DE gene input: edgeR_generated
+Published features source: https://ftp.ncbi.nlm.nih.gov/geo/series/GSE333nnn/GSE333974/suppl/GSE333974_MBv_n119_features.csv.gz
+Published filter column: DE_domain.ct
+Retained genes: 13119 of 21175
+Matches the full published gene set: TRUE
+Published genes absent from input: 0
+Normalization and PCA were retained from the input object; gene selection did not recalculate them.
+Covariate values are not included in this provenance file.

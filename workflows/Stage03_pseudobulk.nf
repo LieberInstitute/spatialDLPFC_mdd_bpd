@@ -19,9 +19,14 @@ include { PLOT_PSEUDOBULK as PLOT_FILTERED_PSEUDOBULK } from './modules/Stage03_
 include { PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE } from './modules/Stage03_pseudobulk/plot-annotation-proportions-per-sample.nf'
 include { PLOT_ANNOTATION_PROPORTIONS_DX_SEX } from './modules/Stage03_pseudobulk/plot-annotation-proportions-dx-sex.nf'
 
-// Shared parameter file: -params-file nextflow.yaml
+include { PLOT_COVARIATE_PCS } from './modules/Stage03_pseudobulk/plot-covariate-pcs.nf'
+include { PLOT_COVARIATE_COLLINEARITY } from './modules/Stage03_pseudobulk/plot-covariate-collinearity.nf'
+include { PLOT_COVARIATE_GENE_VARIANCE } from './modules/Stage03_pseudobulk/plot-covariate-gene-variance.nf'
+
+// Shared parameter file: -params-file Stage01-02-03.yaml
 // pipeline parameters
 params {
+    protected_covariates_path: String = '' // optional metadata for plot-only covariate diagnostics
     task_trace_file: String = ''
     resource_stage: String = '' // select with the stage03 resource profile
     container_runtime: String = ''
@@ -59,6 +64,21 @@ workflow {
 
     r_image = "file://${params.r_apptainer_image}"
     rDir = file("${launchDir}/code/")
+
+    // Protected metadata affects only the new diagnostics, never normalized pseudobulk outputs.
+    protected_path = params.protected_covariates_path
+    if (protected_path != null && !(protected_path instanceof String)) error 'Set protected_covariates_path to a path or none.'
+    if (protected_path != null && protected_path.trim().toLowerCase() in ['true','false']) error 'Use --protected_covariates_path none to disable protected metadata.'
+    protected_covariates = []
+    if (protected_path && !(protected_path.trim().toLowerCase() in ['none','null'])) {
+        def candidate = file(protected_path,glob:false)
+        if (!candidate.exists()) {
+            log.warn "Protected covariates not found: ${candidate}; using public covariates for diagnostics."
+        } else {
+            if (!candidate.isFile() || !candidate.canRead()) error 'Protected covariates must be a readable CSV file.'
+            protected_covariates = candidate
+        }
+    }
 
     // Stage03 tests subset completed full Stage02 outputs, independently of -o.
     test_run = (workflow.profile ?: '').tokenize(',').contains('test')
@@ -177,7 +197,7 @@ workflow {
     }
 
     // Distinct run IDs allow different label selections for the same annotation.
-    if (!params.pseudobulk_runs) error 'Set pseudobulk_runs in nextflow.yaml.'
+    if (!params.pseudobulk_runs) error 'Set pseudobulk_runs in Stage01-02-03.yaml.'
     runs = params.pseudobulk_runs.collect { definition ->
         if (!(definition instanceof Map) || !(definition.id instanceof String) ||
             !(definition.id ==~ /[A-Za-z0-9][A-Za-z0-9-]*/) ||
@@ -313,6 +333,21 @@ workflow {
         domain_distribution_inputs
     )
 
+    // COVARIATE SELECTION: canonical filtered domain-SP/domain-CT objects, paired in fixed order.
+    covariate_functions = file("${rDir}/06_pseudobulk/covariate-selection_functions.R",checkIfExists:true)
+    PLOT_COVARIATE_PCS(
+        file("${rDir}/06_pseudobulk/plot_covariate-PCs.R",checkIfExists:true),
+        covariate_functions, r_image, protected_covariates, domain_distribution_inputs
+    )
+    PLOT_COVARIATE_COLLINEARITY(
+        file("${rDir}/06_pseudobulk/plot_covariate-collinearity.R",checkIfExists:true),
+        covariate_functions, r_image, protected_covariates, domain_distribution_inputs
+    )
+    PLOT_COVARIATE_GENE_VARIANCE(
+        file("${rDir}/06_pseudobulk/plot_covariate-gene-variance.R",checkIfExists:true),
+        covariate_functions, r_image, protected_covariates, domain_distribution_inputs
+    )
+
     // RUN ENRICHMENT MODELS
     MARKER_GENE_ENRICHMENT(
         file("${rDir}/06_pseudobulk/08_marker-gene_enrichment.R",checkIfExists:true),
@@ -377,6 +412,8 @@ workflow {
     per_sample_annotation_plots = PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE.out.plots.map { _meta, plot -> plot }
     filtered_pseudobulk_plots = PLOT_FILTERED_PSEUDOBULK.out.plots.flatMap { _meta, qc_pdf, pca_pdf -> [qc_pdf,pca_pdf] }
     dx_sex_annotation_plot = PLOT_ANNOTATION_PROPORTIONS_DX_SEX.out.plot
+    covariate_selection_plots = PLOT_COVARIATE_PCS.out.plot.mix(PLOT_COVARIATE_COLLINEARITY.out.plot,PLOT_COVARIATE_GENE_VARIANCE.out.plots).flatten()
+    covariate_selection_reports = PLOT_COVARIATE_PCS.out.provenance.mix(PLOT_COVARIATE_COLLINEARITY.out.report)
     marker_enrichment_fits = MARKER_GENE_ENRICHMENT.out.fits.map { _meta, fits -> fits }
     marker_enrichment_tables = FORMAT_MARKER_ENRICHMENT.out.tables.flatMap { _meta, t_csv, lf_csv, results_csv -> [t_csv,lf_csv,results_csv] }
     marker_enrichment_top_genes = FORMAT_MARKER_ENRICHMENT.out.top_markers.map { _meta, object -> object }
@@ -413,6 +450,10 @@ output {
     dx_sex_annotation_plot {
         path { "plots/${params.stage_subdir}/filtered" }
     }
+    // covariate selection    
+    covariate_selection_plots { path { "plots/${params.stage_subdir}/filtered" } }
+    covariate_selection_reports { path { "plots/${params.stage_subdir}/filtered" } }
+    // enrichment models
     marker_enrichment_fits {
         path { "processed-data/${params.stage_subdir}/enrichment" }
     }

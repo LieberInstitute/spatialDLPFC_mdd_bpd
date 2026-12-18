@@ -1,0 +1,77 @@
+Stage04: reproducibility with publicly available age covariates
+
+Main finding
+------------
+Public covariates reproduce exactly the same joint DEG calls in 3 of 4 model/annotation comparisons.
+Domain-restricted / domain-CT: public results lose 4 unique DEG genes and 10 contrast-level DEG calls; they
+gain 0 unique DEG genes and 0 contrast-level DEG calls.
+Public results retain 199 of 203 protected-reference DEG genes (98.03%) and 725 of 735 DEG calls (98.64%).
+All DEG calls significant in both analyses retain the same effect direction.
+
+Reference and interpretation
+----------------------------
+Lost/gained calls are defined relative to the protected-covariate results.
+The protected-covariate results were used in Thompson et al. (2026), bioRxiv preprint version 1, and are the
+results available in the supplementary material of that manuscript.
+https://www.biorxiv.org/content/10.64898/2026.10.22.761067v1
+Both analyses request PC3, nobs (historical nspots), and age. A DEG requires F-test FDR < .05 and moderated
+t-test FDR < .05.
+A unique DEG gene is counted once per model/annotation analysis. A DEG contrast call additionally identifies
+its sex/diagnosis comparison and, for the domain-restricted model, its domain.
+
+Counts: protected -> public
+--------------------------
+ Model             Annotation F-significant genes Unique DEG genes DEG contrast calls
+ Whole-tissue      Domain-SP  523 -> 523          293 -> 293       415 -> 415        
+ Whole-tissue      Domain-CT  523 -> 524          331 -> 331       510 -> 510        
+ Domain-restricted Domain-SP  293 -> 293          213 -> 213       480 -> 480        
+ Domain-restricted Domain-CT  267 -> 263          203 -> 199       735 -> 725        
+
+What changed at the significance threshold?
+------------------------------------------
+Domain-restricted / domain-CT: F-test significance is lost for HSD11B1, NAMPT, CA2, ENPP2. F-test FDR changes
+from 0.04996285 to 0.05000362.
+Whole-tissue / domain-CT: F-test significance is gained for CLU. F-test FDR changes from 0.05004012 to
+0.04984907.
+An F-test threshold crossing changes a joint DEG call only when the relevant t test is also significant.
+10 of the 10 lost DEG calls still have t-test FDR < .05 in the public results; they are removed by the F-test
+eligibility criterion.
+Before applying F-test eligibility, Whole-tissue / domain-SP has 445 -> 444 significant t-test calls (1 lost,
+0 gained). The overview reports joint DEG calls.
+Before applying F-test eligibility, Domain-restricted / domain-CT has 1,504 -> 1,503 significant t-test calls
+(1 lost, 0 gained). The overview reports joint DEG calls.
+
+How similar are the numerical estimates?
+---------------------------------------
+Pearson correlations across F statistics, t statistics, and logFC range from 0.999999798 to 0.999999912.
+The largest absolute logFC difference is 0.002997.
+Effect-direction agreement above refers to shared significant DEG calls. Sign changes among other tested
+pairs are recorded in summary.csv.
+
+Were the inputs otherwise the same?
+----------------------------------
+Domain-SP: 119 samples, 690 pseudobulks, and 13,844 genes. Counts, logcounts, sample IDs, nobs, and PC3 match
+exactly.
+Age differs for 114 samples, by at most 0.0500 years. Public ages have one-decimal precision.
+Public ages differing from R round(protected_age, 1): 5. All are halfway-rounding ties; they reflect rounding
+conventions.
+Domain-CT: 119 samples, 942 pseudobulks, and 13,119 genes. Counts, logcounts, sample IDs, nobs, and PC3 match
+exactly.
+Age differs for 114 samples, by at most 0.0500 years. Public ages have one-decimal precision.
+Public ages differing from R round(protected_age, 1): 5. All are halfway-rounding ties; they reflect rounding
+conventions.
+Age is the only model-design column that differs.
+
+Sources and detailed outputs
+----------------------------
+Protected results: processed-data/Stage04_dx-sex-DE (historical-reproduction)
+Public results: out-Stage04-public-covars/processed-data/Stage04_dx-sex-DE (age-decimal-sensitivity)
+
+summary.csv: complete counts, including t-test-only and direction changes.
+changed_F-test_calls.csv: every gene crossing the F-test FDR threshold.
+changed_DEG_calls.csv: every lost/gained joint DEG call, with FDRs and logFCs.
+statistic_agreement.csv: Pearson/Spearman correlations and numerical differences.
+input_checks.csv and design_checks.csv: the input/model checks summarized above.
+per_contrast_counts.csv: protected/public DEG counts for each contrast.
+
+Individual protected ages and model-design values are not included in these outputs.

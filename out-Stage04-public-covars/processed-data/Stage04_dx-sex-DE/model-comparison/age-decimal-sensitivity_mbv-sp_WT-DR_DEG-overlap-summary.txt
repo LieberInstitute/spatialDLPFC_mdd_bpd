@@ -1,0 +1,429 @@
+Run/input: age-decimal-sensitivity_mbv-sp 
+Annotation: domain_sp 
+WT = whole-tissue; DR = domain-restricted. DEG: F-test adj p<.05 and contrast t-test adj p<.05.
+
+ comparison whole_tissue domain_restricted shared whole_only domain_only
+  F_NTC.MDD          115               113     66         49          47
+   F_NTC.BD           71                97     33         38          64
+   F_MDD.BD           42                40     13         29          27
+  M_NTC.MDD            3                 2      0          3           2
+   M_NTC.BD           80                38     30         50           8
+   M_MDD.BD          104                32     26         78           6
+
+Genes significant in both models with discordant directions:
+[1] gene_id    gene_name  comparison domain     dir_domain dir_whole 
+<0 rows> (or 0-length row.names)
+
+Genes significant in opposite directions across domains:
+[1] gene_id      gene_name    comparison   n_directions
+<0 rows> (or 0-length row.names)
+
+Genes significant in opposite directions across NTC-versus-diagnosis comparisons (within each domain):
+        model         gene_id gene_name domain n_comparisons n_directions
+ whole-tissue ENSG00000099622     CIRBP    all             3            2
+ whole-tissue ENSG00000102317      RBM3    all             3            2
+
+Directional counts (a DR gene can occur in multiple domains):
+ comparison domain dir_whole dir_domain n_DEGs   n_models dir_overall
+  F_NTC.MDD     L1        -1         -1      1 two models   decreased
+   F_NTC.BD     L1        -1         -1      3 two models   decreased
+   F_MDD.BD     L1        -1         -1      1 two models   decreased
+  F_NTC.MDD     L2        -1         -1     11 two models   decreased
+   F_NTC.BD     L2        -1         -1     10 two models   decreased
+   F_MDD.BD     L2        -1         -1      5 two models   decreased
+   M_NTC.BD     L2        -1         -1      5 two models   decreased
+   M_MDD.BD     L2        -1         -1      6 two models   decreased
+  F_NTC.MDD   L3.4        -1         -1     12 two models   decreased
+   F_NTC.BD   L3.4        -1         -1     12 two models   decreased
+   F_MDD.BD   L3.4        -1         -1      5 two models   decreased
+   M_NTC.BD   L3.4        -1         -1     11 two models   decreased
+   M_MDD.BD   L3.4        -1         -1      6 two models   decreased
+  F_NTC.MDD     L5        -1         -1      5 two models   decreased
+   F_NTC.BD     L5        -1         -1     11 two models   decreased
+   F_MDD.BD     L5        -1         -1      4 two models   decreased
+   M_NTC.BD     L5        -1         -1      3 two models   decreased
+   M_MDD.BD     L5        -1         -1      2 two models   decreased
+  F_NTC.MDD     L6        -1         -1      4 two models   decreased
+   F_NTC.BD     L6        -1         -1     11 two models   decreased
+   F_MDD.BD     L6        -1         -1      5 two models   decreased
+   M_NTC.BD     L6        -1         -1      2 two models   decreased
+  F_NTC.MDD     WM        -1         -1      1 two models   decreased
+   F_NTC.BD     WM        -1         -1      2 two models   decreased
+   F_MDD.BD     WM        -1         -1      6 two models   decreased
+   M_NTC.BD     WM        -1         -1      1 two models   decreased
+  F_NTC.MDD     L1         0         -1      2  one model   decreased
+   F_NTC.BD     L1         0         -1      2  one model   decreased
+  F_NTC.MDD     L2         0         -1      2  one model   decreased
+   F_NTC.BD     L2         0         -1      3  one model   decreased
+   F_MDD.BD     L2         0         -1      4  one model   decreased
+   M_NTC.BD     L2         0         -1      1  one model   decreased
+  F_NTC.MDD   L3.4         0         -1      1  one model   decreased
+   F_NTC.BD   L3.4         0         -1      1  one model   decreased
+   M_NTC.BD   L3.4         0         -1      2  one model   decreased
+   M_MDD.BD   L3.4         0         -1      3  one model   decreased
+   F_NTC.BD     L6         0         -1      8  one model   decreased
+   F_MDD.BD     L6         0         -1      2  one model   decreased
+  F_NTC.MDD     WM         0         -1      5  one model   decreased
+   F_NTC.BD     WM         0         -1      5  one model   decreased
+   F_MDD.BD     WM         0         -1     13  one model   decreased
+   M_NTC.BD     WM         0         -1      2  one model   decreased
+   M_MDD.BD     WM         0         -1      1  one model   decreased
+  F_NTC.MDD    all        -1          0     10  one model   decreased
+   F_NTC.BD    all        -1          0     19  one model   decreased
+   F_MDD.BD    all        -1          0     22  one model   decreased
+  M_NTC.MDD    all        -1          0      1  one model   decreased
+   M_NTC.BD    all        -1          0     25  one model   decreased
+   M_MDD.BD    all        -1          0     41  one model   decreased
+  F_NTC.MDD    all         1          0     39  one model   increased
+   F_NTC.BD    all         1          0     19  one model   increased
+   F_MDD.BD    all         1          0      7  one model   increased
+  M_NTC.MDD    all         1          0      2  one model   increased
+   M_NTC.BD    all         1          0     25  one model   increased
+   M_MDD.BD    all         1          0     37  one model   increased
+  F_NTC.MDD     L1         0          1      2  one model   increased
+   F_MDD.BD     L1         0          1      2  one model   increased
+   M_MDD.BD     L1         0          1      1  one model   increased
+  F_NTC.MDD     L2         0          1      2  one model   increased
+   F_MDD.BD     L2         0          1      1  one model   increased
+   M_NTC.BD     L2         0          1      2  one model   increased
+   M_MDD.BD     L2         0          1      1  one model   increased
+  F_NTC.MDD   L3.4         0          1      1  one model   increased
+  F_NTC.MDD     WM         0          1     32  one model   increased
+   F_NTC.BD     WM         0          1     46  one model   increased
+   F_MDD.BD     WM         0          1      5  one model   increased
+  M_NTC.MDD     WM         0          1      2  one model   increased
+   M_NTC.BD     WM         0          1      2  one model   increased
+  F_NTC.MDD     L1         1          1     10 two models   increased
+   F_NTC.BD     L1         1          1      3 two models   increased
+   M_MDD.BD     L1         1          1      3 two models   increased
+  F_NTC.MDD     L2         1          1     20 two models   increased
+   F_NTC.BD     L2         1          1      2 two models   increased
+   M_NTC.BD     L2         1          1      9 two models   increased
+   M_MDD.BD     L2         1          1      5 two models   increased
+  F_NTC.MDD   L3.4         1          1     26 two models   increased
+   F_NTC.BD   L3.4         1          1      3 two models   increased
+   F_MDD.BD   L3.4         1          1      1 two models   increased
+   M_NTC.BD   L3.4         1          1      8 two models   increased
+   M_MDD.BD   L3.4         1          1     11 two models   increased
+  F_NTC.MDD     L5         1          1     13 two models   increased
+   F_NTC.BD     L5         1          1      4 two models   increased
+   M_NTC.BD     L5         1          1      6 two models   increased
+   M_MDD.BD     L5         1          1      4 two models   increased
+  F_NTC.MDD     L6         1          1     22 two models   increased
+   F_NTC.BD     L6         1          1      4 two models   increased
+   M_NTC.BD     L6         1          1      3 two models   increased
+   M_MDD.BD     L6         1          1      2 two models   increased
+  F_NTC.MDD     WM         1          1     18 two models   increased
+   F_NTC.BD     WM         1          1      1 two models   increased
+   M_NTC.BD     WM         1          1      1 two models   increased
+ n_DEGs_dir           facets
+         -1 WT & DR\noverlap
+         -3 WT & DR\noverlap
+         -1 WT & DR\noverlap
+        -11 WT & DR\noverlap
+        -10 WT & DR\noverlap
+         -5 WT & DR\noverlap
+         -5 WT & DR\noverlap
+         -6 WT & DR\noverlap
+        -12 WT & DR\noverlap
+        -12 WT & DR\noverlap
+         -5 WT & DR\noverlap
+        -11 WT & DR\noverlap
+         -6 WT & DR\noverlap
+         -5 WT & DR\noverlap
+        -11 WT & DR\noverlap
+         -4 WT & DR\noverlap
+         -3 WT & DR\noverlap
+         -2 WT & DR\noverlap
+         -4 WT & DR\noverlap
+        -11 WT & DR\noverlap
+         -5 WT & DR\noverlap
+         -2 WT & DR\noverlap
+         -1 WT & DR\noverlap
+         -2 WT & DR\noverlap
+         -6 WT & DR\noverlap
+         -1 WT & DR\noverlap
+         -2          DR only
+         -2          DR only
+         -2          DR only
+         -3          DR only
+         -4          DR only
+         -1          DR only
+         -1          DR only
+         -1          DR only
+         -2          DR only
+         -3          DR only
+         -8          DR only
+         -2          DR only
+         -5          DR only
+         -5          DR only
+        -13          DR only
+         -2          DR only
+         -1          DR only
+        -10         WT\nonly
+        -19         WT\nonly
+        -22         WT\nonly
+         -1         WT\nonly
+        -25         WT\nonly
+        -41         WT\nonly
+         39         WT\nonly
+         19         WT\nonly
+          7         WT\nonly
+          2         WT\nonly
+         25         WT\nonly
+         37         WT\nonly
+          2          DR only
+          2          DR only
+          1          DR only
+          2          DR only
+          1          DR only
+          2          DR only
+          1          DR only
+          1          DR only
+         32          DR only
+         46          DR only
+          5          DR only
+          2          DR only
+          2          DR only
+         10 WT & DR\noverlap
+          3 WT & DR\noverlap
+          3 WT & DR\noverlap
+         20 WT & DR\noverlap
+          2 WT & DR\noverlap
+          9 WT & DR\noverlap
+          5 WT & DR\noverlap
+         26 WT & DR\noverlap
+          3 WT & DR\noverlap
+          1 WT & DR\noverlap
+          8 WT & DR\noverlap
+         11 WT & DR\noverlap
+         13 WT & DR\noverlap
+          4 WT & DR\noverlap
+          6 WT & DR\noverlap
+          4 WT & DR\noverlap
+         22 WT & DR\noverlap
+          4 WT & DR\noverlap
+          3 WT & DR\noverlap
+          2 WT & DR\noverlap
+         18 WT & DR\noverlap
+          1 WT & DR\noverlap
+          1 WT & DR\noverlap
+
+DR overlap by domain: off-diagonal = shared; diagonal = unique to that domain.
+ comparison reference query n_overlap n_ref_total fill_bin
+  F_NTC.MDD        L1    L1         8          15      7-9
+  F_NTC.MDD        L1    L2         5          15      4-6
+  F_NTC.MDD        L1  L3.4         6          15      4-6
+  F_NTC.MDD        L1    L5         4          15      4-6
+  F_NTC.MDD        L1    L6         4          15      4-6
+  F_NTC.MDD        L1    WM         2          15      1-3
+  F_NTC.MDD        L2    L1         5          35      4-6
+  F_NTC.MDD        L2    L2         8          35      7-9
+  F_NTC.MDD        L2  L3.4        26          35      >12
+  F_NTC.MDD        L2    L5        13          35      >12
+  F_NTC.MDD        L2    L6        12          35    10-12
+  F_NTC.MDD        L2    WM         4          35      4-6
+  F_NTC.MDD      L3.4    L1         6          40      4-6
+  F_NTC.MDD      L3.4    L2        26          40      >12
+  F_NTC.MDD      L3.4  L3.4         6          40      4-6
+  F_NTC.MDD      L3.4    L5        15          40      >12
+  F_NTC.MDD      L3.4    L6        16          40      >12
+  F_NTC.MDD      L3.4    WM         8          40      7-9
+  F_NTC.MDD        L5    L1         4          18      4-6
+  F_NTC.MDD        L5    L2        13          18      >12
+  F_NTC.MDD        L5  L3.4        15          18      >12
+  F_NTC.MDD        L5    L5         0          18        0
+  F_NTC.MDD        L5    L6        10          18    10-12
+  F_NTC.MDD        L5    WM         7          18      7-9
+  F_NTC.MDD        L6    L1         4          26      4-6
+  F_NTC.MDD        L6    L2        12          26    10-12
+  F_NTC.MDD        L6  L3.4        16          26      >12
+  F_NTC.MDD        L6    L5        10          26    10-12
+  F_NTC.MDD        L6    L6         5          26      4-6
+  F_NTC.MDD        L6    WM         6          26      4-6
+  F_NTC.MDD        WM    L1         2          56      1-3
+  F_NTC.MDD        WM    L2         4          56      4-6
+  F_NTC.MDD        WM  L3.4         8          56      7-9
+  F_NTC.MDD        WM    L5         7          56      7-9
+  F_NTC.MDD        WM    L6         6          56      4-6
+  F_NTC.MDD        WM    WM        46          56      >12
+   F_NTC.BD        L1    L1         4           8      4-6
+   F_NTC.BD        L1    L2         3           8      1-3
+   F_NTC.BD        L1  L3.4         3           8      1-3
+   F_NTC.BD        L1    L5         3           8      1-3
+   F_NTC.BD        L1    L6         3           8      1-3
+   F_NTC.BD        L1    WM         0           8        0
+   F_NTC.BD        L2    L1         3          15      1-3
+   F_NTC.BD        L2    L2         6          15      4-6
+   F_NTC.BD        L2  L3.4         7          15      7-9
+   F_NTC.BD        L2    L5         7          15      7-9
+   F_NTC.BD        L2    L6         3          15      1-3
+   F_NTC.BD        L2    WM         0          15        0
+   F_NTC.BD      L3.4    L1         3          16      1-3
+   F_NTC.BD      L3.4    L2         7          16      7-9
+   F_NTC.BD      L3.4  L3.4         5          16      4-6
+   F_NTC.BD      L3.4    L5         8          16      7-9
+   F_NTC.BD      L3.4    L6         7          16      7-9
+   F_NTC.BD      L3.4    WM         1          16      1-3
+   F_NTC.BD        L5    L1         3          15      1-3
+   F_NTC.BD        L5    L2         7          15      7-9
+   F_NTC.BD        L5  L3.4         8          15      7-9
+   F_NTC.BD        L5    L5         2          15      1-3
+   F_NTC.BD        L5    L6         9          15      7-9
+   F_NTC.BD        L5    WM         0          15        0
+   F_NTC.BD        L6    L1         3          23      1-3
+   F_NTC.BD        L6    L2         3          23      1-3
+   F_NTC.BD        L6  L3.4         7          23      7-9
+   F_NTC.BD        L6    L5         9          23      7-9
+   F_NTC.BD        L6    L6        11          23    10-12
+   F_NTC.BD        L6    WM         3          23      1-3
+   F_NTC.BD        WM    L1         0          54        0
+   F_NTC.BD        WM    L2         0          54        0
+   F_NTC.BD        WM  L3.4         1          54      1-3
+   F_NTC.BD        WM    L5         0          54        0
+   F_NTC.BD        WM    L6         3          54      1-3
+   F_NTC.BD        WM    WM        51          54      >12
+   F_MDD.BD        L1    L1         2           3      1-3
+   F_MDD.BD        L1    L2         0           3        0
+   F_MDD.BD        L1  L3.4         1           3      1-3
+   F_MDD.BD        L1    L5         0           3        0
+   F_MDD.BD        L1    L6         0           3        0
+   F_MDD.BD        L1    WM         0           3        0
+   F_MDD.BD        L2    L1         0          10        0
+   F_MDD.BD        L2    L2         7          10      7-9
+   F_MDD.BD        L2  L3.4         3          10      1-3
+   F_MDD.BD        L2    L5         1          10      1-3
+   F_MDD.BD        L2    L6         2          10      1-3
+   F_MDD.BD        L2    WM         1          10      1-3
+   F_MDD.BD      L3.4    L1         1           6      1-3
+   F_MDD.BD      L3.4    L2         3           6      1-3
+   F_MDD.BD      L3.4  L3.4         1           6      1-3
+   F_MDD.BD      L3.4    L5         2           6      1-3
+   F_MDD.BD      L3.4    L6         3           6      1-3
+   F_MDD.BD      L3.4    WM         2           6      1-3
+   F_MDD.BD        L5    L1         0           4        0
+   F_MDD.BD        L5    L2         1           4      1-3
+   F_MDD.BD        L5  L3.4         2           4      1-3
+   F_MDD.BD        L5    L5         0           4        0
+   F_MDD.BD        L5    L6         4           4      4-6
+   F_MDD.BD        L5    WM         3           4      1-3
+   F_MDD.BD        L6    L1         0           7        0
+   F_MDD.BD        L6    L2         2           7      1-3
+   F_MDD.BD        L6  L3.4         3           7      1-3
+   F_MDD.BD        L6    L5         4           7      4-6
+   F_MDD.BD        L6    L6         2           7      1-3
+   F_MDD.BD        L6    WM         3           7      1-3
+   F_MDD.BD        WM    L1         0          24        0
+   F_MDD.BD        WM    L2         1          24      1-3
+   F_MDD.BD        WM  L3.4         2          24      1-3
+   F_MDD.BD        WM    L5         3          24      1-3
+   F_MDD.BD        WM    L6         3          24      1-3
+   F_MDD.BD        WM    WM        21          24      >12
+  M_NTC.MDD        L1    L1         0           0        0
+  M_NTC.MDD        L1    L2         0           0        0
+  M_NTC.MDD        L1  L3.4         0           0        0
+  M_NTC.MDD        L1    L5         0           0        0
+  M_NTC.MDD        L1    L6         0           0        0
+  M_NTC.MDD        L1    WM         0           0        0
+  M_NTC.MDD        L2    L1         0           0        0
+  M_NTC.MDD        L2    L2         0           0        0
+  M_NTC.MDD        L2  L3.4         0           0        0
+  M_NTC.MDD        L2    L5         0           0        0
+  M_NTC.MDD        L2    L6         0           0        0
+  M_NTC.MDD        L2    WM         0           0        0
+  M_NTC.MDD      L3.4    L1         0           0        0
+  M_NTC.MDD      L3.4    L2         0           0        0
+  M_NTC.MDD      L3.4  L3.4         0           0        0
+  M_NTC.MDD      L3.4    L5         0           0        0
+  M_NTC.MDD      L3.4    L6         0           0        0
+  M_NTC.MDD      L3.4    WM         0           0        0
+  M_NTC.MDD        L5    L1         0           0        0
+  M_NTC.MDD        L5    L2         0           0        0
+  M_NTC.MDD        L5  L3.4         0           0        0
+  M_NTC.MDD        L5    L5         0           0        0
+  M_NTC.MDD        L5    L6         0           0        0
+  M_NTC.MDD        L5    WM         0           0        0
+  M_NTC.MDD        L6    L1         0           0        0
+  M_NTC.MDD        L6    L2         0           0        0
+  M_NTC.MDD        L6  L3.4         0           0        0
+  M_NTC.MDD        L6    L5         0           0        0
+  M_NTC.MDD        L6    L6         0           0        0
+  M_NTC.MDD        L6    WM         0           0        0
+  M_NTC.MDD        WM    L1         0           2        0
+  M_NTC.MDD        WM    L2         0           2        0
+  M_NTC.MDD        WM  L3.4         0           2        0
+  M_NTC.MDD        WM    L5         0           2        0
+  M_NTC.MDD        WM    L6         0           2        0
+  M_NTC.MDD        WM    WM         2           2      1-3
+   M_NTC.BD        L1    L1         0           0        0
+   M_NTC.BD        L1    L2         0           0        0
+   M_NTC.BD        L1  L3.4         0           0        0
+   M_NTC.BD        L1    L5         0           0        0
+   M_NTC.BD        L1    L6         0           0        0
+   M_NTC.BD        L1    WM         0           0        0
+   M_NTC.BD        L2    L1         0          17        0
+   M_NTC.BD        L2    L2         8          17      7-9
+   M_NTC.BD        L2  L3.4         8          17      7-9
+   M_NTC.BD        L2    L5         5          17      4-6
+   M_NTC.BD        L2    L6         2          17      1-3
+   M_NTC.BD        L2    WM         0          17        0
+   M_NTC.BD      L3.4    L1         0          21        0
+   M_NTC.BD      L3.4    L2         8          21      7-9
+   M_NTC.BD      L3.4  L3.4         9          21      7-9
+   M_NTC.BD      L3.4    L5         6          21      4-6
+   M_NTC.BD      L3.4    L6         5          21      4-6
+   M_NTC.BD      L3.4    WM         0          21        0
+   M_NTC.BD        L5    L1         0           9        0
+   M_NTC.BD        L5    L2         5           9      4-6
+   M_NTC.BD        L5  L3.4         6           9      4-6
+   M_NTC.BD        L5    L5         2           9      1-3
+   M_NTC.BD        L5    L6         2           9      1-3
+   M_NTC.BD        L5    WM         0           9        0
+   M_NTC.BD        L6    L1         0           5        0
+   M_NTC.BD        L6    L2         2           5      1-3
+   M_NTC.BD        L6  L3.4         5           5      4-6
+   M_NTC.BD        L6    L5         2           5      1-3
+   M_NTC.BD        L6    L6         0           5        0
+   M_NTC.BD        L6    WM         0           5        0
+   M_NTC.BD        WM    L1         0           6        0
+   M_NTC.BD        WM    L2         0           6        0
+   M_NTC.BD        WM  L3.4         0           6        0
+   M_NTC.BD        WM    L5         0           6        0
+   M_NTC.BD        WM    L6         0           6        0
+   M_NTC.BD        WM    WM         6           6      4-6
+   M_MDD.BD        L1    L1         3           4      1-3
+   M_MDD.BD        L1    L2         1           4      1-3
+   M_MDD.BD        L1  L3.4         1           4      1-3
+   M_MDD.BD        L1    L5         1           4      1-3
+   M_MDD.BD        L1    L6         1           4      1-3
+   M_MDD.BD        L1    WM         0           4        0
+   M_MDD.BD        L2    L1         1          12      1-3
+   M_MDD.BD        L2    L2         7          12      7-9
+   M_MDD.BD        L2  L3.4         5          12      4-6
+   M_MDD.BD        L2    L5         4          12      4-6
+   M_MDD.BD        L2    L6         2          12      1-3
+   M_MDD.BD        L2    WM         0          12        0
+   M_MDD.BD      L3.4    L1         1          20      1-3
+   M_MDD.BD      L3.4    L2         5          20      4-6
+   M_MDD.BD      L3.4  L3.4        14          20      >12
+   M_MDD.BD      L3.4    L5         5          20      4-6
+   M_MDD.BD      L3.4    L6         2          20      1-3
+   M_MDD.BD      L3.4    WM         0          20        0
+   M_MDD.BD        L5    L1         1           6      1-3
+   M_MDD.BD        L5    L2         4           6      4-6
+   M_MDD.BD        L5  L3.4         5           6      4-6
+   M_MDD.BD        L5    L5         1           6      1-3
+   M_MDD.BD        L5    L6         2           6      1-3
+   M_MDD.BD        L5    WM         0           6        0
+   M_MDD.BD        L6    L1         1           2      1-3
+   M_MDD.BD        L6    L2         2           2      1-3
+   M_MDD.BD        L6  L3.4         2           2      1-3
+   M_MDD.BD        L6    L5         2           2      1-3
+   M_MDD.BD        L6    L6         0           2        0
+   M_MDD.BD        L6    WM         0           2        0
+   M_MDD.BD        WM    L1         0           1        0
+   M_MDD.BD        WM    L2         0           1        0
+   M_MDD.BD        WM  L3.4         0           1        0
+   M_MDD.BD        WM    L5         0           1        0
+   M_MDD.BD        WM    L6         0           1        0
+   M_MDD.BD        WM    WM         1           1      1-3

@@ -19,6 +19,9 @@ synapse_reference_file: '/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/s
 anchor_genes: svg # Bipolar and MBv anchors: svg or seurat_default
 
 # stage 3: sample-by-domain pseudobulk processing
+# Plot-only covariates: an existing CSV overrides matching age/RIN and supplies BMI, Smoking, PMI.
+# Missing paths or null/none/'' use public covariates; CLI override: --protected_covariates_path none.
+protected_covariates_path: /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/sample_info/n119_demographics.csv
 pseudobulk_spe_dir: '' # default: processed-data/Stage02_QC-annotation; Stage03 test subsets its n119 SPE
 # sample_id is always included; absent SPE annotations are loaded from colData_clusters.csv.
 pseudobulk_runs:

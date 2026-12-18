@@ -1,0 +1,105 @@
+# Stage04 has its own scientific run definitions; execution uses -profile apptainer,stage04.
+r_apptainer_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image_build_test/apptainer/20261207T151001Z/r-jhpce/mbv-r-jhpce.sif'
+
+# protected_covariates_path = shared metadata CSV containing protected covariate variables and 2 decimal age (historical); requested columns override colData after key matching
+#### set to null or none or '' to run models using only covariates available in pseudobulk colData
+#### command-line override: --protected_covariates_path none (do not pass an empty CLI argument)
+protected_covariates_path: /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/sample_info/n119_demographics.csv
+
+# Stage02 expression summaries; append _sample.Rdata or _<annotation>.Rdata.
+expression_summary_prefix: processed-data/Stage02_QC-annotation/summarized-expression/spe_n119_summarized
+
+color_palettes_file: plots/colorPalettes.rds
+
+# Each run expands to one independent task per input object / annotation pair.
+# annotations are paired with their own object, not crossed with other objects.
+# covariate_sets share one preparation per input; model tasks fan out afterward.
+
+# Definitions
+# model_types = one or both limma models; fitting fans out after preparation.
+# DE_gene_input = published: historical gene set; edgeR_generated: derive for this analysis.
+# plots = requested plotting steps; [] disables plots for this run.
+# Available selectors: p-value-histogram, volcano, covariate-sensitivity, model-overlap.
+# model-overlap compares whole-tissue and domain-restricted DEG summaries within each input.
+# covariate-sensitivity compares DEG sets across baseline and PC3-containing models.
+# subset = column: {include: [values], exclude: [values]}; selections intersect across columns
+
+de_runs:
+  - id: historical-reproduction # exact replication of original analysis, including 2 decimal age
+    plots: [p-value-histogram, volcano, model-overlap]
+    inputs:
+      - id: mbv-sp
+        pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-sp_norm-filt.Rdata
+        annotations: [domain_sp]
+      - id: mbv-ct
+        pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-ct_norm-filt.Rdata
+        annotations: [domain_ct]
+    model_types: [whole-tissue, domain-restricted]
+    DE_gene_input: edgeR_generated
+    covariates: [pc3, nobs, age]
+    subset: {}
+
+  - id: covariate-sensitivity
+    plots: [p-value-histogram, covariate-sensitivity]
+    inputs:
+      - id: mbv-sp
+        pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-sp_norm-filt.Rdata
+        annotations: [domain_sp]
+      - id: mbv-ct
+        pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-ct_norm-filt.Rdata
+        annotations: [domain_ct]
+    model_types: [whole-tissue, domain-restricted]
+    DE_gene_input: published
+    covariate_sets:
+      - id: baseline
+        covariates: []
+      - id: pc3-only
+        covariates: [pc3]
+      - id: nobs
+        covariates: [pc3, nobs]
+      - id: age
+        covariates: [pc3, age]
+      - id: chrM-ratio
+        covariates: [pc3, subsets_mito_percent]
+      - id: BMI
+        covariates: [pc3, BMI]
+      - id: smoking
+        covariates: [pc3, Smoking]
+      - id: PMI
+        covariates: [pc3, PMI]
+      - id: RIN
+        covariates: [pc3, RIN]
+    subset: {}
+
+  - id: n109-sensitivity # replication of original analysis with sensitivity for excluding NPAS4 outlier donors
+    plots: [p-value-histogram, volcano]
+    inputs:
+      - id: mbv-sp
+        pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-sp_norm-filt.Rdata
+        annotations: [domain_sp]
+      - id: mbv-ct
+        pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-ct_norm-filt.Rdata
+        annotations: [domain_ct]
+    model_types: [whole-tissue, domain-restricted]
+    DE_gene_input: published
+    covariates: [pc3, nobs, age]
+    subset:
+      brnum:
+        exclude: [Br5666, Br5594, Br5599, Br5448, Br6316, Br6021, Br5993, Br6192, Br5454, Br8073]
+
+# Cross-result plots are separate from scientific run definitions and do not affect model caches.
+# Endpoints select a run/input/annotation; add covariate_set_id for a named covariate set.
+# Use [] to disable these comparisons.
+de_comparisons:
+  - id: n119-domain-sp-vs-domain-ct
+    model_types: [whole-tissue, domain-restricted]
+    reference: {run: historical-reproduction, input: mbv-sp, annotation: domain_sp, label: 'domain-SP'}
+    query: {run: historical-reproduction, input: mbv-ct, annotation: domain_ct, label: 'domain-CT'}
+  - id: n119-vs-n109-domain-sp
+    model_types: [whole-tissue, domain-restricted]
+    reference: {run: historical-reproduction, input: mbv-sp, annotation: domain_sp, label: 'n119 domain-SP'}
+    query: {run: n109-sensitivity, input: mbv-sp, annotation: domain_sp, label: 'n109 domain-SP'}
+  - id: n119-vs-n109-domain-ct
+    model_types: [whole-tissue, domain-restricted]
+    reference: {run: historical-reproduction, input: mbv-ct, annotation: domain_ct, label: 'n119 domain-CT'}
+    query: {run: n109-sensitivity, input: mbv-ct, annotation: domain_ct, label: 'n109 domain-CT'}

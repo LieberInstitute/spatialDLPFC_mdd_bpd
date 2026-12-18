@@ -26,6 +26,8 @@ include { TRANSFER_MBV } from './modules/Stage02_QC-annotation/23_MBv-label-tran
 include { EVALUATE_MBV_TRANSFER } from './modules/Stage02_QC-annotation/24_MBv-evaluate-label-transfer.nf'
 include { IMPORT_PUBLISHED_ANNOTATIONS } from './modules/Stage02_QC-annotation/25_import-published-annotations.nf'
 include { UPDATE_DOMAIN_LABELS } from './modules/Stage02_QC-annotation/26_update-domain-labels.nf'
+include { CREATE_MBV_SUMMARY_SE } from './modules/Stage02_QC-annotation/27_create-MBv-summary-se.nf'
+include { CREATE_SZBD_SUMMARY_SE } from './modules/Stage02_QC-annotation/28_create-SZBD-summary-se.nf'
 
 // Independent plot-only processes.
 include { PLOT_PRECAST_ANNOTATION } from './modules/Stage02_QC-annotation/plot_PRECAST_annotation.nf'
@@ -47,6 +49,7 @@ include { startNnsvgRunReporter; stopNnsvgRunReporter } from './modules/Stage02_
 
 // pipeline parameters
 params {
+    protected_covariates_path: String = '' // Stage03 covariate-selection plots only
     task_trace_file: String = '' // internal execution trace used for run reporting
     // global workflow parameters
     resource_stage: String = '' // selected by the corresponding stage resource profile
@@ -140,6 +143,7 @@ workflow {
     szbd_control = channel.empty()
     szbd_bipolar = channel.empty()
     szbd_combined = channel.empty()
+    szbd_summary_out = channel.empty()
     szbd_metadata = channel.empty()
     szbd_filtered_features = channel.empty()
     szbd_processed_control = channel.empty()
@@ -363,6 +367,16 @@ workflow {
             szbd_bipolar_azimuth = TRANSFER_SZBD_BIPOLAR.out.azimuth
             szbd_bipolar_low_res = TRANSFER_SZBD_BIPOLAR.out.low_res
             szbd_metadata = TRANSFER_SZBD_BIPOLAR.out.metadata_csvs
+            // Summarize QC-filtered control RNA with the completed control labels.
+            CREATE_SZBD_SUMMARY_SE(
+                file("${rDir}/05_clustering/03_create_SZBD_summary-se.R",checkIfExists:true),
+                file("${rDir}/05_clustering/aggregation_functions.R",checkIfExists:true),
+                r_image, PROCESS_SZBD_H5AD.out.control, TRANSFER_SZBD_BIPOLAR.out.metadata_csvs
+            )
+            szbd_summary_out = CREATE_SZBD_SUMMARY_SE.out.sample
+                .mix(CREATE_SZBD_SUMMARY_SE.out.seurat_low_res)
+                .mix(CREATE_SZBD_SUMMARY_SE.out.azimuth_broad)
+                .mix(CREATE_SZBD_SUMMARY_SE.out.azimuth_super_broad)
             VALIDATE_SZBD_BIPOLAR_TRANSFER(
                 file("${rDir}/05_clustering/Seurat/plot_SZBD-bipolar_label-transfer.R",checkIfExists:true),
                 r_image, TRANSFER_SZBD_BIPOLAR.out.azimuth, TRANSFER_SZBD_BIPOLAR.out.low_res,
@@ -445,6 +459,16 @@ workflow {
         use_synapse_reference ? 'reference' : 'published', params.annotation_mode, final_rowdata
     )
 
+    // Expression summaries use the final normalized and domain-annotated SPE in every mode.
+    CREATE_MBV_SUMMARY_SE(
+        file("${rDir}/05_clustering/03_create_MBv_summary-se.R",checkIfExists:true),
+        file("${rDir}/05_clustering/aggregation_functions.R",checkIfExists:true),
+        r_image, params.n_samples, UPDATE_DOMAIN_LABELS.out.spe_files
+    )
+    mbv_summary_out = CREATE_MBV_SUMMARY_SE.out.sample
+        .mix(CREATE_MBV_SUMMARY_SE.out.domain_sp)
+        .mix(CREATE_MBV_SUMMARY_SE.out.domain_ct)
+
     // Independent publication plots use the final SPE in either reference mode.
     PLOT_SAMUI_SPOTS(
         file("${rDir}/05_clustering/plot_samui_spot-plots.R",checkIfExists:true),
@@ -510,6 +534,10 @@ workflow {
     seurat_mbv_low_res = mbv_low_res
     seurat_domain_ct_plots = mbv_transfer_plots
     seurat_domain_comparison_plots = mbv_comparison_plots
+
+    // Per-sample expression summaries
+    mbv_expression_summaries = mbv_summary_out
+    szbd_expression_summaries = szbd_summary_out
 
     // Final domain-annotation plots
     domain_samui_plots = domain_samui_out
@@ -639,6 +667,14 @@ output {
     seurat_domain_comparison_plots {
         path { "plots/${params.stage_subdir}" }
     }
+    // PER-SAMPLE EXPRESSION SUMMARIES
+    mbv_expression_summaries {
+        path { "processed-data/${params.stage_subdir}/summarized-expression" }
+    }
+    szbd_expression_summaries {
+        path { "processed-data/${params.stage_subdir}/summarized-expression" }
+    }
+
     // FINAL DOMAIN ANNOTATIONS
     domain_samui_plots {
         path { "plots/${params.stage_subdir}" }
