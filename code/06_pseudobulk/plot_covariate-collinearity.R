@@ -33,7 +33,7 @@ report <- unlist(lapply(names(corList),function(annotation) {
 writeLines(c("Covariate collinearity; protected columns are used only when supplied.",
              "NA denotes a perfect correlation or an undefined correlation for a constant covariate.","",report),"covariate-selection_collinearity.txt")
 cat(report,sep="\n")
-pdf(file="covariate-selection_collinearity.pdf",width=6,height=5)
+pdf(file="covariate-selection_collinearity.pdf",width=6,height=3)
 for (group in c("donor","pseudobulk","selected")) {
     plots <- lapply(names(corList),function(annotation) {
         pheatmap(corList[[annotation]][[group]],cluster_rows=FALSE,cluster_cols=FALSE,angle_col=90,
