@@ -212,33 +212,170 @@ write.csv(f.changed,file.path(output_dir,"changed_F-test_calls.csv"),row.names=F
 write.csv(deg.changed,file.path(output_dir,"changed_DEG_calls.csv"),row.names=FALSE)
 write.csv(contrast.df,file.path(output_dir,"per_contrast_counts.csv"),row.names=FALSE)
 
-## Report aggregate age differences, without writing individual protected ages or design values.
+# SUMMARIZE REPRODUCIBILITY IN PLAIN LANGUAGE #
+
+format_count <- function(x) format(x,big.mark=",",scientific=FALSE,trim=TRUE)
+format_pair <- function(x,y) paste(format_count(x),"->",format_count(y))
+count_text <- function(x,noun) paste(format_count(x),ifelse(x==1,noun,paste0(noun,"s")))
+wrap_text <- function(x) unlist(lapply(x,strwrap,width=110))
+model_labels <- c("whole-tissue"="Whole-tissue","domain-restricted"="Domain-restricted")
+
+## Keep the overview compact; detailed statistics remain in the accompanying CSVs.
+summary.df <- arrange(summary.df,match(model,c("whole-tissue","domain-restricted")),match(annotation,c("sp","ct")))
+overview.df <- data.frame(
+    Model=unname(model_labels[summary.df$model]),Annotation=paste0("Domain-",toupper(summary.df$annotation)),
+    "F-significant genes"=format_pair(summary.df$f_sig_protected,summary.df$f_sig_public),
+    "Unique DEG genes"=format_pair(summary.df$deg_genes_protected,summary.df$deg_genes_public),
+    "DEG contrast calls"=format_pair(summary.df$deg_pairs_protected,summary.df$deg_pairs_public),check.names=FALSE
+)
+old_width <- getOption("width")
+options(width=160)
+overview_text <- capture.output(print(overview.df,row.names=FALSE,right=FALSE))
+
+same_calls <- summary.df$deg_pairs_lost==0 & summary.df$deg_pairs_gained==0
+result_text <- paste0("Public covariates reproduce exactly the same joint DEG calls in ",sum(same_calls),
+                      " of ",nrow(summary.df)," model/annotation comparisons.")
+if (all(same_calls)) {
+    result_text <- c(result_text,"No joint DEG calls are lost or gained.")
+} else {
+    result_text <- c(result_text,unlist(lapply(which(!same_calls),function(i) {
+        x <- summary.df[i,]
+        text <- paste0(model_labels[[x$model]]," / domain-",toupper(x$annotation),": public results lose ",
+                       count_text(x$deg_genes_lost,"unique DEG gene")," and ",count_text(x$deg_pairs_lost,"contrast-level DEG call"),
+                       "; they gain ",count_text(x$deg_genes_gained,"unique DEG gene")," and ",
+                       count_text(x$deg_pairs_gained,"contrast-level DEG call"),".")
+        if (x$deg_pairs_protected>0) text <- c(text,paste0(
+            "Public results retain ",format_count(x$deg_genes_shared)," of ",format_count(x$deg_genes_protected),
+            " protected-reference DEG genes (",sprintf("%.2f",100*x$deg_genes_shared/x$deg_genes_protected),"%) and ",
+            format_count(x$deg_pairs_shared)," of ",format_count(x$deg_pairs_protected)," DEG calls (",
+            sprintf("%.2f",100*x$deg_pairs_shared/x$deg_pairs_protected),"%)."))
+        text
+    })))
+}
+shared_calls <- sum(summary.df$deg_pairs_shared)
+direction_changes <- sum(summary.df$shared_deg_pair_direction_changes)
+if (shared_calls>0) result_text <- c(result_text,if (direction_changes==0) {
+    "All DEG calls significant in both analyses retain the same effect direction."
+} else paste0(format_count(direction_changes)," shared DEG calls change effect direction."))
+
+## Explain threshold crossings instead of printing wide result dataframes.
+if (!nrow(f.changed)) {
+    threshold_text <- "The F-significant gene sets are identical in all comparisons."
+} else {
+    f.groups <- f.changed %>%
+        group_by(model,annotation,status,fdr_protected,fdr_public) %>%
+        summarise(genes=paste(gene_name,collapse=", "),.groups="drop")
+    threshold_text <- unlist(lapply(seq_len(nrow(f.groups)),function(i) {
+        x <- f.groups[i,]
+        paste0(model_labels[[x$model]]," / domain-",toupper(x$annotation),": F-test significance is ",
+               if (x$status=="lost_with_public") "lost" else "gained", " for ",x$genes,
+               ". F-test FDR changes from ",sprintf("%.8f",x$fdr_protected)," to ",sprintf("%.8f",x$fdr_public),".")
+    }))
+    threshold_text <- c(threshold_text,"An F-test threshold crossing changes a joint DEG call only when the relevant t test is also significant.")
+}
+lost_calls <- filter(deg.changed,status=="lost_with_public")
+if (nrow(lost_calls)) {
+    f_gate_only <- lost_calls$f_fdr_public>=.05 & lost_calls$t_fdr_public<.05
+    threshold_text <- c(threshold_text,paste0(format_count(sum(f_gate_only))," of the ",
+        format_count(nrow(lost_calls))," lost DEG calls still have t-test FDR < .05 in the public results; ",
+        "they are removed by the F-test eligibility criterion."))
+}
+
+## T-test-only significance is distinct from the joint F/t DEG definition.
+t.changed <- filter(summary.df,t_lost>0 | t_gained>0)
+if (nrow(t.changed)) threshold_text <- c(threshold_text,unlist(lapply(seq_len(nrow(t.changed)),function(i) {
+    x <- t.changed[i,]
+    paste0("Before applying F-test eligibility, ",model_labels[[x$model]]," / domain-",toupper(x$annotation),
+           " has ",format_pair(x$t_sig_protected,x$t_sig_public)," significant t-test calls (",
+           format_count(x$t_lost)," lost, ",format_count(x$t_gained)," gained). The overview reports joint DEG calls.")
+})))
+
+agreement <- filter(stat.df,statistic %in% c("F","t","logFC"))
+correlations <- agreement$pearson[is.finite(agreement$pearson)]
+statistic_text <- c(
+    if (length(correlations)) paste0("Pearson correlations across F statistics, t statistics, and logFC range from ",
+        sprintf("%.9f",min(correlations))," to ",sprintf("%.9f",max(correlations)),".") else
+        "Pearson correlations are undefined because the compared statistics have no variation.",
+    paste0("The largest absolute logFC difference is ",
+           sprintf("%.6f",max(stat.df$max_abs_difference[stat.df$statistic=="logFC"])),"."),
+    "Effect-direction agreement above refers to shared significant DEG calls. Sign changes among other tested pairs are recorded in summary.csv."
+)
+
+check_columns <- c("counts_identical","logcounts_identical","sample_ids_identical","nobs_identical","pc3_identical")
+check_labels <- c("counts","logcounts","sample IDs","nobs","PC3")
+input_text <- unlist(lapply(seq_len(nrow(input.df)),function(i) {
+    x <- input.df[i,]
+    different <- !as.logical(x[,check_columns])
+    c(paste0("Domain-",toupper(x$annotation),": ",format_count(x$n_samples)," samples, ",
+        format_count(x$n_pseudobulks)," pseudobulks, and ",format_count(x$n_genes)," genes. ",
+        if (!any(different)) "Counts, logcounts, sample IDs, nobs, and PC3 match exactly." else
+            paste0("Checks that differ: ",paste(check_labels[different],collapse=", "),".")),
+      paste0("Age differs for ",format_count(x$age_different_samples)," samples, by at most ",
+             sprintf("%.4f",x$max_age_difference)," years. ",
+             if (x$public_age_has_one_decimal) "Public ages have one-decimal precision." else
+                 "Public ages are not all stored at one-decimal precision."),
+      if (x$n_R_round_differences>0) paste0("Public ages differing from R round(protected_age, 1): ",format_count(x$n_R_round_differences),". ",
+          if (x$R_round_differences_are_ties) "All are halfway-rounding ties; they reflect rounding conventions." else
+              "These differences are not all explained by halfway-rounding ties.")
+    )
+}))
+changed_columns <- unique(design.df$column[!design.df$identical])
+input_text <- c(input_text,if (!length(changed_columns)) "All model-design columns match exactly." else
+    if (identical(changed_columns,"age")) "Age is the only model-design column that differs." else
+        paste0("Model-design columns that differ: ",paste(changed_columns,collapse=", "),
+               ". Differences cannot be attributed solely to age precision."))
+
 comparison_text <- c(
-    "Stage04 public versus protected age comparison",
+    "Stage04: reproducibility with publicly available age covariates",
     "",
+    "Main finding",
+    "------------",
+    wrap_text(result_text),
+    "",
+    "Reference and interpretation",
+    "----------------------------",
+    wrap_text(c(
+        "Lost/gained calls are defined relative to the protected-covariate results.",
+        "The protected-covariate results were used in Thompson et al. (2026), bioRxiv preprint version 1, and are the results available in the supplementary material of that manuscript.",
+        "https://www.biorxiv.org/content/10.64898/2026.10.22.761067v1",
+        "Both analyses request PC3, nobs (historical nspots), and age. A DEG requires F-test FDR < .05 and moderated t-test FDR < .05.",
+        "A unique DEG gene is counted once per model/annotation analysis. A DEG contrast call additionally identifies its sex/diagnosis comparison and, for the domain-restricted model, its domain."
+    )),
+    "",
+    "Counts: protected -> public",
+    "--------------------------",
+    overview_text,
+    "",
+    "What changed at the significance threshold?",
+    "------------------------------------------",
+    wrap_text(threshold_text),
+    "",
+    "How similar are the numerical estimates?",
+    "---------------------------------------",
+    wrap_text(statistic_text),
+    "",
+    "Were the inputs otherwise the same?",
+    "----------------------------------",
+    wrap_text(input_text),
+    "",
+    "Sources and detailed outputs",
+    "----------------------------",
     paste0("Protected results: ",protected_dir," (",protected_run,")"),
     paste0("Public results: ",public_dir," (",public_run,")"),
-    "DEG calls require F-test adjusted P < 0.05 and t-test adjusted P < 0.05.",
-    "Lost/gained calls are defined relative to the protected-covariate results.",
     "",
-    "Prepared input checks:",capture.output(print(input.df,row.names=FALSE)),
+    "summary.csv: complete counts, including t-test-only and direction changes.",
+    "changed_F-test_calls.csv: every gene crossing the F-test FDR threshold.",
+    "changed_DEG_calls.csv: every lost/gained joint DEG call, with FDRs and logFCs.",
+    "statistic_agreement.csv: Pearson/Spearman correlations and numerical differences.",
+    "input_checks.csv and design_checks.csv: the input/model checks summarized above.",
+    "per_contrast_counts.csv: protected/public DEG counts for each contrast.",
     "",
-    "Model-design columns that differ:",capture.output(print(filter(design.df,!identical),row.names=FALSE)),
-    "",
-    "DEG counts (unique genes versus gene/contrast calls):",capture.output(print(summary.df,row.names=FALSE)),
-    "",
-    "Changed F-test calls:",capture.output(print(f.changed,row.names=FALSE)),
-    "",
-    "Changed joint DEG calls:",capture.output(print(deg.changed,row.names=FALSE)),
-    "",
-    "Statistic agreement:",capture.output(print(stat.df,row.names=FALSE)),
-    "",
-    "Rounding check: R uses ties-to-even; a public one-decimal age may differ from round(protected_age,1) at halfway ties.",
-    "See the CSV files for complete numeric comparisons and per-contrast counts."
+    "Individual protected ages and model-design values are not included in these outputs."
 )
 writeLines(comparison_text,file.path(output_dir,"comparison.txt"))
-print(summary.df)
-cat("\nComparison tables saved to:",output_dir,"\n")
+cat(paste(comparison_text,collapse="\n"),"\n")
+cat("\nComparison report saved to:",file.path(output_dir,"comparison.txt"),"\n")
+options(width=old_width)
 
 cat("\nReproducibility information:\n\n")
 print(sessionInfo())

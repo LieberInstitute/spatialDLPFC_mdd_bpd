@@ -98,11 +98,15 @@ processed-data/Stage04_dx-sex-DE/reproducibility_comparison/
 └── compare_public-protected_age_<job-ID>.log
 ```
 
-Start with `comparison.txt` for the readable report and `summary.csv` for the
+Start with `comparison.txt` for the main finding, a compact protected-to-public
+count table, explanations of threshold changes, numerical agreement, and input
+checks. The same narrative is printed to the Slurm log. Use `summary.csv` for the
 four model/annotation comparisons. DEG calls require both F-test adjusted
 P < .05 and moderated t-test adjusted P < .05. Unique DEG genes are reported
 separately from gene/domain/sex/diagnosis-contrast calls. Lost and gained calls
-are defined relative to the protected-covariate results.
+are defined relative to the protected-covariate results because those results
+were used in the [Thompson et al. (2026) bioRxiv preprint, version 1](https://www.biorxiv.org/content/10.64898/2026.10.22.761067v1),
+and are provided in that manuscript's supplementary material.
 
 The remaining tables document input agreement, changes to model-design columns,
 statistical correlations and differences, changed significance calls, and
