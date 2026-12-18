@@ -4,6 +4,7 @@ process CREATE_SZBD_SUMMARY_SE {
 
     input:
     path summary_script
+    path aggregation_functions
     val r_image
     path control_rdata
     path observations_csv
@@ -17,6 +18,6 @@ process CREATE_SZBD_SUMMARY_SE {
     script:
     """
     export TMPDIR=\$PWD
-    Rscript --vanilla "$summary_script" "$control_rdata" "$observations_csv"
+    Rscript --vanilla "$summary_script" "$control_rdata" "$observations_csv" "$aggregation_functions"
     """
 }

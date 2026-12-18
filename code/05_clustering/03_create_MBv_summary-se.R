@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args)!=1L) {
-    stop("Usage: Rscript 03_create_per-sample_summary-se.R <assay_h5>")
+if (length(args)!=2L) {
+    stop("Usage: Rscript 03_create_per-sample_summary-se.R <assay_h5> <aggregation_functions>")
 }
 h5_prefix <- sub("assays\\.h5$","",basename(args[[1L]]))
 output_prefix <- sub("postQC_norm_$","",h5_prefix)
@@ -14,6 +14,8 @@ suppressPackageStartupMessages({
 })
 set.seed(123)
 setAutoBlockSize(1e9)
+
+source(args[[2L]])
 
 spe <- loadHDF5SummarizedExperiment(dir=dirname(args[[1L]]), prefix=h5_prefix)
 

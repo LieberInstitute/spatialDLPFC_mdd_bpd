@@ -370,6 +370,7 @@ workflow {
             // Summarize QC-filtered control RNA with the completed control labels.
             CREATE_SZBD_SUMMARY_SE(
                 file("${rDir}/05_clustering/03_create_SZBD_summary-se.R",checkIfExists:true),
+                file("${rDir}/05_clustering/aggregation_functions.R",checkIfExists:true),
                 r_image, PROCESS_SZBD_H5AD.out.control, TRANSFER_SZBD_BIPOLAR.out.metadata_csvs
             )
             szbd_summary_out = CREATE_SZBD_SUMMARY_SE.out.sample
@@ -461,6 +462,7 @@ workflow {
     // Expression summaries use the final normalized and domain-annotated SPE in every mode.
     CREATE_MBV_SUMMARY_SE(
         file("${rDir}/05_clustering/03_create_MBv_summary-se.R",checkIfExists:true),
+        file("${rDir}/05_clustering/aggregation_functions.R",checkIfExists:true),
         r_image, params.n_samples, UPDATE_DOMAIN_LABELS.out.spe_files
     )
     mbv_summary_out = CREATE_MBV_SUMMARY_SE.out.sample

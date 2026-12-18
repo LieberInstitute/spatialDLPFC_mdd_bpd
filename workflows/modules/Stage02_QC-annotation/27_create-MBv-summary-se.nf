@@ -4,6 +4,7 @@ process CREATE_MBV_SUMMARY_SE {
 
     input:
     path summary_script
+    path aggregation_functions
     val r_image
     val n_samples
     tuple path(assay_h5, stageAs: 'input/*'), path(se_rds, stageAs: 'input/*')
@@ -16,6 +17,6 @@ process CREATE_MBV_SUMMARY_SE {
     script:
     """
     export TMPDIR=\$PWD
-    Rscript --vanilla "$summary_script" "$assay_h5"
+    Rscript --vanilla "$summary_script" "$assay_h5" "$aggregation_functions"
     """
 }
