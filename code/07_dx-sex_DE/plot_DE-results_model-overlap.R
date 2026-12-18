@@ -20,7 +20,7 @@ loadSummary <- function(file,model_type) {
     deg.df <- read.csv(file,check.names=FALSE)
     stopifnot(all(c("gene_id","gene_name") %in% colnames(deg.df)),!anyDuplicated(deg.df$gene_id))
     if (model_type=="whole-tissue") {
-        domains <- "WT"
+        domains <- "all"
     } else {
         domains <- sub("_F_NTC\\.MDD_coef$","",grep("_F_NTC\\.MDD_coef$",colnames(deg.df),value=TRUE))
         ## With no F-significant genes, the empty summary has unsuffixed coefficient columns.
@@ -57,23 +57,23 @@ domain.sig <- domain$results %>% rename(dir_domain=direction)
 combined <- left_join(domain.sig,whole.sig,by=c("gene_id","comparison")) %>%
     mutate(dir_whole=ifelse(is.na(dir_whole),0,dir_whole))
 whole.only <- anti_join(whole$results,domain.sig,by=c("gene_id","comparison")) %>%
-    transmute(gene_id,gene_name,comparison,domain="WT",dir_whole=direction,dir_domain=0)
+    transmute(gene_id,gene_name,comparison,domain="all",dir_whole=direction,dir_domain=0)
 
 counts <- bind_rows(combined,whole.only) %>%
     count(comparison,domain,dir_whole,dir_domain,name="n_DEGs")
 ## Explicit zero entries replace the historical sample-specific add_row calls.
-possible <- expand.grid(comparison=comparisons,domain=c("WT",domain_names),
+possible <- expand.grid(comparison=comparisons,domain=c("all",domain_names),
                         dir_whole=c(-1,0,1),dir_domain=c(-1,0,1),stringsAsFactors=FALSE) %>%
-    filter((domain=="WT" & dir_domain==0 & dir_whole!=0) | (domain!="WT" & dir_domain!=0))
+    filter((domain=="all" & dir_domain==0 & dir_whole!=0) | (domain!="all" & dir_domain!=0))
 overlap.df <- left_join(possible,counts,by=c("comparison","domain","dir_whole","dir_domain")) %>%
     mutate(n_DEGs=ifelse(is.na(n_DEGs),0,n_DEGs),
            n_models=ifelse(dir_whole!=0 & dir_domain!=0,"two models","one model"),
            ## Preserve the historical directional display; discordant directions are reported below.
            dir_overall=ifelse(dir_domain<0 | dir_whole<0,"decreased","increased"),
            n_DEGs_dir=ifelse(dir_overall=="decreased",-n_DEGs,n_DEGs),
-           comparison=factor(comparison,levels=comparisons),domain=factor(domain,levels=c("WT",domain_names)))
+           comparison=factor(comparison,levels=comparisons),domain=factor(domain,levels=c("all",domain_names)))
 overlap.df$facets <- factor(paste(overlap.df$domain,overlap.df$n_models),
-    levels=c("WT one model",paste(domain_names,"two models"),paste(domain_names,"one model")),
+    levels=c("all one model",paste(domain_names,"two models"),paste(domain_names,"one model")),
     labels=c("WT\nonly",rep("WT & DR\noverlap",length(domain_names)),rep("DR only",length(domain_names))))
 
 
@@ -141,7 +141,7 @@ p1 <- ggplot(overlap.df,aes(x=domain,y=n_DEGs_dir,fill=domain))+
     theme_bw()+theme(strip.background=element_rect(fill="white",color=NA),
                      text=element_text(size=8),axis.text.x=element_text(angle=90,hjust=1,vjust=.5),
                      panel.grid.major.x=element_blank(),panel.grid.minor=element_blank())
-y_limit <- max(if (annotation=="domain_sp") 50 else 60,
+y_limit <- max(if (annotation=="domain_sp") 40 else 60,
                overlap.df %>% group_by(comparison,domain,n_models,dir_overall) %>% summarise(n=sum(n_DEGs),.groups="drop") %>% pull(n))
 p1 <- p1+coord_cartesian(ylim=c(-y_limit,y_limit))
 fill_colors <- setNames(c("white",RColorBrewer::brewer.pal(n=5,"Greys")[2:5],"black"),levels(comp.df$fill_bin))
@@ -151,12 +151,14 @@ p2 <- ggplot(mutate(comp.df,facets="col\n1"),aes(x=query,y=reference,fill=fill_b
     labs(x="domain",fill="# DR DEGs\noverlap")+
     theme_minimal()+theme(legend.position="none",axis.title.y=element_blank(),
         text=element_text(size=8),axis.text.x=element_text(angle=90,hjust=1,vjust=.5),
-        strip.background=element_rect(fill="white",color=NA),panel.grid.major=element_blank(),panel.grid.minor=element_blank())
+        axis.ticks=element_blank(),axis.ticks.length=unit(0,"pt"),
+        strip.background=element_rect(fill="white",color=NA),
+        panel.grid.major=element_blank(),panel.grid.minor=element_blank())
 plegend <- ggplot(comp.df,aes(x=query,y=reference,fill=fill_bin))+
     geom_tile(color="black",linewidth=.3)+scale_fill_manual(values=fill_colors,drop=FALSE)+
     facet_wrap(vars(comparison),ncol=2)+labs(x="domain",y="domain",fill="# DR DEGs\noverlap")+
     theme_minimal()
-pdf(file=paste0(output_prefix,"_WT-DR_DEG-overlap.pdf"),width=6.5,height=6)
+pdf(file=paste0(output_prefix,"_WT-DR_DEG-overlap.pdf"),width=3.5,height=5.5)
 grid.arrange(p1,p2,ncol=2,widths=c(2,1))
 print(plegend)
 dev.off()
