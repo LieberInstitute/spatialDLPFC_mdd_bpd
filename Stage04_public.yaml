@@ -6,6 +6,11 @@ r_apptainer_image: '/users/jthompso/spatialDLPFC_mdd_bpd/container/outputs/image
 #### command-line override: --protected_covariates_path none (do not pass an empty CLI argument)
 protected_covariates_path: ''
 
+# Stage02 expression summaries; append _sample.Rdata or _<annotation>.Rdata.
+expression_summary_prefix: processed-data/Stage02_QC-annotation/summarized-expression/spe_n119_summarized
+
+color_palettes_file: plots/colorPalettes.rds
+
 # Each run expands to one independent task per input object / annotation pair.
 # annotations are paired with their own object, not crossed with other objects.
 # covariate_sets share one preparation per input; model tasks fan out afterward.
@@ -13,10 +18,15 @@ protected_covariates_path: ''
 # Definitions
 # model_types = one or both limma models; fitting fans out after preparation.
 # DE_gene_input = published: historical gene set; edgeR_generated: derive for this analysis.
+# plots = requested plotting steps; [] disables plots for this run.
+# Available selectors: p-value-histogram, volcano, covariate-sensitivity, model-overlap.
+# model-overlap compares whole-tissue and domain-restricted DEG summaries within each input.
+# covariate-sensitivity compares DEG sets across baseline and PC3-containing models.
 # subset = column: {include: [values], exclude: [values]}; selections intersect across columns
 
 de_runs:
   - id: historical-reproduction # exact replication of original analysis, including 2 decimal age
+    plots: [p-value-histogram, volcano, model-overlap]
     inputs:
       - id: mbv-sp
         pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-sp_norm-filt.Rdata
@@ -30,6 +40,7 @@ de_runs:
     subset: {}
 
   - id: covariate-sensitivity
+    plots: [p-value-histogram, covariate-sensitivity]
     inputs:
       - id: mbv-sp
         pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-sp_norm-filt.Rdata
@@ -55,6 +66,7 @@ de_runs:
     subset: {}
 
   - id: n109-sensitivity # replication of original analysis with sensitivity for excluding NPAS4 outlier donors
+    plots: [p-value-histogram, volcano]
     inputs:
       - id: mbv-sp
         pseudobulk_file: processed-data/Stage03_pseudobulk/filtered/spe_n119_pseudo_sample-domain-sp_norm-filt.Rdata
@@ -68,3 +80,20 @@ de_runs:
     subset:
       brnum:
         exclude: [Br5666, Br5594, Br5599, Br5448, Br6316, Br6021, Br5993, Br6192, Br5454, Br8073]
+
+# Cross-result plots are separate from scientific run definitions and do not affect model caches.
+# Endpoints select a run/input/annotation; add covariate_set_id for a named covariate set.
+# Use [] to disable these comparisons.
+de_comparisons:
+  - id: n119-domain-sp-vs-domain-ct
+    model_types: [whole-tissue, domain-restricted]
+    reference: {run: historical-reproduction, input: mbv-sp, annotation: domain_sp, label: 'domain-SP'}
+    query: {run: historical-reproduction, input: mbv-ct, annotation: domain_ct, label: 'domain-CT'}
+  - id: n119-vs-n109-domain-sp
+    model_types: [whole-tissue, domain-restricted]
+    reference: {run: historical-reproduction, input: mbv-sp, annotation: domain_sp, label: 'n119 domain-SP'}
+    query: {run: n109-sensitivity, input: mbv-sp, annotation: domain_sp, label: 'n109 domain-SP'}
+  - id: n119-vs-n109-domain-ct
+    model_types: [whole-tissue, domain-restricted]
+    reference: {run: historical-reproduction, input: mbv-ct, annotation: domain_ct, label: 'n119 domain-CT'}
+    query: {run: n109-sensitivity, input: mbv-ct, annotation: domain_ct, label: 'n109 domain-CT'}

@@ -19,6 +19,20 @@ results_dir <- args[[2L]]
 ## Keep the historical display names/order and include the additional PMI model.
 covars = c("none","pc3 only","nspots","chrM_ratio","age","PMI","BMI","Smoking","RIN")
 names(covars) <- c("baseline","pc3-only","nobs","chrM-ratio","age","PMI","BMI","smoking","RIN")
+
+## Restrict comparisons to the covariate sets selected for this run.
+available_covars <- unique(vapply(run$tables,
+    function(x) x$covariate_set_id, character(1)))
+
+if (!all(available_covars %in% names(covars))) {
+    stop("Unknown covariate-set ID in run.json.")
+}
+covars <- covars[names(covars) %in% available_covars]
+
+if (!all(c("baseline","pc3-only") %in% names(covars))) {
+    stop("Overlap plots require baseline and pc3-only.")
+}
+
 annotation_names = c("domain_sp"="domain-SP","domain_ct"="domain-CT")
 model_names = c("whole-tissue","domain-restricted")
 
