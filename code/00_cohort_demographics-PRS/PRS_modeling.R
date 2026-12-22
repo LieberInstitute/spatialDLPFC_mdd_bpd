@@ -1,11 +1,9 @@
 suppressPackageStartupMessages({
 	library(dplyr)
-	library(ggplot2)
-	library(gridExtra)
 })
 set.seed(123)
 
-source("code/00_cohort_demographics-PRS/PRS_modeling.R")
+source("code/00_cohort_demographics-PRS/PRS_functions.R")
 
 # load for plottings
 mdd.df = read.csv(paste0("raw-data/PRS/PRS_","MDD",".csv"))

@@ -13,7 +13,7 @@ demo$dx_sex = factor(paste(demo$dx, demo$sex), levels=c("NTC F","NTC M","MDD F",
                        labels=c("NTC\nF","NTC\nM","MDD\nF","MDD\nM","BD\nF","BD\nM"))
 
 # age gets saved separately for Figure 1 
-p1 <- ggplot(demo, aes(x=dx_sex, y=age, color=condition))+
+p1 <- ggplot(demo, aes(x=dx_sex, y=age, color=dx))+
   ggbeeswarm::geom_beeswarm(cex=3)+scale_color_manual(values=cpList$dx.pal)+
   geom_boxplot(outliers=F, color="black", fill="transparent", width=.7)+
   ylim(0,75)+labs(title="Age (donor)", x="", y="years")+

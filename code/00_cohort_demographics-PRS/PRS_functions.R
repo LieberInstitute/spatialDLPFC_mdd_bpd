@@ -24,7 +24,7 @@ prs_processing <- function(prs.df) {
   
   prs.df = left_join(prs.df, demo) %>%
     mutate(sex=factor(sex, levels=c("F","M")),
-           condition=factor(condition, levels=c("NTC","MDD","BD")))
+           dx=factor(dx, levels=c("NTC","MDD","BD")))
   
   # pull SNP PCs
   t1 = read.table("/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/processed-data/11_eQTL_coloc/seurat/tqtl_in/astro.gene.covars.txt", row.names=1)

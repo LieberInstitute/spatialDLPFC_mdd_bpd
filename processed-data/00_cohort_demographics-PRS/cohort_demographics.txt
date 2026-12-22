@@ -1,0 +1,117 @@
+
+
+Chi-squared of dx on smoking status...
+
+	Pearson's Chi-squared test
+
+data:  M
+X-squared = 29.096, df = 2, p-value = 4.807e-07
+
+
+
+Linear regression of dx*sex on donor covars...
+>>> Age...
+
+Call:
+lm(formula = age ~ dx * sex, data = demo)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-24.943  -9.014   3.727   8.881  19.616 
+
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)    
+(Intercept)  43.1340     2.5732  16.763   <2e-16 ***
+dxMDD         0.5005     3.6391   0.138    0.891    
+dxNTC         0.4695     3.6391   0.129    0.898    
+sexM          0.8500     3.6391   0.234    0.816    
+dxMDD:sexM    1.6687     5.1802   0.322    0.748    
+dxNTC:sexM   -1.3585     5.1465  -0.264    0.792    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 11.51 on 113 degrees of freedom
+Multiple R-squared:  0.008247,	Adjusted R-squared:  -0.03564 
+F-statistic: 0.1879 on 5 and 113 DF,  p-value: 0.9666
+
+
+>>> BMI...
+
+Call:
+lm(formula = BMI ~ dx * sex, data = demo)
+
+Residuals:
+   Min     1Q Median     3Q    Max 
+-12.02  -5.92  -1.16   4.26  35.42 
+
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)    
+(Intercept)  31.3200     1.9264  16.258   <2e-16 ***
+dxMDD         0.8400     2.7244   0.308    0.758    
+dxNTC        -1.1000     2.7244  -0.404    0.687    
+sexM         -1.4800     2.7244  -0.543    0.588    
+dxMDD:sexM    0.6516     3.8782   0.168    0.867    
+dxNTC:sexM    2.7400     3.8529   0.711    0.478    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 8.615 on 113 degrees of freedom
+Multiple R-squared:  0.008788,	Adjusted R-squared:  -0.03507 
+F-statistic: 0.2004 on 5 and 113 DF,  p-value: 0.9617
+
+
+>>> RIN...
+
+Call:
+lm(formula = RIN ~ dx * sex, data = demo)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-1.4200 -0.6700 -0.0200  0.6725  1.5300 
+
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)    
+(Intercept)   8.0250     0.1714  46.827   <2e-16 ***
+dxMDD        -0.1500     0.2424  -0.619    0.537    
+dxNTC        -0.6050     0.2424  -2.496    0.014 *  
+sexM         -0.0550     0.2424  -0.227    0.821    
+dxMDD:sexM    0.1958     0.3450   0.568    0.571    
+dxNTC:sexM    0.5650     0.3427   1.648    0.102    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 0.7664 on 113 degrees of freedom
+Multiple R-squared:  0.07274,	Adjusted R-squared:  0.03171 
+F-statistic: 1.773 on 5 and 113 DF,  p-value: 0.1241
+
+
+>>> PMI...
+
+Call:
+lm(formula = PMI ~ dx * sex, data = demo)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-19.3158  -5.4750  -0.8158   5.3750  23.3750 
+
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)    
+(Intercept)  25.9500     1.9598  13.241   <2e-16 ***
+dxMDD         0.8250     2.7715   0.298    0.767    
+dxNTC         2.1750     2.7715   0.785    0.434    
+sexM         -0.6250     2.7715  -0.226    0.822    
+dxMDD:sexM   -0.3342     3.9452  -0.085    0.933    
+dxNTC:sexM    0.1500     3.9195   0.038    0.970    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 8.764 on 113 degrees of freedom
+Multiple R-squared:  0.01384,	Adjusted R-squared:  -0.0298 
+F-statistic: 0.3171 on 5 and 113 DF,  p-value: 0.9018
+
+
+Correlation of donor-level variables...
+        age     RIN     BMI
+age      NA  0.0517 -0.0725
+RIN  0.0517      NA -0.1660
+BMI -0.0725 -0.1660      NA
