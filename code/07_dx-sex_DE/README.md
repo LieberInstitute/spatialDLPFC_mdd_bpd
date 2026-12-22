@@ -114,3 +114,44 @@ per-contrast counts. Individual protected ages and design values are not written
 to the report. The comparison reads the prepared objects and model outputs
 without modifying them. Repeating it in the same output directory replaces the
 comparison report and CSVs; Slurm logs retain their job-specific names.
+
+
+## Standalone n119 versus n109 donor-sensitivity comparison
+
+`compare_DE-results_n119-n109.R` and its matching `.sh` compare the
+`historical-reproduction` and `n109-sensitivity` results. This is separate from
+both Nextflow and the public/protected-age comparison above. It does not fit
+models or recompute normalization/PCA.
+
+First complete Stage04 preparation, fitting and formatting for both run
+definitions, both inputs (`mbv-sp`, `mbv-ct`) and both model types
+(`whole-tissue`, `domain-restricted`). The script reads `DE-input`,
+`fitted-models`, and the full `DE-results` CSVs. DEG-summary CSVs and plots are
+not required. Both runs should use the same covariate source, covariate list
+and tested gene set; the n109 run excludes the ten donors specified in
+`Stage04.yaml`. The script requires matched gene/contrast sets and checks
+retained input values and covariate provenance. Review warnings before
+attributing differences only to donor exclusion.
+
+Submit from the repository root:
+
+```bash
+mkdir -p processed-data/Stage04_dx-sex-DE/n119-n109_comparison
+sbatch code/07_dx-sex_DE/compare_DE-results_n119-n109.sh
+```
+
+The Bash script loads `conda_R/4.4.x` and requests one CPU, 8 GB and 30 minutes.
+Its directory/run settings can be edited at the top of the script. Results and
+Slurm logs both go to `processed-data/Stage04_dx-sex-DE/n119-n109_comparison/`.
+Creating that directory before submission is necessary for Slurm logging.
+
+`comparison.txt` summarizes DEG retention, numerical stability and input checks.
+The CSVs contain overall/per-contrast counts, excluded donors, design checks,
+statistic agreement, F-test threshold crossings, lost/gained joint DEG calls,
+and effect changes for the union of n119/n109 DEG calls. A joint call requires
+both F-test and t-test FDR <0.05. Lost/gained calls are relative to n119;
+strict direction reversals require opposite nonzero logFC signs. Exact FDRs
+and logFC differences are reported without assigning an arbitrary threshold
+for a biologically substantial effect change. Model-design changes caused by
+within-subset scaling are reported, not treated as automatic failures.
+No individual protected covariate values are exported.
