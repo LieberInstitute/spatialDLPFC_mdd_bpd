@@ -18,9 +18,7 @@ include { PLOT_PSEUDOBULK as PLOT_UNFILTERED_PSEUDOBULK } from './modules/Stage0
 include { PLOT_PSEUDOBULK as PLOT_FILTERED_PSEUDOBULK } from './modules/Stage03_pseudobulk/plot-QC-PCA-silhouette.nf'
 include { PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE } from './modules/Stage03_pseudobulk/plot-annotation-proportions-per-sample.nf'
 include { PLOT_ANNOTATION_PROPORTIONS_DX_SEX } from './modules/Stage03_pseudobulk/plot-annotation-proportions-dx-sex.nf'
-
 include { PLOT_COVARIATE_PCS } from './modules/Stage03_pseudobulk/plot-covariate-pcs.nf'
-include { PLOT_COVARIATE_COLLINEARITY } from './modules/Stage03_pseudobulk/plot-covariate-collinearity.nf'
 include { PLOT_COVARIATE_GENE_VARIANCE } from './modules/Stage03_pseudobulk/plot-covariate-gene-variance.nf'
 
 // Shared parameter file: -params-file Stage01-02-03.yaml
@@ -339,10 +337,6 @@ workflow {
         file("${rDir}/06_pseudobulk/plot_covariate-PCs.R",checkIfExists:true),
         covariate_functions, r_image, protected_covariates, domain_distribution_inputs
     )
-    PLOT_COVARIATE_COLLINEARITY(
-        file("${rDir}/06_pseudobulk/plot_covariate-collinearity.R",checkIfExists:true),
-        covariate_functions, r_image, protected_covariates, domain_distribution_inputs
-    )
     PLOT_COVARIATE_GENE_VARIANCE(
         file("${rDir}/06_pseudobulk/plot_covariate-gene-variance.R",checkIfExists:true),
         covariate_functions, r_image, protected_covariates, domain_distribution_inputs
@@ -412,8 +406,8 @@ workflow {
     per_sample_annotation_plots = PLOT_ANNOTATION_PROPORTIONS_PER_SAMPLE.out.plots.map { _meta, plot -> plot }
     filtered_pseudobulk_plots = PLOT_FILTERED_PSEUDOBULK.out.plots.flatMap { _meta, qc_pdf, pca_pdf -> [qc_pdf,pca_pdf] }
     dx_sex_annotation_plot = PLOT_ANNOTATION_PROPORTIONS_DX_SEX.out.plot
-    covariate_selection_plots = PLOT_COVARIATE_PCS.out.plot.mix(PLOT_COVARIATE_COLLINEARITY.out.plot,PLOT_COVARIATE_GENE_VARIANCE.out.plots).flatten()
-    covariate_selection_reports = PLOT_COVARIATE_PCS.out.provenance.mix(PLOT_COVARIATE_COLLINEARITY.out.report)
+    covariate_selection_plots = PLOT_COVARIATE_PCS.out.plot.mix(PLOT_COVARIATE_GENE_VARIANCE.out.plots).flatten()
+    covariate_selection_reports = PLOT_COVARIATE_PCS.out.provenance
     marker_enrichment_fits = MARKER_GENE_ENRICHMENT.out.fits.map { _meta, fits -> fits }
     marker_enrichment_tables = FORMAT_MARKER_ENRICHMENT.out.tables.flatMap { _meta, t_csv, lf_csv, results_csv -> [t_csv,lf_csv,results_csv] }
     marker_enrichment_top_genes = FORMAT_MARKER_ENRICHMENT.out.top_markers.map { _meta, object -> object }
