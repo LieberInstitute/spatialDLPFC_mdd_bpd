@@ -19,12 +19,12 @@ prs_wrapper <- function(risk_set) {
 
 prs_processing <- function(prs.df) {
   # load in donor metadata
-  cdata = read.csv("raw-data/sample_info/DLPFC_cross-disorders_demographics_MBv.csv")
-  cdata$RIN_scaled = scale(cdata$RIN)
+  demo = read.csv("raw-data/sample_info/n119_demographics.csv", row.names=1)
+  demo$RIN_scaled = scale(demo$RIN)
   
-  prs.df = left_join(prs.df, cdata) %>%
+  prs.df = left_join(prs.df, demo) %>%
     mutate(sex=factor(sex, levels=c("F","M")),
-           condition=factor(condition, levels=c("NTC","MDD","BPD")))
+           condition=factor(condition, levels=c("NTC","MDD","BD")))
   
   # pull SNP PCs
   t1 = read.table("/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/processed-data/11_eQTL_coloc/seurat/tqtl_in/astro.gene.covars.txt", row.names=1)
@@ -41,26 +41,26 @@ prs_processing <- function(prs.df) {
   # merge snp covars
   all.df = left_join(prs.df, snp.df)
   
-  risk_set = as.character(factor(unique(prs.df$risk), levels=c("MDD","Bipolar","SCZ"), labels=c("MDD","BPD","SCZ")))
+  risk_set = as.character(factor(unique(prs.df$risk), levels=c("MDD","Bipolar","SCZ"), labels=c("MDD","BD","SCZ")))
   
   ol = list()
   
   set.seed(123)
-  cond.df = filter(all.df, condition %in% c("NTC","MDD")) %>% mutate(condition= droplevels(condition))
-  ol[[length(ol)+1]] = glm(condition ~ PRS_scaled + age + sex + snpPC1_scaled + snpPC2_scaled + snpPC3_scaled + snpPC4_scaled + snpPC5_scaled, 
-                           data=cond.df, family=binomial)
+  dx.df = filter(all.df, dx %in% c("NTC","MDD")) %>% mutate(dx= droplevels(dx))
+  ol[[length(ol)+1]] = glm(dx ~ PRS_scaled + age + sex + snpPC1_scaled + snpPC2_scaled + snpPC3_scaled + snpPC4_scaled + snpPC5_scaled, 
+                           data=dx.df, family=binomial)
   names(ol)[length(ol)] = "dxMDD"
     
   set.seed(123)
-  cond.df = filter(all.df, condition %in% c("NTC","BPD")) %>% mutate(condition= droplevels(condition))
-  ol[[length(ol)+1]] = glm(condition ~ PRS_scaled + age + sex  + snpPC1_scaled + snpPC2_scaled + snpPC3_scaled + snpPC4_scaled + snpPC5_scaled, 
-                           data=cond.df, family=binomial)
-  names(ol)[length(ol)] = "dxBPD"
+  dx.df = filter(all.df, dx %in% c("NTC","BD")) %>% mutate(dx= droplevels(dx))
+  ol[[length(ol)+1]] = glm(dx ~ PRS_scaled + age + sex  + snpPC1_scaled + snpPC2_scaled + snpPC3_scaled + snpPC4_scaled + snpPC5_scaled, 
+                           data=dx.df, family=binomial)
+  names(ol)[length(ol)] = "dxBD"
   
   set.seed(123)
-  all.df2 = mutate(all.df, condition= factor(condition, levels=c("NTC","MDD","BPD"), labels=c("NTC","DX","DX")))
-  ol[[length(ol)+1]] = glm(condition ~ PRS_scaled + age + sex + snpPC1_scaled + snpPC2_scaled + snpPC3_scaled + snpPC4_scaled + snpPC5_scaled, 
-                           data=all.df2, family=binomial)
+  dx.df2 = mutate(all.df, dx= factor(dx, levels=c("NTC","MDD","BD"), labels=c("NTC","DX","DX")))
+  ol[[length(ol)+1]] = glm(dx ~ PRS_scaled + age + sex + snpPC1_scaled + snpPC2_scaled + snpPC3_scaled + snpPC4_scaled + snpPC5_scaled, 
+                           data=dx.df2, family=binomial)
   names(ol)[length(ol)] = "dxAny"
   
   return(ol)
@@ -88,9 +88,9 @@ meltPvalDF <- function(modelList) {
   pmtx = sapply(modelList, getPval)
   padjmtx = apply(pmtx, MARGIN=1, FUN=p.adjust, method="BH")
   df1 = tibble::rownames_to_column(as.data.frame(t(pmtx)), var="cutoff") %>%
-    tidyr::pivot_longer(c("dxMDD","dxBPD","dxAny"), names_to="dx", values_to="raw_p")
+    tidyr::pivot_longer(c("dxMDD","dxBD","dxAny"), names_to="dx", values_to="raw_p")
   df2 = tibble::rownames_to_column(as.data.frame(padjmtx), var="cutoff") %>%
-    tidyr::pivot_longer(c("dxMDD","dxBPD","dxAny"), names_to="dx", values_to="adj_p")
+    tidyr::pivot_longer(c("dxMDD","dxBD","dxAny"), names_to="dx", values_to="adj_p")
   merge(df1, df2)
 }
 

@@ -2,7 +2,7 @@ set.seed(123)
 
 demo = read.csv("raw-data/sample_info/n119_demographics.csv", row.names=1)
 
-sink("plots/00_cohort_demographics-PRS/cohort_demographics.txt", append=FALSE, split=TRUE)
+sink("processed-data/00_cohort_demographics-PRS/cohort_demographics.txt", append=FALSE, split=TRUE)
 
 #chisq
 cat("\n\nChi-squared of dx on smoking status...\n")
