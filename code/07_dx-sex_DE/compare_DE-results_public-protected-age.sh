@@ -16,7 +16,7 @@ cd "$repo_dir"
 
 protected_dir="processed-data/Stage04_dx-sex-DE"
 public_dir="out-Stage04-public-covars/processed-data/Stage04_dx-sex-DE"
-out_dir="processed-data/Stage04_dx-sex-DE/reproducibility_comparison"
+out_dir="processed-data/Stage04_dx-sex-DE/reproducibility-comparison"
 protected_run="historical-reproduction"
 public_run="age-decimal-sensitivity"
 
