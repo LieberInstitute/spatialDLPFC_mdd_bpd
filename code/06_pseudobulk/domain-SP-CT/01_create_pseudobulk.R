@@ -1,9 +1,10 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args) != 2L) {
-    stop("Usage: Rscript 01_create_pseudobulk.R <annotated_assay_h5> <output_dir>")
+if (length(args)!=3L) {
+    stop("Usage: Rscript 01_create_pseudobulk.R <annotated_assay_h5> <output_dir> <rowdata_csv>")
 }
 h5_prefix <- sub("assays\\.h5$", "", basename(args[[1L]]))
 output_dir <- args[[2L]]
+rowdata_file <- args[[3L]]
 
 annotations <- c("domain_sp","domain_ct")
 
@@ -39,7 +40,28 @@ spe <- spe[,keep_spots]
 stopifnot(!anyNA(spe$sample_id))
 
 
-## Prepare various metadata
+
+# ADD THE EXISTING SZBD PSEUDOBULK GENE FILTER #
+
+rdata <- read.csv(rowdata_file,row.names=1,check.names=FALSE)
+stopifnot(is.logical(rdata$SZBD.filtered_genes),
+          !anyNA(rdata$SZBD.filtered_genes),
+          !anyDuplicated(rownames(rdata)))
+
+gene_index <- match(rownames(spe),rownames(rdata))
+stopifnot(!anyNA(gene_index))
+
+rowData(spe)$SZBD.filtered_genes <- rdata$SZBD.filtered_genes[gene_index]
+
+metadata(spe)$pseudobulk_gene_filter <- list(
+    source="rebuild_reference",
+    features_source=normalizePath(rowdata_file),
+    reference="SZBD_control",
+    annotation="seurat_low.res"
+)
+
+
+# CONVERT TO SCE FOR EASIER PSEUDOBULKING #
 metadata_columns <- c("sample_id","brnum","MBv_sample","dx","sex",
   "age","RIN",
   "batch","slide",
@@ -51,7 +73,6 @@ if (length(missing_columns)) {
 
 ids <- colData(spe)[,c("sample_id",annotations),drop=FALSE]
 
-## Convert to SingleCellExperiment for simpler pseudobulk aggregation.
 sce <- SingleCellExperiment(assays=list(counts=counts(spe)),
     rowData=rowData(spe),
     colData=colData(spe)[,setdiff(metadata_columns,c("sample_id",annotations)),drop=FALSE],
