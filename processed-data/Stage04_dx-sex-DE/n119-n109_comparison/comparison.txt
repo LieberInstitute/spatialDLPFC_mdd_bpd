@@ -1,0 +1,41 @@
+n119 versus n109 donor-sensitivity comparison
+
+Lost/gained calls are defined relative to the n119 results.
+A DEG call requires BOTH the joint F-test and the gene/contrast t-test adjusted p-values <0.05.
+A gene may contribute multiple calls across domains and diagnosis/sex contrasts.
+Direction reversal means strictly opposite nonzero logFC signs.
+
+DEG retention
+-------------
+whole-tissue / domain-sp: 415 -> 726 DEG calls; 369 shared, 46 lost, 357 gained. Retained 88.9% of n119 calls; 0 direction reversals among shared calls.
+domain-restricted / domain-sp: 480 -> 865 DEG calls; 389 shared, 91 lost, 476 gained. Retained 81% of n119 calls; 0 direction reversals among shared calls.
+whole-tissue / domain-ct: 510 -> 850 DEG calls; 456 shared, 54 lost, 394 gained. Retained 89.4% of n119 calls; 0 direction reversals among shared calls.
+domain-restricted / domain-ct: 735 -> 1,390 DEG calls; 657 shared, 78 lost, 733 gained. Retained 89.4% of n119 calls; 0 direction reversals among shared calls.
+
+Numerical stability across all tested genes
+------------------------------------------
+whole-tissue / domain-sp: minimum per-contrast Pearson correlation: logFC 0.95637529, t 0.95223353; largest absolute logFC change 0.840356.
+domain-restricted / domain-sp: minimum per-contrast Pearson correlation: logFC 0.92509348, t 0.91344732; largest absolute logFC change 1.1008.
+whole-tissue / domain-ct: minimum per-contrast Pearson correlation: logFC 0.95754009, t 0.95502284; largest absolute logFC change 0.839851.
+domain-restricted / domain-ct: minimum per-contrast Pearson correlation: logFC 0.93127941, t 0.93279256; largest absolute logFC change 0.965218.
+
+Prepared input checks
+---------------------
+Domain-sp: 119 -> 109 donors; 690 -> 631 pseudobulks; 13844 matched genes. Retained counts/logcounts/nobs/PC3/age identical: TRUE / TRUE / TRUE / TRUE / TRUE.
+Domain-ct: 119 -> 109 donors; 942 -> 862 pseudobulks; 13119 matched genes. Retained counts/logcounts/nobs/PC3/age identical: TRUE / TRUE / TRUE / TRUE / TRUE.
+Retained input values and covariate provenance match.
+
+Interpretation
+--------------
+Losing significance does not by itself imply a changed biological effect: donor exclusion affects precision and may change effect estimates.
+changed_DEG_calls.csv lists exact F/t FDRs and logFC changes; threshold crossings are recorded without an arbitrary 'near threshold' cutoff.
+DEG_effect_changes.csv includes shared as well as lost/gained calls, ordered by absolute logFC change within each model/annotation.
+statistic_agreement.csv reports per-contrast logFC/t correlations and differences across all genes and separately among n119 DEGs.
+Design values may differ because the fitting script rescales numeric covariates within the selected observations. See design_checks.csv.
+The models also re-estimate voom weights and within-sample correlation; these are donor-exclusion sensitivity results, not a rerun expected to be identical.
+
+n119 results: processed-data/Stage04_dx-sex-DE (historical-reproduction)
+n109 results: processed-data/Stage04_dx-sex-DE (n109-sensitivity)
+
+Additional tables: summary.csv, per_contrast_counts.csv, changed_F_test_calls.csv, excluded_donors.csv, input_checks.csv, design_checks.csv.
+No individual protected covariate values or design-matrix values are exported.

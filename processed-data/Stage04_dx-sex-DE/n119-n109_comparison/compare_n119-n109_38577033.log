@@ -1,0 +1,120 @@
+**** Job starts ****
+Tue Dec 22 04:56:55 PM EST 2026
+Job id: 38577033
+Node(s): compute-153
+Loading conda_R/4.4.x
+
+Currently Loaded Modules:
+  1) JHPCE_ROCKY9_DEFAULT_ENV   3) conda/3-24.3.0
+  2) JHPCE_tools/3.0            4) conda_R/4.4.x
+
+ 
+
+
+Compare domain-sp inputs
+
+Compare whole-tissue / domain-sp
+Loading required package: limma
+
+Attaching package: ‘limma’
+
+The following object is masked from ‘package:BiocGenerics’:
+
+    plotMA
+
+
+Compare domain-restricted / domain-sp
+
+Compare domain-ct inputs
+
+Compare whole-tissue / domain-ct
+
+Compare domain-restricted / domain-ct
+n119 versus n109 donor-sensitivity comparison
+
+Lost/gained calls are defined relative to the n119 results.
+A DEG call requires BOTH the joint F-test and the gene/contrast t-test adjusted p-values <0.05.
+A gene may contribute multiple calls across domains and diagnosis/sex contrasts.
+Direction reversal means strictly opposite nonzero logFC signs.
+
+DEG retention
+-------------
+whole-tissue / domain-sp: 415 -> 726 DEG calls; 369 shared, 46 lost, 357 gained. Retained 88.9% of n119 calls; 0 direction reversals among shared calls.
+domain-restricted / domain-sp: 480 -> 865 DEG calls; 389 shared, 91 lost, 476 gained. Retained 81% of n119 calls; 0 direction reversals among shared calls.
+whole-tissue / domain-ct: 510 -> 850 DEG calls; 456 shared, 54 lost, 394 gained. Retained 89.4% of n119 calls; 0 direction reversals among shared calls.
+domain-restricted / domain-ct: 735 -> 1,390 DEG calls; 657 shared, 78 lost, 733 gained. Retained 89.4% of n119 calls; 0 direction reversals among shared calls.
+
+Numerical stability across all tested genes
+------------------------------------------
+whole-tissue / domain-sp: minimum per-contrast Pearson correlation: logFC 0.95637529, t 0.95223353; largest absolute logFC change 0.840356.
+domain-restricted / domain-sp: minimum per-contrast Pearson correlation: logFC 0.92509348, t 0.91344732; largest absolute logFC change 1.1008.
+whole-tissue / domain-ct: minimum per-contrast Pearson correlation: logFC 0.95754009, t 0.95502284; largest absolute logFC change 0.839851.
+domain-restricted / domain-ct: minimum per-contrast Pearson correlation: logFC 0.93127941, t 0.93279256; largest absolute logFC change 0.965218.
+
+Prepared input checks
+---------------------
+Domain-sp: 119 -> 109 donors; 690 -> 631 pseudobulks; 13844 matched genes. Retained counts/logcounts/nobs/PC3/age identical: TRUE / TRUE / TRUE / TRUE / TRUE.
+Domain-ct: 119 -> 109 donors; 942 -> 862 pseudobulks; 13119 matched genes. Retained counts/logcounts/nobs/PC3/age identical: TRUE / TRUE / TRUE / TRUE / TRUE.
+Retained input values and covariate provenance match.
+
+Interpretation
+--------------
+Losing significance does not by itself imply a changed biological effect: donor exclusion affects precision and may change effect estimates.
+changed_DEG_calls.csv lists exact F/t FDRs and logFC changes; threshold crossings are recorded without an arbitrary 'near threshold' cutoff.
+DEG_effect_changes.csv includes shared as well as lost/gained calls, ordered by absolute logFC change within each model/annotation.
+statistic_agreement.csv reports per-contrast logFC/t correlations and differences across all genes and separately among n119 DEGs.
+Design values may differ because the fitting script rescales numeric covariates within the selected observations. See design_checks.csv.
+The models also re-estimate voom weights and within-sample correlation; these are donor-exclusion sensitivity results, not a rerun expected to be identical.
+
+n119 results: processed-data/Stage04_dx-sex-DE (historical-reproduction)
+n109 results: processed-data/Stage04_dx-sex-DE (n109-sensitivity)
+
+Additional tables: summary.csv, per_contrast_counts.csv, changed_F_test_calls.csv, excluded_donors.csv, input_checks.csv, design_checks.csv.
+No individual protected covariate values or design-matrix values are exported. 
+
+Reproducibility information:
+
+R version 4.4.3 Patched (2025-02-28 r88218)
+Platform: x86_64-conda-linux-gnu
+Running under: Rocky Linux 9.4 (Blue Onyx)
+
+Matrix products: default
+BLAS:   /jhpce/shared/community/core/conda_R/4.4.x/R/lib64/R/lib/libRblas.so 
+LAPACK: /jhpce/shared/community/core/conda_R/4.4.x/R/lib64/R/lib/libRlapack.so;  LAPACK version 3.12.0
+
+locale:
+ [1] LC_CTYPE=en_US.UTF-8       LC_NUMERIC=C              
+ [3] LC_TIME=en_US.UTF-8        LC_COLLATE=en_US.UTF-8    
+ [5] LC_MONETARY=en_US.UTF-8    LC_MESSAGES=en_US.UTF-8   
+ [7] LC_PAPER=en_US.UTF-8       LC_NAME=C                 
+ [9] LC_ADDRESS=C               LC_TELEPHONE=C            
+[11] LC_MEASUREMENT=en_US.UTF-8 LC_IDENTIFICATION=C       
+
+time zone: US/Eastern
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats4    stats     graphics  grDevices utils     datasets  methods  
+[8] base     
+
+other attached packages:
+ [1] limma_3.62.2                dplyr_1.1.4                
+ [3] SingleCellExperiment_1.28.1 SummarizedExperiment_1.36.0
+ [5] Biobase_2.66.0              GenomicRanges_1.58.0       
+ [7] GenomeInfoDb_1.42.3         IRanges_2.40.1             
+ [9] S4Vectors_0.44.0            BiocGenerics_0.52.0        
+[11] MatrixGenerics_1.18.1       matrixStats_1.5.0          
+
+loaded via a namespace (and not attached):
+ [1] Matrix_1.7-2            jsonlite_2.0.0          compiler_4.4.3         
+ [4] crayon_1.5.3            tidyselect_1.2.1        statmod_1.5.0          
+ [7] lattice_0.22-6          R6_2.6.1                XVector_0.46.0         
+[10] S4Arrays_1.6.0          generics_0.1.4          tibble_3.2.1           
+[13] DelayedArray_0.32.0     GenomeInfoDbData_1.2.13 pillar_1.10.2          
+[16] rlang_1.1.6             SparseArray_1.6.2       cli_3.6.5              
+[19] magrittr_2.0.3          zlibbioc_1.52.0         grid_4.4.3             
+[22] lifecycle_1.0.4         vctrs_0.6.5             glue_1.8.0             
+[25] abind_1.4-8             httr_1.4.7              tools_4.4.3            
+[28] pkgconfig_2.0.3         UCSC.utils_1.2.0       
+**** Job ends ****
+Tue Dec 22 04:57:55 PM EST 2026
