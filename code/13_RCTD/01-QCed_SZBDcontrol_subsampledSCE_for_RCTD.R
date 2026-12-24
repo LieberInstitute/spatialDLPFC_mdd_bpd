@@ -40,7 +40,7 @@ keepcell <- tmp[azimuth_broad!="L2/3",rn]
 keep23 <- sample(tmp[azimuth_broad=="L2/3",rn],25000,replace=FALSE)
 seu_con <- seu_con[,keepcell]
 
-qs_save(seu_con,"/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/MBv_revision_rebuild/processed-data/SZBDcontrol_subsampled_to_SCE.qs2")
+qs_save(seu_con,"/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/MBv_revision_rebuild/processed-data/01-SZBDcontrol_subsampled_to_SCE.qs2")
 
 sessionInfo()
 sessioninfo::session_info()
