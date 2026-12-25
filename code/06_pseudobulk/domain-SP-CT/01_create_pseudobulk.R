@@ -39,6 +39,9 @@ if (!any(keep_spots)) stop("No spots have both domain-SP and domain-CT labels.")
 spe <- spe[,keep_spots]
 stopifnot(!anyNA(spe$sample_id))
 
+## Subset to Ast and Inb
+spe <- spe[,spe$domain_ct %in% c("Ast","Inb")]
+cat("\nSubset to Ast and Inb:",ncol(spe),"\n")
 
 
 # ADD THE EXISTING SZBD PSEUDOBULK GENE FILTER #
@@ -126,7 +129,7 @@ metadata(se_pseudo)$pseudobulk <- list(
 
 output_prefix <- sub("postQC_norm_$","",h5_prefix)
 if (!dir.exists(output_dir)) dir.create(output_dir,recursive=TRUE)
-output_file <- file.path(output_dir,paste0(output_prefix,"pseudo_sample-domain-sp-domain-ct.Rdata"))
+output_file <- file.path(output_dir,paste0(output_prefix,"pseudo_Ast-Inb_sample-domain-sp-domain-ct.Rdata"))
 save(se_pseudo,file=output_file)
 cat("\nIntersection pseudobulk saved to:",output_file,"\n")
 

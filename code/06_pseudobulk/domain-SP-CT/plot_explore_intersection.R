@@ -1,6 +1,10 @@
-library(dplyr)
-library(ggplot2)
-library(gridExtra)
+options(device=function(...) grDevices::pdf(file=NULL,...))
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(ggplot2)
+  library(gridExtra)
+})
+set.seed(123)
 
 pdir = "/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/MBv_revision_rebuild/"
 cpList <- readRDS(file.path(pdir, "plots/colorPalettes.rds"))
@@ -55,7 +59,7 @@ p3 <- ggplot(tmp3, aes(x=dx, y=prop_obs, color=domain_sp))+
   scale_color_manual(values=cpList$smoothed.bright)+
   facet_grid(cols=vars(domain_ct))+
   labs(title="Domain-CT by domain-SP (dropped excluded)")+
-  theme_bw()+theme(legend.position="bottom", text=element_text(size=8))
+  theme_bw()+theme(legend.position="none", text=element_text(size=8))
 
 
 
@@ -68,9 +72,9 @@ ast1 <- filter(cdata, domain_ct=="Ast", !dropped) %>%
   ungroup() %>% mutate(prop_ast=nobs/nobs_ast)
 
 p4 <- ggplot(ast1, aes(x=dx, y=prop_ast, color=domain_sp))+
-  ggbeeswarm::geom_quasirandom()+
+  ggbeeswarm::geom_quasirandom(size=.5)+ylim(0,1)+
   scale_color_manual(values=cpList$smoothed.bright)+
-  facet_grid(cols=vars(domain_sp))+ylim(0,1)+
+  facet_grid(cols=vars(domain_sp))+
   labs(title="Ast-CT spots only (dropped removed)")+
   theme_bw()+theme(legend.position="none", text=element_text(size=8))
 
@@ -82,14 +86,17 @@ inb1 <- filter(cdata, domain_ct=="Inb", !dropped) %>%
   ungroup() %>% mutate(prop_inb=nobs/nobs_inb)
 
 p5 <- ggplot(inb1, aes(x=dx, y=prop_inb, color=domain_sp))+
-  ggbeeswarm::geom_quasirandom()+
+  ggbeeswarm::geom_quasirandom(size=.5)+ylim(0,1)+
   scale_color_manual(values=cpList$smoothed.bright)+
-  facet_grid(cols=vars(domain_sp))+ylim(0,1)+
+  facet_grid(cols=vars(domain_sp))+
+  labs(title="Inb-CT spots only (dropped removed)")+
   theme_bw()+theme(legend.position="none", text=element_text(size=8))
 
 # script has not been run yet
-ggsave(file="plots/06_pseudobulk/explore_domain-CT-SP_intersections.pdf",
+ggsave(file="plots/06_pseudobulk/domain-SP-CT/explore_domain-CT-SP_intersections.pdf",
     grid.arrange(p1, p2, p3, p4, p5, ncol=1),
     width=6, height=9
 )
 
+cat("\nReproducibility information:\n\n")
+print(sessioninfo::session_info(info = c("platform", "packages", "external")))
