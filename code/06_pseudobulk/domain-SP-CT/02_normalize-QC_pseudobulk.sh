@@ -21,6 +21,7 @@ norm_dir="$repo_dir/processed-data/06_pseudobulk/domain-SP-CT"
 normalized_file="$norm_dir/${pseudobulk_name}_norm.Rdata"
 
 plots_dir="$repo_dir/plots/06_pseudobulk/domain-SP-CT"
+plot_type="unfiltered"
 color_palettes="$repo_dir/plots/colorPalettes.rds"
 annotation="domain_ct"
 edgeR_cluster="domain_ct"
@@ -39,12 +40,12 @@ module list
 
 #apptainer exec --bind /dcs04,/fastscratch "$r_image" \
 #    Rscript --vanilla "$repo_dir/code/06_pseudobulk/domain-SP-CT/02_normalize-QC_pseudobulk.R" \
-#    "$pseudobulk_file" "$annotation"
+#    "$pseudobulk_file"
 
 
 apptainer exec --bind /dcs04,/fastscratch "$r_image" \
     Rscript --vanilla "$repo_dir/code/06_pseudobulk/domain-SP-CT/plot_normalized-QC-PCA.R" \
-    "$normalized_file" "$plots_dir" "$color_palettes"
+    "$normalized_file" "$plots_dir" "$plot_type" "$color_palettes"
 
 echo "**** Job ends ****"
 date

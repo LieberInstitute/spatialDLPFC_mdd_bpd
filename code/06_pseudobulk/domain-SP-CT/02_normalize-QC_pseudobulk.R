@@ -1,9 +1,8 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args)!=2L) {
-    stop("Usage: Rscript 06_normalize-QC_pseudobulk.R <pseudobulk_file> <annotation>")
+if (length(args)!=1L) {
+    stop("Usage: Rscript 02_normalize-QC_pseudobulk.R <pseudobulk_file>")
 }
 pseudobulk_file <- args[[1L]]
-annotation <- args[[2L]]
 
 suppressPackageStartupMessages({
 	library(SingleCellExperiment)

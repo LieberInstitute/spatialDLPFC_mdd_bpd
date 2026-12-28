@@ -1,8 +1,9 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args)!=3L) {
-    stop("Usage: Rscript plot_normalized-QC-PCA.R <normalized_pseudobulk> <plots_dir> <color_palettes>")
+if (length(args)!=4L) {
+    stop("Usage: Rscript plot_normalized-QC-PCA.R <normalized_pseudobulk> <plots_dir> <plot_type> <color_palettes>")
 }
 plots_dir <- args[[2L]]
+plot_type <- args[[3L]]
 options(device=function(...) grDevices::pdf(file=NULL,...))
 
 suppressPackageStartupMessages({
@@ -18,7 +19,7 @@ se_pseudo$domain_sp = droplevels(se_pseudo$domain_sp)
 se_pseudo$domain_ct = droplevels(se_pseudo$domain_ct)
 
 assign(".Random.seed",RNG.seed,envir=.GlobalEnv)
-cpList <- readRDS(args[[3L]])
+cpList <- readRDS(args[[4L]])
 stopifnot(all(c("sample_id","domain_sp","domain_ct","dx","sex","nobs","sum","detected") %in% colnames(colData(se_pseudo))),
           is.logical(rowData(se_pseudo)$SVG),!anyNA(rowData(se_pseudo)$SVG))
 
@@ -42,7 +43,7 @@ p3 <- ggplot(cdata,aes(x=domain_sp,y=detected,color=domain_sp))+
     scale_color_manual(values=sp.pal)+facet_wrap(vars(domain_ct),nrow=1)+
     labs(x="Domain-SP",y="Detected genes",title="Detected genes")+
     theme_bw()+theme(legend.position="none")
-pdf(file.path(plots_dir,"domain-SP-CT_Ast-Inb_normalized_QC.pdf"),width=8,height=9)
+pdf(file.path(plots_dir,paste0("domain-SP-CT_Ast-Inb_", plot_type,"_QC.pdf")),width=8,height=9)
 grid.arrange(p1,p2,p3,ncol=1)
 dev.off()
 
@@ -69,8 +70,10 @@ exp.vars <- exp.vars[vapply(cdata[,exp.vars,drop=FALSE],function(x) length(uniqu
 p5 <- plotExplanatoryPCs(se_pseudo,dimred="PCA_1663",npcs_to_plot=min(10L,n_pcs),variables=exp.vars)+
     scale_y_continuous()+
     theme_bw()+theme(legend.position="bottom")
-pdf(file.path(plots_dir,"domain-SP-CT_Ast-Inb_normalized_PCA.pdf"),width=8,height=8)
-grid.arrange(p1,p2,p3,p4,ncol=2)
+
+pdf(file.path(plots_dir,paste0("domain-SP-CT_Ast-Inb_", plot_type,"_PCA.pdf")),width=8,height=4)
+grid.arrange(p1,p2,ncol=2)
+grid.arrange(p3,p4,ncol=2)
 print(p1+facet_wrap(vars(domain_ct),nrow=1)+labs(title="Same shared PCA, separated by Domain-CT"))
 print(ggplot(pc.df,aes(x=PC1,y=PC2,shape=sex,color=dx))+
     geom_point(size=.7)+scale_color_manual(values=cpList$dx.pal)+
