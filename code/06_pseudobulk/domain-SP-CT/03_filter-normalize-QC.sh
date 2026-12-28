@@ -20,8 +20,7 @@ filtered_file="$norm_dir/${pseudobulk_name}_norm-filt.Rdata"
 plots_dir="$repo_dir/plots/06_pseudobulk/domain-SP-CT"
 plot_type="filtered"
 color_palettes="$repo_dir/plots/colorPalettes.rds"
-annotation="domain_ct"
-edgeR_cluster="domain_ct"
+
 r_image="/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/processed-data/93_globus/MBv-containers/mbv-r-jhpce.sif"
 
 mkdir -p "$norm_dir" "$plots_dir"
@@ -41,7 +40,7 @@ module list
 
 
 apptainer exec --bind /dcs04,/fastscratch "$r_image" \
-    Rscript --vanilla "$repo_dir/code/06_pseudobulk/domain-SP-CT/plot_normalized-QC-PCA.R" \
+    Rscript --vanilla "$repo_dir/code/06_pseudobulk/domain-SP-CT/plot_separate_QC-PCA.R" \
     "$filtered_file" "$plots_dir" "$plot_type" "$color_palettes"
 
 echo "**** Job ends ****"

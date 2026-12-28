@@ -24,6 +24,9 @@ se_pseudo$annot = paste(se_pseudo$domain_ct, se_pseudo$domain_sp, sep="_")
 
 se_pseudo = se_pseudo[,se_pseudo$annot != "Inb_WM"]
 se_pseudo = se_pseudo[,se_pseudo$detected >= 5000]
+# extra exploring found that stricter min is necessary for Inb
+remove.spots <- (se_pseudo$detected < 7500 & se_pseudo$domain_ct=="Inb")
+se_pseudo = se_pseudo[,!remove.spots]
 
 # RE-NORMALIZE #
 tmp = calcNormFactors(se_pseudo)
@@ -36,11 +39,21 @@ logcounts(se_pseudo) <- x
 n1663.ids <- rownames(se_pseudo)[rowData(se_pseudo)$SVG]
 length(n1663.ids)
 
-se_pseudo <- runPCA(se_pseudo, subset_row=n1663.ids, exprs_values="logcounts", name="PCA_1663")
-RNG.seed <- .Random.seed # Freeze post-PCA seed state, retained with the normalized object.
+## It works better to subset each and calculate independently
+se_ast = se_pseudo[,se_pseudo$domain_ct=="Ast"]
+se_inb = se_pseudo[,se_pseudo$domain_ct=="Inb"]
+se_inb$domain_sp <- droplevels(se_inb$domain_sp)
+
+
+se_ast <- runPCA(se_ast, subset_row=n1663.ids, exprs_values="logcounts", name="PCA_1663")
+#### Reset seed for consistency
+assign(".Random.seed",RNG.seed,envir=.GlobalEnv)
+se_inb <- runPCA(se_inb, subset_row=n1663.ids, exprs_values="logcounts", name="PCA_1663")
+
 output_file <- sub("_norm.Rdata$","_norm-filt.Rdata",normalized_file)
-save(se_pseudo, RNG.seed, file=output_file)
+save(se_pseudo, se_ast, se_inb, file=output_file)
 cat("\nSaved to:", output_file,"\n")
+
 
 cat("\nReproducibility information:\n\n")
 print(sessioninfo::session_info(info = c("platform", "packages", "external")))

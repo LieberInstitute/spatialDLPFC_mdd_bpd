@@ -13,8 +13,7 @@ suppressPackageStartupMessages({
 set.seed(123)
 
 load(pseudobulk_file)
-stopifnot(all(c("sample_id",annotation) %in% colnames(colData(se_pseudo))),
-          is.logical(rowData(se_pseudo)$SVG),!anyNA(rowData(se_pseudo)$SVG))
+stopifnot(is.logical(rowData(se_pseudo)$SVG),!anyNA(rowData(se_pseudo)$SVG))
 dim(se_pseudo)
 
 
