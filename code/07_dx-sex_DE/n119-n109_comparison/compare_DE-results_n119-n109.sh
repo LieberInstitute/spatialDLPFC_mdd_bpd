@@ -8,7 +8,7 @@
 
 # Submit from the repository root:
 # mkdir -p processed-data/07_dx-sex_DE/n119-n109-comparison
-# sbatch code/07_dx-sex_DE/n119-n109-comparison/compare_DE-results_n119-n109.sh
+# sbatch code/07_dx-sex_DE/n119-n109_comparison/compare_DE-results_n119-n109.sh
 set -eo pipefail
 
 repo_dir=$(git -C "${SLURM_SUBMIT_DIR:-$PWD}" rev-parse --show-toplevel)
@@ -28,7 +28,7 @@ echo "Node(s): ${SLURM_NODELIST:-interactive}"
 module load conda_R/4.4.x
 module list
 
-Rscript --vanilla code/07_dx-sex_DE/n119-n109-comparison/compare_DE-results_n119-n109.R \
+Rscript --vanilla code/07_dx-sex_DE/n119-n109_comparison/compare_DE-results_n119-n109.R \
     "$n119_dir" "$out_dir" "$n109_dir" "$n119_run" "$n109_run"
 
 echo "**** Job ends ****"
