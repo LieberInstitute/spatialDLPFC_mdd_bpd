@@ -4,7 +4,7 @@
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=6G
 #SBATCH --time=01:00:00
-#SBATCH --output=processed-data/07_dx-sex_DE/domain-SP-CT/%x_%j.log
+#SBATCH --output=code/07_dx-sex_DE/domain-SP-CT/logs/%x_%j.log
 
 # Reformat completed fits without rerunning preparation or model fitting.
 # Submit from the repository root after 04_create_summary-se.sh completes:
