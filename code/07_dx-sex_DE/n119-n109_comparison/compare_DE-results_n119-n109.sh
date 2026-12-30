@@ -4,7 +4,7 @@
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=8G
 #SBATCH --time=00:30:00
-#SBATCH --output=processed-data/07_dx-sex_DE/n119-n109-comparison/%x_%j.log
+#SBATCH --output=code/07_dx-sex_DE/n119-n109_comparison/logs/%x_%j.log
 
 # Submit from the repository root:
 # mkdir -p processed-data/07_dx-sex_DE/n119-n109-comparison
@@ -16,7 +16,7 @@ cd "$repo_dir"
 
 n119_dir="processed-data/Stage04_dx-sex-DE"
 n109_dir="processed-data/Stage04_dx-sex-DE"
-out_dir="processed-data/07_dx-sex_DE/n119-n109-comparison"
+out_dir="processed-data/07_dx-sex_DE/n119-n109_comparison"
 n119_run="historical-reproduction"
 n109_run="n109-sensitivity"
 
