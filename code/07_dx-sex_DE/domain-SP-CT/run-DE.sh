@@ -17,11 +17,18 @@ filtered_file="$repo_dir/processed-data/06_pseudobulk/domain-SP-CT/spe_n119_pseu
 out_dir="$repo_dir/processed-data/07_dx-sex_DE/domain-SP-CT"
 script_dir="$repo_dir/code/07_dx-sex_DE/domain-SP-CT"
 formatting_functions="$repo_dir/code/07_dx-sex_DE/formatting_functions.R"
+ct_summary="$repo_dir/processed-data/Stage02_QC-annotation/summarized-expression/spe_n119_summarized_domain-ct.Rdata"
+intersection_summary="$repo_dir/processed-data/06_pseudobulk/domain-SP-CT/summarized-expression/spe_n119_summarized_domain-ct-domain-sp.Rdata"
 protected_covariates="/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/sample_info/n119_demographics.csv"
 # Use none for public age, or an empty covariates string for no additional covariates.
 covariates="pc3,nobs,age"
 r_image="/dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/processed-data/93_globus/MBv-containers/mbv-r-jhpce.sif"
 
+# Check the formatting inputs before spending time preparing/fitting models.
+if [[ ! -s "$ct_summary" || ! -s "$intersection_summary" ]]; then
+    echo "Missing expression summaries; run 04_create_summary-se.sh and check the Stage02 CT summary first." >&2
+    exit 1
+fi
 mkdir -p "$out_dir"
 echo "**** Job starts ****"
 date
@@ -42,9 +49,13 @@ for ct in Ast Inb; do
             Rscript --vanilla "$script_dir/02_fit-DE_model.R" \
             "$prepared_file" "$model" "$out_dir"
         fit_file="$out_dir/fitted-models/lmFit-voom_${model}-model_${prefix}.rda"
+        expression_summary="$ct_summary"
+        if [[ "$model" == "domain-restricted" ]]; then
+            expression_summary="$intersection_summary"
+        fi
         apptainer exec --bind /dcs04,/fastscratch "$r_image" \
             Rscript --vanilla "$script_dir/03_format-DE_results.R" \
-            "$fit_file" "$prepared_file" "$formatting_functions" "$out_dir"
+            "$fit_file" "$prepared_file" "$formatting_functions" "$out_dir" "$expression_summary"
     done
 done
 
