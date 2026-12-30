@@ -2,9 +2,9 @@
 #SBATCH --partition=shared
 #SBATCH --job-name=DE_Ast-Inb_domain-SP-CT
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=10G
+#SBATCH --mem=5G
 #SBATCH --time=04:00:00
-#SBATCH --output=processed-data/07_dx-sex_DE/domain-SP-CT/%x_%j.log
+#SBATCH --output=code/07_dx-sex_DE/domain-SP-CT/logs/%x_%j.log
 
 # Submit from the repository root:
 # mkdir -p processed-data/07_dx-sex_DE/domain-SP-CT

@@ -1,0 +1,12 @@
+DE input: Inb-CT by Domain-SP
+Source: /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/MBv_revision_rebuild/processed-data/06_pseudobulk/domain-SP-CT/spe_n119_pseudo_Ast-Inb_sample-domain-sp-domain-ct_norm-filt.Rdata (se_inb)
+Pseudobulks: 554; samples: 119
+Gene input: current pseudobulk genes; detected in >=100 pseudobulk columns within Inb.
+Genes retained: 13914 of 13961
+No new edgeR gene filters or PCA; model fitting recomputes TMM and voom from retained counts.
+Covariates: pc3, nobs, age
+  pc3: se_inb$PCA_1663[,3]
+  nobs: colData
+  age: protected_metadata
+Protected metadata: /dcs04/lieber/marmaypag/spatialDLPFC_mdd_bpd_LIBD4100/spatialDLPFC_mdd_bpd/raw-data/sample_info/n119_demographics.csv
+Join key: sample_id
