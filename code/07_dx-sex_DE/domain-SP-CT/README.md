@@ -28,9 +28,14 @@ Ast detected >=5,000; Inb detected >=7,500, excluding Inb × WM.
    each fit. A joint F-test covers all diagnosis contrasts in that fit.
    DEG summaries include F-significant genes and t-test summaries; joint DEG
    calls require both F and t FDR <0.05. Testing is separate for Ast/Inb and
-   each model; no correction across the four fits is added. Spot-level
-   prop.spots.detected columns are omitted because intersection-specific
-   expression summaries are not available.
+   each model; no correction across the four fits is added. The fifth argument
+   supplies the appropriate expression summary for spot-detection columns:
+   whole-tissue uses Stage02's CT summary; domain-restricted uses the new
+   CT-by-SP summary described below.
+
+Before a new full run, create the CT-by-SP expression summary as described
+below and ensure the Stage02 domain-CT summary is available. To update completed
+models, use the format-only launcher rather than rerunning `run-DE.sh`.
 
 From the repository root:
 
@@ -57,3 +62,63 @@ Outputs under `processed-data/07_dx-sex_DE/domain-SP-CT/`:
 Outputs contain no automatic run-version suffix; changing covariates/settings
 and rerunning replaces the corresponding files. Choose a separate output root
 in the launcher to retain multiple versions. Upstream pseudobulks are not modified.
+
+
+## P-value histograms and volcano plots
+
+The local `plot_DE-results_p-val-histogram.R` and
+`plot_DE-results_volcano.R` are adapted from the existing Stage04 plot scripts.
+They source `code/07_dx-sex_DE/load-DEGs_functions.R` and read full moderated
+T tables plus the matched DEG summaries from the separate output subdirectories.
+Each script selects both models for one CT; the launcher runs Ast and Inb.
+The six comparison columns remain three female then three male. Whole-tissue
+is the first row, followed by the modeled SP domains: seven rows for Ast and
+six for Inb when the current domain sets are present. Raw t-test p-values are
+histogrammed; volcanoes use t-test adjusted p-values and highlight joint F/t
+significance, with data-driven axis limits.
+
+```bash
+sbatch code/07_dx-sex_DE/domain-SP-CT/plot-DE-results.sh
+```
+
+Four PDFs save under `plots/07_dx-sex_DE/domain-SP-CT/`: a histogram and volcano
+PDF per CT. New spot-detection columns are not prerequisites for these plots.
+
+## Spot-level proportion detected in DEG summaries
+
+Create the restricted-model summaries from the annotated Stage02 HDF5 SPE:
+
+```bash
+mkdir -p code/06_pseudobulk/domain-SP-CT/logs
+sbatch code/06_pseudobulk/domain-SP-CT/04_create_summary-se.sh
+```
+
+`04_create_summary-se.R` sources the existing Stage02
+`aggregation_functions.R` and produces a `se_summ` with mean logcounts,
+`logcounts.prop.detected` and contributing-spot `nobs`, grouped by CT × SP.
+It applies the same spot selection as `01_create_pseudobulk.R`: require both
+labels, then select Ast/Inb. It does not apply the later 5,000/7,500 pseudobulk
+QC thresholds or the gene-detection filter. Inb-WM is summarized as in creation,
+but its column is excluded when formatting the Inb model, which has no WM term.
+The output is
+`processed-data/06_pseudobulk/domain-SP-CT/summarized-expression/spe_n119_summarized_domain-ct-domain-sp.Rdata`.
+
+After that job completes, update the completed DE tables without refitting:
+
+```bash
+sbatch code/07_dx-sex_DE/domain-SP-CT/format-DE-results.sh
+```
+
+- Whole-tissue: select the relevant Ast/Inb column of
+  `processed-data/Stage02_QC-annotation/summarized-expression/spe_n119_summarized_domain-ct.Rdata`
+  and add `prop.spots.detected`. This is the aggregated proportion for that CT,
+  not a median across pseudobulks. As requested, this source includes all
+  Stage02 QC-retained spots assigned to the CT, including missing SP labels.
+- Domain-restricted: match CT and each modeled SP level in the new summary;
+  add `prop.spots.detected_<SP>` columns.
+
+Both routes match genes by ID, round proportions to three decimals like Stage04,
+and update `DEG-summary/`. The formatter also regenerates the F/t CSVs using
+existing fits; no preparation, normalization, PCA or model fitting is rerun.
+The summary describes the fraction of spots with nonzero expression, not the
+fraction of pseudobulk columns used by the >=100 gene filter.

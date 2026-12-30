@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args)!=4L) {
-    stop("Usage: Rscript 03_format-DE_results.R <model_fit> <prepared_pseudobulk> <formatting_functions> <output_dir>")
+if (length(args)!=5L) {
+    stop("Usage: Rscript 03_format-DE_results.R <model_fit> <prepared_pseudobulk> <formatting_functions> <output_dir> <expression_summary>")
 }
 suppressPackageStartupMessages({
 	library(SingleCellExperiment)
@@ -86,8 +86,31 @@ cat("\nFormatted",model_type,"model:",nrow(eb.f),"genes;",nrow(comparisons),"con
 #### DEG definition: F-test adj p<.05 & t-test adj p<.05
 f_sig = filter(eb.f, adj.P.Val<.05)
 
-## Intersection spot-level expression summaries are not available here.
-## Do not substitute the full-domain prop.spots.detected summaries.
+# ADD SPOT-LEVEL DETECTION PROPORTIONS FOR THE RELEVANT CT #
+
+summary_input <- new.env()
+load(args[[5L]],envir=summary_input)
+se_summ <- summary_input$se_summ
+stopifnot("domain_ct" %in% colnames(colData(se_summ)),
+          "logcounts.prop.detected" %in% assayNames(se_summ),
+          !anyDuplicated(rownames(se_summ)),all(f_sig$gene_id %in% rownames(se_summ)))
+if (model_type=="whole-tissue") {
+    ## Use the existing Stage02 CT summary: one aggregated proportion for this CT.
+    ct_index <- which(as.character(se_summ$domain_ct)==run$domain_ct)
+    if (length(ct_index)!=1L) stop("Expected one whole-CT summary column for ",run$domain_ct)
+    f_sig$prop.spots.detected <- round(as.numeric(assay(se_summ,"logcounts.prop.detected")[f_sig$gene_id,ct_index]),3)
+} else {
+    stopifnot("domain_sp" %in% colnames(colData(se_summ)))
+    ct_index <- which(as.character(se_summ$domain_ct)==run$domain_ct)
+    summary_domains <- as.character(se_summ$domain_sp[ct_index])
+    if (anyDuplicated(summary_domains) || !all(annot_names %in% summary_domains)) {
+        stop("Missing or duplicated CT-by-SP expression summaries for ",run$domain_ct)
+    }
+    ct_index <- ct_index[match(annot_names,summary_domains)]
+    tmp <- as.data.frame(round(assay(se_summ,"logcounts.prop.detected")[f_sig$gene_id,ct_index,drop=FALSE],3))
+    colnames(tmp) <- paste0("prop.spots.detected_",annot_names)
+    f_sig <- cbind(f_sig,tmp)
+}
 
 ## t test
 t_sig_pvt = filter(sex.res, gene_id %in% f_sig$gene_id) %>%
