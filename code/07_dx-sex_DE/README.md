@@ -118,7 +118,7 @@ comparison report and CSVs; Slurm logs retain their job-specific names.
 
 ## Standalone n119 versus n109 donor-sensitivity comparison
 
-`compare_DE-results_n119-n109.R` and its matching `.sh` compare the
+`n119-n109-comparison/compare_DE-results_n119-n109.R` and its matching `.sh` compare the
 `historical-reproduction` and `n109-sensitivity` results. This is separate from
 both Nextflow and the public/protected-age comparison above. It does not fit
 models or recompute normalization/PCA.
@@ -136,13 +136,13 @@ attributing differences only to donor exclusion.
 Submit from the repository root:
 
 ```bash
-mkdir -p processed-data/Stage04_dx-sex-DE/n119-n109_comparison
-sbatch code/07_dx-sex_DE/compare_DE-results_n119-n109.sh
+mkdir -p processed-data/07_dx-sex_DE/n119-n109-comparison
+sbatch code/07_dx-sex_DE/n119-n109-comparison/compare_DE-results_n119-n109.sh
 ```
 
 The Bash script loads `conda_R/4.4.x` and requests one CPU, 8 GB and 30 minutes.
 Its directory/run settings can be edited at the top of the script. Results and
-Slurm logs both go to `processed-data/Stage04_dx-sex-DE/n119-n109_comparison/`.
+Slurm logs both go to `processed-data/07_dx-sex_DE/n119-n109-comparison/`.
 Creating that directory before submission is necessary for Slurm logging.
 
 `comparison.txt` summarizes DEG retention, numerical stability and input checks.
